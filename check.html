@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0c'/%3E%3Cpath d='M21.5 8.5a8.5 8.5 0 1 0 0 15 9.5 9.5 0 0 1 0-15z' fill='%23f4efe4'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<title>فحص الكاميرا</title>
+<style>
+  :root { --ink:#f4efe4; --muted:#6b665c; }
+  * { box-sizing: border-box; }
+  body {
+    margin:0; background:#08080a; color:var(--ink);
+    font-family:-apple-system,"SF Arabic","Geeza Pro","Segoe UI",Tahoma,"Noto Naskh Arabic",Arial,sans-serif;
+    padding:16px; min-height:100vh;
+  }
+  h1 { font-size:17px; font-weight:500; margin:0 0 4px; }
+  p.sub { font-size:13px; color:var(--muted); margin:0 0 14px; line-height:1.5; }
+  #stage { position:relative; width:100%; max-width:420px; aspect-ratio:4/3; background:#111; border-radius:12px; overflow:hidden; }
+  #preview { width:100%; height:100%; object-fit:cover; transform:scaleX(-1); }
+  #mask { position:absolute; inset:0; width:100%; height:100%; }
+  table { border-collapse:collapse; margin-top:14px; font-size:14px; font-variant-numeric:tabular-nums; }
+  td { padding:4px 12px 4px 0; }
+  td.k { color:var(--muted); }
+  #bar { position:relative; height:14px; background:#161619; border-radius:7px; overflow:hidden; max-width:420px; margin-top:12px; }
+  #barfill { position:absolute; top:0; bottom:0; right:0; width:0%; background:#8fbf6a; transition:width 90ms linear; }
+  .bands { position:relative; max-width:420px; height:18px; margin-top:2px; font-size:11px; color:#4d4941; }
+  .bands span { position:absolute; top:0; transform:translateX(50%); }
+  button { margin-top:16px; padding:12px 22px; border-radius:999px; border:1px solid #22222a;
+    background:#111116; color:var(--ink); font:inherit; font-size:15px; }
+  #posture { font-size:22px; font-weight:500; }
+</style>
+</head>
+<body>
+  <h1>فحص الكاميرا</h1>
+  <p class="sub">صفحة تشخيص فقط. التطبيق نفسه هو index.html. اضغط للبدء ثم قف، اركع، اجلس واسجد، وراقب الأرقام.</p>
+
+  <div id="stage">
+    <video id="preview" playsinline muted autoplay></video>
+    <canvas id="mask"></canvas>
+  </div>
+
+  <div id="bar"><div id="barfill"></div></div>
+  <div class="bands"><span style="right:40%">سجود</span><span style="right:58%">جلوس</span><span style="right:80%">ركوع</span></div>
+
+  <table>
+    <tr><td class="k">الحالة</td><td id="posture">—</td></tr>
+    <tr><td class="k">النسبة (ratio)</td><td id="ratio">—</td></tr>
+    <tr><td class="k">الارتفاع المرجعي</td><td id="baseline">—</td></tr>
+    <tr><td class="k">أعلى نقطة / أسفل نقطة</td><td id="edges">—</td></tr>
+    <tr><td class="k">تغطية الشخص</td><td id="coverage">—</td></tr>
+    <tr><td class="k">الركعة / السجود</td><td id="count">—</td></tr>
+    <tr><td class="k">الرسالة</td><td id="note">—</td></tr>
+  </table>
+
+  <button id="go" type="button">تشغيل الكاميرا</button>
+
+<script type="module">
+import { Detector, rgbaToGray } from './detector.js';
+import { PrayerCounter } from './machine.js';
+
+const AR = { qiyam: 'وقوف', ruku: 'ركوع', julus: 'جلوس', sujud: 'سجود', unknown: '—' };
+const $ = (id) => document.getElementById(id);
+const video = $('preview');
+const maskCv = $('mask');
+const mctx = maskCv.getContext('2d');
+
+const W = 160;
+let H = 120;
+let detector = null;
+let counter = new PrayerCounter();
+let gray = null;
+let ctx = null;
+let running = false;
+
+$('go').addEventListener('click', async () => {
+  if (running) return;
+  try {
+    const s = await navigator.mediaDevices.getUserMedia({
+      audio: false,
+      video: { facingMode: { ideal: 'user' }, width: { ideal: 480 }, height: { ideal: 360 } },
+    });
+    video.srcObject = s;
+    await video.play().catch(() => {});
+  } catch (e) {
+    $('note').textContent = 'خطأ في الكاميرا: ' + (e && e.name);
+    return;
+  }
+  H = Math.max(48, Math.round((W * (video.videoHeight || 3)) / (video.videoWidth || 4)));
+  const work = document.createElement('canvas');
+  work.width = W; work.height = H;
+  ctx = work.getContext('2d', { willReadFrequently: true });
+  gray = new Uint8Array(W * H);
+  detector = new Detector(W, H);
+  maskCv.width = W; maskCv.height = H;
+  running = true;
+  loop();
+});
+
+function loop() {
+  if (!running) return;
+  const now = performance.now();
+  if (video.readyState >= 2 && video.videoWidth) {
+    ctx.drawImage(video, 0, 0, W, H);
+    const rgba = ctx.getImageData(0, 0, W, H).data;
+    rgbaToGray(rgba, gray);
+    const r = detector.push(gray, now);
+    if (r.ok) counter.step(r.posture, now);
+
+    const pct = Math.max(0, Math.min(100, (r.ratio || 0) * 100));
+    $('barfill').style.width = pct + '%';
+    $('posture').textContent = r.calibrating ? 'تهيئة ' + Math.round(r.progress * 100) + '%' : AR[r.posture] || '—';
+    $('ratio').textContent = r.ok ? r.ratio.toFixed(2) : '—';
+    $('baseline').textContent = detector.baseline ? detector.baseline.toFixed(0) : '—';
+    $('edges').textContent = r.ok ? r.top + ' / ' + r.bot : '—';
+    $('coverage').textContent = (r.coverage * 100).toFixed(1) + '%';
+    $('count').textContent = counter.rakah + ' / ' + counter.sujud;
+    $('note').textContent = r.ok ? '' : (r.reason || '');
+  }
+  setTimeout(loop, 66);
+}
+
+window.__check = {
+  get state() {
+    return { ready: !!(detector && detector.ready), rakah: counter.rakah, sujud: counter.sujud,
+             posture: counter.posture, ratio: detector ? detector.lastRatio : 0 };
+  },
+  reset() { counter.reset(); },
+};
+</script>
+</body>
+</html>

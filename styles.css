@@ -1,0 +1,325 @@
+/* Everything is on the device. No web fonts, no images fetched, no cookies. */
+
+:root {
+  --ink: #f4efe4;
+  --muted: #6b665c;
+  --bg: #08080a;
+  --warn-bg: #2a1f0c;
+  --warn-ink: #f0c274;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--ink);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: -apple-system, "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma,
+               "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
+  touch-action: manipulation;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  overflow: hidden;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right)
+           env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* ---------- the two numbers ---------- */
+
+#readout {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(6px, 1.6vmin, 18px);
+  transition: opacity 220ms ease;
+}
+
+#readout.dimmed { opacity: 0.18; }
+
+.cell {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1;
+}
+
+.label {
+  font-size: clamp(15px, 3.9vmin, 30px);
+  letter-spacing: 0.12em;
+  color: var(--muted);
+  margin-bottom: clamp(4px, 1.2vmin, 14px);
+}
+
+.num {
+  font-size: clamp(120px, 40vmin, 380px);
+  font-weight: 400;
+  line-height: 0.95;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  transition: color 180ms ease;
+}
+
+/* The Arabic-Indic zero is a dot in every font that has it, and a small
+   diamond in some. It is drawn here instead, so it is the same upright ring on
+   every device and never depends on which font the phone happens to have.
+   Measured against the real digits at this size: the ink of ١ and ٢ is 0.57em
+   tall and their stroke is 0.074em, so the ring is 0.57em across with a
+   0.074em stroke. Same height, same weight, same typeface. */
+.num.zero {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 0.85em;
+}
+
+.num.zero::after {
+  content: "";
+  width: 0.57em;
+  height: 0.57em;
+  border: 0.074em solid currentColor;
+  border-radius: 50%;
+  box-sizing: border-box;
+}
+
+.rule {
+  width: clamp(48px, 12vmin, 120px);
+  height: 1px;
+  background: #1c1c20;
+}
+
+@media (orientation: landscape) {
+  #readout { flex-direction: row; gap: clamp(28px, 7vmin, 90px); }
+  .rule { width: 1px; height: clamp(60px, 18vmin, 150px); }
+  .label { margin-bottom: clamp(6px, 1.4vmin, 16px); }
+}
+
+/* ---------- status banner ---------- */
+
+#banner {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 14px;
+  right: 14px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+  font-size: clamp(14px, 3.6vmin, 20px);
+  line-height: 1.35;
+  border: 1px solid #4a3714;
+}
+
+#banner[hidden] { display: none; }
+#banner svg { flex: 0 0 auto; opacity: 0.9; }
+
+/* ---------- the one control ---------- */
+
+#reset {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 16px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 26px;
+  min-height: 44px;
+  border: 1px solid #17171b;
+  border-radius: 999px;
+  background: #0f0f12;
+  color: #4d4941;
+  font: inherit;
+  font-size: 15px;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease, color 120ms ease;
+}
+
+body.running #reset { opacity: 1; pointer-events: auto; }
+#reset:active { color: var(--ink); }
+
+/* ---------- start gate ---------- */
+
+#gate {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 32px;
+  white-space: normal;
+  border: 0;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  text-align: center;
+  cursor: pointer;
+  transition: opacity 320ms ease;
+}
+
+#gate.hidden { opacity: 0; pointer-events: none; }
+
+.gate-title {
+  font-size: clamp(26px, 7.5vmin, 46px);
+  font-weight: 400;
+  letter-spacing: 0.02em;
+}
+
+.gate-hint {
+  white-space: normal;
+  font-size: clamp(14px, 3.6vmin, 20px);
+  color: var(--muted);
+  max-width: 19em;
+  line-height: 1.65;
+}
+
+/* ---------- hidden media ---------- */
+
+#feed, #work { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+#feed { top: 0; left: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+}
+
+/* ---------- prayer line, reminder, sheet ---------- */
+
+#prayer-line {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 74px);
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: calc(100% - 32px);
+  padding: 8px 14px;
+  border: 0;
+  background: none;
+  color: #4d4941;
+  font: inherit;
+  font-size: clamp(12px, 3.2vmin, 15px);
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 200ms ease;
+}
+
+body.running #prayer-line { opacity: 1; pointer-events: auto; }
+#prayer-line.unset { color: #5c5344; }
+
+#notice {
+  position: absolute;
+  top: calc(env(safe-area-inset-top) + 14px);
+  left: 14px;
+  right: 14px;
+  padding: 13px 16px;
+  border-radius: 14px;
+  background: #10201a;
+  color: #8fd6b0;
+  border: 1px solid #1e4436;
+  font-size: clamp(14px, 3.6vmin, 20px);
+  text-align: center;
+}
+
+#notice[hidden] { display: none; }
+body.has-notice #banner { top: calc(env(safe-area-inset-top) + 70px); }
+
+#sheet {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(4, 4, 6, 0.82);
+  padding: 16px;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
+  z-index: 20;
+}
+
+#sheet[hidden] { display: none; }
+
+.sheet-card {
+  width: 100%;
+  max-width: 460px;
+  max-height: 88vh;
+  overflow-y: auto;
+  background: #0e0e12;
+  border: 1px solid #1b1b21;
+  border-radius: 18px;
+  padding: 18px;
+  color: var(--ink);
+}
+
+.sheet-title { margin: 0 0 2px; font-size: 13px; letter-spacing: 0.12em; color: var(--muted); }
+.sheet-place { margin: 0 0 12px; font-size: 18px; }
+
+.sheet-btn {
+  display: block;
+  width: 100%;
+  margin-bottom: 10px;
+  padding: 13px 16px;
+  min-height: 46px;
+  border-radius: 12px;
+  border: 1px solid #22222a;
+  background: #15151a;
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.sheet-btn.primary { background: #17211c; border-color: #244133; }
+
+.cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; margin: 6px 0 10px; max-height: 34vh; overflow-y: auto; }
+
+.cities button {
+  padding: 11px 8px;
+  border-radius: 10px;
+  border: 1px solid #1c1c22;
+  background: #101014;
+  color: #b9b3a6;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+.cities button:active { background: #1a1a20; color: var(--ink); }
+.sheet-rule { height: 1px; background: #1b1b21; margin: 14px 0; }
+.sheet-note { margin: 0 0 12px; font-size: 13px; line-height: 1.7; color: var(--muted); }
+
+.sheet-close {
+  display: block;
+  width: 100%;
+  padding: 12px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: #5c564b;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}

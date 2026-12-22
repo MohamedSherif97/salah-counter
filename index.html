@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0c'/%3E%3Cpath d='M21.5 8.5a8.5 8.5 0 1 0 0 15 9.5 9.5 0 0 1 0-15z' fill='%23f4efe4'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>الركعة</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<main id="app">
+
+  <section id="readout" aria-live="polite">
+    <div class="cell">
+      <span class="label">الركعة</span>
+      <span class="num" id="rakah">١</span>
+    </div>
+    <div class="rule" aria-hidden="true"></div>
+    <div class="cell">
+      <span class="label">السجود</span>
+      <span class="num zero" id="sujud">٠</span>
+    </div>
+  </section>
+
+  <div id="notice" hidden>
+    <span id="notice-text"></span>
+  </div>
+
+  <div id="banner" hidden>
+    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none"
+         stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+      <path d="M12 8.5v5M12 16.8v.2"/>
+      <circle cx="12" cy="12" r="9.2"/>
+    </svg>
+    <span id="banner-text"></span>
+  </div>
+
+  <button id="prayer-line" type="button">—</button>
+  <button id="reset" type="button">إعادة</button>
+
+  <div id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-label="الموقع والتقويم">
+      <p class="sheet-title">الموقع</p>
+      <p class="sheet-place" id="sheet-place">—</p>
+      <button id="use-gps" type="button" class="sheet-btn">استخدم موقعي</button>
+      <button id="make-ics" type="button" class="sheet-btn primary">تنزيل تقويم الشهر</button>
+      <p class="sheet-note">ملف واحد لكل شهر. استورده في تقويم الهاتف لتصلك التنبيهات حتى والتطبيق مغلق، وجدّده أول كل شهر.</p>
+      <div class="sheet-rule"></div>
+      <p class="sheet-title">أو اختر مدينة</p>
+      <div class="cities" id="cities"></div>
+      <button id="sheet-close" type="button" class="sheet-close">إغلاق</button>
+    </div>
+  </div>
+
+  <button id="gate" type="button">
+    <span class="gate-title">اضغط للبدء</span>
+    <span class="gate-hint">ضع الهاتف أمامك على الأرض، وابتعد عنه قليلًا، ثم ابدأ الصلاة</span>
+  </button>
+
+</main>
+
+<video id="feed" playsinline muted autoplay aria-hidden="true"></video>
+<canvas id="work" aria-hidden="true"></canvas>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
