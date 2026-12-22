@@ -203,6 +203,28 @@ body.running #reset { opacity: 1; pointer-events: auto; }
   * { transition: none !important; }
 }
 
+/* ---------- live readout (posture · headroom · coverage) ---------- */
+
+#diag {
+  position: absolute;
+  bottom: calc(env(safe-area-inset-bottom) + 112px);
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  font-size: clamp(10px, 2.6vmin, 12px);
+  letter-spacing: 0.04em;
+  color: #3f3b34;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 200ms ease;
+}
+
+body.running #diag { opacity: 1; }
+#diag[hidden] { display: none; }
+#diag .sep { opacity: 0.5; }
+
 /* ---------- prayer line, reminder, sheet ---------- */
 
 #prayer-line {
