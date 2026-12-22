@@ -6,7 +6,7 @@
  * frame. No recording, no upload, no storage, no cookies, no analytics.
  */
 
-import { Detector, rgbaToGray, meanLuma } from './detector.js';
+import { Detector, rgbaToGray, meanLuma, deriveBands, median } from './detector.js';
 import { PrayerCounter } from './machine.js';
 import {
   METHODS, DEFAULT_METHOD, prayerInstants, nextPrayer, nextPrayerLine,
@@ -26,6 +26,10 @@ const prayerLine = document.getElementById('prayer-line');
 const notice = document.getElementById('notice');
 const noticeText = document.getElementById('notice-text');
 const sheet = document.getElementById('sheet');
+const diag = document.getElementById('diag');
+const diagPosture = document.getElementById('diag-posture');
+const diagHead = document.getElementById('diag-head');
+const diagCov = document.getElementById('diag-cov');
 const sheetPlace = document.getElementById('sheet-place');
 const cityBox = document.getElementById('cities');
 
@@ -47,15 +51,30 @@ function tuning() {
     qiyamRatio: numParam('qiyam', 0.80, 0.05, 1.99),
     rukuRatio: numParam('ruku', 0.58, 0.05, 1.99),
     sujudRatio: numParam('sujud', 0.40, 0.05, 1.99),
+    sujudHeadroom: numParam('head', 0.28, 0.05, 0.95),
+    sujudRatioDown: numParam('down', 0.50, 0.05, 1.99),
   };
 }
 
+const FORCE_CALIB = params.get('calib') === '1';
 const METHOD = METHODS[params.get('method')] ? params.get('method') : DEFAULT_METHOD;
 const LEAD_MINUTES = numParam('lead', 10, 0, 120);
 
 const FRAME_W = 160;
 const TICK_MS = 66;          // ~15 fps is plenty and keeps the phone cool
 const SILENCE_MS = 6500;     // how long a dead view may last before we say so
+
+// Three short holds, once, so the thresholds come from this phone in this room
+// rather than from a guessed geometry. Asked again only if he asks or if the
+// readings stop matching what was learned.
+const CALIB_KEY = 'salah.calib.v2';
+const HOLDS = [
+  { key: 'stand', ms: 4200, text: 'الضبط: قف مستقيمًا كما تقف في الصلاة' },
+  { key: 'bow', ms: 2600, text: 'الضبط: اركع واحمل قليلًا' },
+  { key: 'sujud', ms: 3000, text: 'الضبط: اسجد واحمل قليلًا' },
+];
+
+const AR_POSTURE = { qiyam: 'وقوف', ruku: 'ركوع', julus: 'جلوس', sujud: 'سجود' };
 
 const counter = new PrayerCounter();
 
@@ -73,6 +92,100 @@ let wakeLock = null;
 let noSleepVideo = null;
 let cameraError = '';
 let builtFor = 0;
+let calib = null;            // running calibration, null when done
+let needCalib = false;       // calibration asked for, waiting on the background
+let calibrationFailed = false;
+let calibNoteTimer = 0;
+let savedBands = readBands();
+let diagFrame = 0;
+
+/* ----------------------------------------------------------- the calibration */
+
+function readBands() {
+  try {
+    const raw = localStorage.getItem(CALIB_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (Number.isFinite(p.sujudHeadroom) && Number.isFinite(p.sujudRatioDown)) return p;
+  } catch (e) { /* private mode, storage off */ }
+  return null;
+}
+
+function writeBands(profile) {
+  savedBands = profile;
+  try { localStorage.setItem(CALIB_KEY, JSON.stringify(profile)); } catch (e) { /* ignore */ }
+}
+
+/** Start the three holds. Called on first run, or when the framing changed. */
+function startCalibration(why) {
+  calib = { step: 0, startedAt: performance.now(), samples: { stand: [], bow: [], sujud: [] } };
+  if (why === 'shifted') showBanner('تغيّر وضع الهاتف. سنعيد الضبط', true);
+}
+
+function finishCalibration() {
+  const holds = {};
+  for (const h of HOLDS) {
+    const s = calib.samples[h.key];
+    holds[h.key] = {
+      headroom: median(s.map((x) => x.headroom)),
+      ratio: median(s.map((x) => x.ratio)),
+      coverage: median(s.map((x) => x.coverage)),
+      frames: s.length,
+    };
+  }
+  const bands = deriveBands(holds);
+  calib = null;
+  if (!bands.ok) {
+    // Do not pretend. A guessed threshold is how the counter went wrong before.
+    detector.clearBands();
+    const why = bands.note === 'coverage' || bands.note === 'no-reading'
+      ? 'لم أرَك جيدًا أثناء الضبط. تأكد أنك داخل الصورة ثم أعد المحاولة'
+      : 'لم أستطع التمييز بين الركوع والسجود من هذا الوضع. عدّل ميل الهاتف قليلًا';
+    showBanner(why + ' (اضغط لإعادة الضبط)', true);
+    calibrationFailed = true;
+    return;
+  }
+  detector.setBands(bands);
+  writeBands({ ...bands, holds, at: Date.now() });
+  calibrationFailed = false;
+  showBanner('تم الضبط', true);
+  clearTimeout(calibNoteTimer);
+  calibNoteTimer = setTimeout(() => {
+    calibNoteTimer = 0;
+    if (!calibrationFailed) hideBanner();
+  }, 2200);
+}
+
+function stepCalibration(reading, now) {
+  const h = HOLDS[calib.step];
+  if (!h) { finishCalibration(); return; }
+  const elapsed = now - calib.startedAt;
+  // Keep the last two thirds of each hold; the first frames are him moving in.
+  if (reading.ok && elapsed > h.ms * 0.45) {
+    calib.samples[h.key].push({ headroom: reading.headroom, ratio: reading.ratio, coverage: reading.coverage });
+  }
+  if (elapsed >= h.ms) {
+    calib.step += 1;
+    calib.startedAt = now;
+    if (calib.step >= HOLDS.length) finishCalibration();
+    else showBanner(HOLDS[calib.step].text, true);
+    return;
+  }
+  showBanner(h.text, true);
+}
+
+/* ---------------------------------------------------------------- the readout */
+
+function renderDiag(reading) {
+  if (!reading || reading.calibrating || calib) { if (!diag.hidden) diag.hidden = true; return; }
+  if (diag.hidden) diag.hidden = false;
+  const posture = reading.ok ? (AR_POSTURE[reading.posture] || '—') : '—';
+  if (diagPosture.textContent !== posture) diagPosture.textContent = posture;
+  const head = reading.ok && Number.isFinite(reading.headroom) ? reading.headroom.toFixed(2) : '—';
+  if (diagHead.textContent !== head) diagHead.textContent = head;
+  const cov = Math.round((reading.coverage || 0) * 100) + '%';
+  if (diagCov.textContent !== cov) diagCov.textContent = cov;
+}
 
 /* ------------------------------------------------------------------ camera */
 
@@ -180,6 +293,7 @@ function hideBanner() {
 function reasonText(reason) {
   if (reason === 'blocked') return 'الكاميرا محجوبة أو قريبة جدًا. عدّل وضع الهاتف.';
   if (reason === 'dark') return 'الإضاءة ضعيفة جدًا. قرّب الهاتف أو أضئ المكان.';
+  if (reason === 'shifted') return 'تغيّر وضع الهاتف عن الذي ضُبط عليه. اضغط لإعادة الضبط.';
   return 'لا أرى أحدًا أمام الكاميرا. تأكد أنك داخل مجالها.';
 }
 
@@ -199,6 +313,8 @@ function tick() {
       // before any calibration frame has been read.
       buildCanvas();
       detector = new Detector(FRAME_W, frameH, tuning());
+      if (savedBands && !FORCE_CALIB) detector.setBands(savedBands);
+      else needCalib = true;
     }
     ctx.drawImage(video, 0, 0, FRAME_W, frameH);
     const rgba = ctx.getImageData(0, 0, FRAME_W, frameH).data;
@@ -214,17 +330,31 @@ function tick() {
 
     if (reading.calibrating) {
       showBanner('جارٍ التهيئة… ابتعد خطوة عن الكاميرا', false);
+      renderDiag(reading);
+    } else if (needCalib) {
+      needCalib = false;
+      startCalibration();
+      stepCalibration(reading, now);
+      renderDiag(reading);
+    } else if (calib) {
+      lastGoodAt = now;
+      stepCalibration(reading, now);
+      renderDiag(reading);
     } else if (reading.ok) {
       lastGoodAt = now;
       lastReason = null;
       counter.step(reading.posture, now);
-      hideBanner();
+      if (!calibNoteTimer && !calibrationFailed) hideBanner();
       render(false);
+      renderDiag(reading);
     } else {
       lastReason = reading.reason || 'empty';
+      renderDiag(reading);
+      if (lastReason === 'shifted' && savedBands) startCalibration('shifted');
     }
 
-    if (!reading.calibrating && now - lastGoodAt > SILENCE_MS) {
+    if (!reading.calibrating && !calib && !calibNoteTimer && !calibrationFailed
+        && now - lastGoodAt > SILENCE_MS) {
       showBanner(reasonText(lastReason));
     }
   }
@@ -275,6 +405,17 @@ async function start() {
   buildCanvas();
 
   detector = new Detector(FRAME_W, frameH, tuning());
+  calibrationFailed = false;
+  calib = null;
+  clearTimeout(calibNoteTimer);
+  calibNoteTimer = 0;
+  if (savedBands && !FORCE_CALIB) {
+    detector.setBands(savedBands);
+    needCalib = false;
+  } else {
+    detector.clearBands();
+    needCalib = true;          // starts as soon as the room background is built
+  }
   counter.reset();
   render(true);
 
@@ -530,7 +671,14 @@ document.getElementById('make-ics').addEventListener('click', downloadCalendar);
 sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
 
 banner.addEventListener('click', () => {
-  if (cameraError) { gate.classList.remove('hidden'); gate.click(); }
+  if (cameraError) { gate.classList.remove('hidden'); gate.click(); return; }
+  if (calibrationFailed || lastReason === 'shifted') {
+    calibrationFailed = false;
+    clearTimeout(calibNoteTimer);
+    calibNoteTimer = 0;
+    if (detector) detector.resetBaselines();
+    startCalibration();
+  }
 });
 
 document.addEventListener('visibilitychange', () => {
@@ -557,6 +705,11 @@ window.__app = {
       posture: counter.posture,
       reason: lastReason,
       ratio: detector ? detector.lastRatio : 0,
+      headroom: detector ? detector.headroom : 0,
+      bands: detector ? detector.bands : null,
+      saved: savedBands,
+      calibStep: calib ? calib.step : null,
+      calibrationFailed,
       lowShare: detector ? detector.lastLowShare : 0,
       coverage: detector ? detector.lastCoverage : 0,
       ready: !!(detector && detector.ready),
