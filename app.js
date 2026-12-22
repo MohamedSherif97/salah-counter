@@ -575,3 +575,14 @@ window.__app = {
   setPlace: writePlace,
   prayerLine: () => prayerLine.textContent,
 };
+
+/* ------------------------------------------------------- install as an app */
+
+// Registered late and never awaited: if the browser has no service worker, or
+// refuses it, the page carries on exactly as it did before. Offline support is
+// a bonus, not a dependency.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  });
+}
