@@ -23,8 +23,18 @@
  *        ratio ~ 0.48  sitting (julus)
  *        ratio ~ 0.15  prostrating (sujud)
  *
- * The ratio is what the state machine consumes. Nothing is recorded, stored
- * or transmitted: the mask and the model live in memory and die with the page.
+ * 5. That ratio only works while the whole body is in the picture. A phone on
+ *    the floor sees him from below: standing, the mask touches the top edge and
+ *    the bottom edge at once, so the height stops changing and the ratio sits at
+ *    1.00 whatever he does. So a second number is measured from the same mask:
+ *    the headroom, how far the topmost occupied row has fallen below the
+ *    highest he has been seen to reach. Prostrating drops the head; standing
+ *    and bowing do not. Headroom is what decides a prostration, and the ratio
+ *    confirms it.
+ *
+ * Nothing is recorded, stored or transmitted: the mask and the model live in
+ * memory and die with the page. The three calibration holds are the only thing
+ * kept on the device (see deriveBands).
  */
 
 export const POSTURE = Object.freeze({
@@ -54,6 +64,18 @@ export const DEFAULT_OPTIONS = Object.freeze({
   qiyamRatio: 0.80,
   rukuRatio: 0.58,
   sujudRatio: 0.40,
+  // A prostration needs the head to drop by this fraction of the frame height
+  // below the highest row he has been seen to reach, and the extent to shorten
+  // below sujudRatioDown. Both are overwritten by deriveBands() from the
+  // calibration holds, so these are only the starting guesses.
+  sujudHeadroom: 0.28,
+  sujudRatioDown: 0.50,
+  // Below this much headroom separation between bowing and prostrating the
+  // camera cannot tell them apart, and the app says so instead of counting.
+  minHeadroomSeparation: 0.10,
+  // He can never reach higher than his standing reference unless the phone
+  // moved; this much overshoot means the framing changed under us.
+  shiftedHeadroom: 0.18,
 });
 
 export class Detector {
@@ -71,6 +93,11 @@ export class Detector {
     this._dq = [];            // [[tMs, height], ...] monotonic decreasing
     this.baseline = 0;
 
+    this._dqTop = [];         // [[tMs, top], ...] monotonic increasing
+    this.topBase = 0;
+    this.headroom = 0;
+    this.bands = null;        // set by setBands() after calibration
+
     this.lastTop = 0;
     this.lastBot = 0;
     this.lastCoverage = 0;
@@ -84,7 +111,10 @@ export class Detector {
     this.ready = false;
     this._calib.length = 0;
     this._dq.length = 0;
+    this._dqTop.length = 0;
     this.baseline = 0;
+    this.topBase = 0;
+    this.headroom = 0;
     this.lastTop = this.lastBot = 0;
     this.lastCoverage = this.lastRatio = this.lastLowShare = 0;
     this.framesSeen = 0;
@@ -189,7 +219,29 @@ export class Detector {
     if (this.baseline < 4) this.baseline = height;
 
     const ratio = Math.min(1.6, height / this.baseline);
-    const posture = this._classify(ratio);
+
+    // --- 6. headroom -----------------------------------------------------
+    // How far the top of him has dropped from the highest he has been seen to
+    // reach. Independent of the bottom edge, which is the end that clips first
+    // when the phone lies on the floor.
+    this._updateTopBase(top, tMs);
+    const headroom = (top - this.topBase) / h;
+    this.headroom = headroom;
+
+    // Reaching well above his own standing reference, or covering far more or
+    // far less of the frame than anything seen during calibration, means the
+    // phone or he has moved. Nothing measured now can be trusted.
+    const cov = this.bands;
+    const outsideCoverage = cov && Number.isFinite(cov.covMin) && Number.isFinite(cov.covMax)
+      && (coverage < cov.covMin * 0.35 || coverage > cov.covMax * 1.9);
+    if (headroom < -opt.shiftedHeadroom || outsideCoverage) {
+      this.lastTop = top;
+      this.lastBot = bot;
+      this.lastCoverage = coverage;
+      return this._reading(false, 'shifted', POSTURE.UNKNOWN, coverage, tMs);
+    }
+
+    const posture = this._classify(ratio, headroom);
 
     this.lastTop = top;
     this.lastBot = bot;
@@ -206,6 +258,7 @@ export class Detector {
       top,
       bot,
       height,
+      headroom,
       lowShare,
       baseline: this.baseline,
       calibrating: false,
@@ -213,8 +266,11 @@ export class Detector {
     };
   }
 
-  _classify(ratio) {
+  _classify(ratio, headroom) {
     const o = this.opt;
+    // The head has dropped and the body has shortened: a prostration, whether
+    // or not the whole body is in the picture.
+    if (headroom >= o.sujudHeadroom && ratio < o.sujudRatioDown) return POSTURE.SUJUD;
     if (ratio >= o.qiyamRatio) return POSTURE.QIYAM;
     if (ratio >= o.rukuRatio) return POSTURE.RUKU;
     if (ratio >= o.sujudRatio) return POSTURE.JULUS;
@@ -230,6 +286,50 @@ export class Detector {
     this.baseline = dq.length ? dq[0][1] : height;
   }
 
+  /** Same sliding-window trick as the height baseline, keeping the minimum. */
+  _updateTopBase(top, tMs) {
+    const dq = this._dqTop;
+    while (dq.length && dq[dq.length - 1][1] >= top) dq.pop();
+    dq.push([tMs, top]);
+    const cutoff = tMs - this.opt.baselineWindowMs;
+    while (dq.length && dq[0][0] < cutoff) dq.shift();
+    this.topBase = dq.length ? dq[0][1] : top;
+  }
+
+  /**
+   * Adopt thresholds learned from this phone in this room.
+   * @param {{sujudHeadroom:number, sujudRatioDown:number}} bands
+   */
+  setBands(bands) {
+    if (!bands) return false;
+    if (Number.isFinite(bands.sujudHeadroom)) this.opt.sujudHeadroom = bands.sujudHeadroom;
+    if (Number.isFinite(bands.sujudRatioDown)) this.opt.sujudRatioDown = bands.sujudRatioDown;
+    this.bands = {
+      sujudHeadroom: this.opt.sujudHeadroom,
+      sujudRatioDown: this.opt.sujudRatioDown,
+      covMin: Number.isFinite(bands.covMin) ? bands.covMin : null,
+      covMax: Number.isFinite(bands.covMax) ? bands.covMax : null,
+    };
+    return true;
+  }
+
+  /** Forget the learned standing reference but keep the background model. */
+  resetBaselines() {
+    this._dq.length = 0;
+    this._dqTop.length = 0;
+    this.baseline = 0;
+    this.topBase = 0;
+    this.headroom = 0;
+    this.lastRatio = 0;
+  }
+
+  /** Forget the learned thresholds but keep the background model. */
+  clearBands() {
+    this.bands = null;
+    this.opt.sujudHeadroom = DEFAULT_OPTIONS.sujudHeadroom;
+    this.opt.sujudRatioDown = DEFAULT_OPTIONS.sujudRatioDown;
+  }
+
   _reading(ok, reason, posture, coverage, tMs) {
     return {
       ok,
@@ -240,6 +340,7 @@ export class Detector {
       top: this.lastTop,
       bot: this.lastBot,
       height: this.lastBot - this.lastTop,
+      headroom: this.headroom,
       lowShare: this.lastLowShare || 0,
       baseline: this.baseline,
       calibrating: false,
@@ -287,6 +388,66 @@ export class Detector {
     this._calib.length = 0;
   }
 }
+
+/**
+ * Turn three short calibration holds into the two thresholds this camera and
+ * this room actually need, instead of constants guessed from someone else's
+ * geometry.
+ *
+ * @param {{stand:Hold, bow:Hold, sujud:Hold}} holds  each {headroom, ratio, coverage}
+ * @returns {{ok:boolean, note:string, sujudHeadroom?:number,
+ *            sujudRatioDown?:number, separation?:number}}
+ */
+export function deriveBands(holds, options = DEFAULT_OPTIONS) {
+  const o = options;
+  const stand = holds && holds.stand;
+  const bow = holds && holds.bow;
+  const sujud = holds && holds.sujud;
+  if (!stand || !bow || !sujud) return { ok: false, note: 'incomplete' };
+  if (!Number.isFinite(sujud.headroom) || !Number.isFinite(bow.headroom)) {
+    return { ok: false, note: 'no-reading' };
+  }
+  if (sujud.coverage < o.minCoverage || sujud.coverage > o.maxCoverage) {
+    return { ok: false, note: 'coverage' };
+  }
+  const upright = Math.max(stand.headroom, bow.headroom);
+  const separation = sujud.headroom - upright;
+  if (separation < o.minHeadroomSeparation) {
+    // His camera cannot tell a prostration from standing. Guessing a threshold
+    // here is what makes the counter silently wrong; say so instead.
+    return { ok: false, note: 'no-separation', separation };
+  }
+  const sujudHeadroom = clamp(upright + separation * 0.45, 0.12, 0.85);
+  // Loose enough to accept his prostration, tight enough that sitting upright
+  // between two sujud stays out of it (sitting keeps the extent long).
+  const ratioGap = bow.ratio - sujud.ratio;
+  const sujudRatioDown = ratioGap > 0.05
+    ? clamp(sujud.ratio + ratioGap * 0.25, 0.22, 0.80)
+    : clamp(sujud.ratio + 0.10, 0.22, 0.80);
+  // The envelope of what his camera reported while he was in view. A reading
+  // well outside it means the phone or he has moved, and the learned bands no
+  // longer describe anything real.
+  const covs = [stand.coverage, bow.coverage, sujud.coverage].filter((x) => Number.isFinite(x));
+  return {
+    ok: true,
+    note: 'ok',
+    sujudHeadroom: round(sujudHeadroom),
+    sujudRatioDown: round(sujudRatioDown),
+    separation: round(separation),
+    covMin: round(Math.min(...covs)),
+    covMax: round(Math.max(...covs)),
+  };
+}
+
+/** Median of the numbers, ignoring anything that is not one. */
+export function median(values) {
+  const v = values.filter((x) => Number.isFinite(x)).sort((a, b) => a - b);
+  if (!v.length) return NaN;
+  return v[v.length >> 1];
+}
+
+function clamp(x, lo, hi) { return Math.min(hi, Math.max(lo, x)); }
+function round(x) { return Math.round(x * 1000) / 1000; }
 
 /** Convert RGBA bytes (from canvas getImageData) to a luminance plane. */
 export function rgbaToGray(rgba, out) {
