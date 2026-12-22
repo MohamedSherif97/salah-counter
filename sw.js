@@ -10,7 +10,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v3';
+const VERSION = 'salah-v4';
 
 const ASSETS = [
   './',
