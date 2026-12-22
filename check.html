@@ -46,6 +46,7 @@
   <table>
     <tr><td class="k">الحالة</td><td id="posture">—</td></tr>
     <tr><td class="k">النسبة (ratio)</td><td id="ratio">—</td></tr>
+    <tr><td class="k">الفراغ فوق الرأس (headroom)</td><td id="headroom">—</td></tr>
     <tr><td class="k">الارتفاع المرجعي</td><td id="baseline">—</td></tr>
     <tr><td class="k">أعلى نقطة / أسفل نقطة</td><td id="edges">—</td></tr>
     <tr><td class="k">تغطية الشخص</td><td id="coverage">—</td></tr>
@@ -111,6 +112,7 @@ function loop() {
     $('barfill').style.width = pct + '%';
     $('posture').textContent = r.calibrating ? 'تهيئة ' + Math.round(r.progress * 100) + '%' : AR[r.posture] || '—';
     $('ratio').textContent = r.ok ? r.ratio.toFixed(2) : '—';
+    $('headroom').textContent = r.ok ? r.headroom.toFixed(2) : '—';
     $('baseline').textContent = detector.baseline ? detector.baseline.toFixed(0) : '—';
     $('edges').textContent = r.ok ? r.top + ' / ' + r.bot : '—';
     $('coverage').textContent = (r.coverage * 100).toFixed(1) + '%';
@@ -123,7 +125,8 @@ function loop() {
 window.__check = {
   get state() {
     return { ready: !!(detector && detector.ready), rakah: counter.rakah, sujud: counter.sujud,
-             posture: counter.posture, ratio: detector ? detector.lastRatio : 0 };
+             posture: counter.posture, ratio: detector ? detector.lastRatio : 0,
+             headroom: detector ? detector.headroom : 0, bands: detector ? detector.bands : null };
   },
   reset() { counter.reset(); },
 };
