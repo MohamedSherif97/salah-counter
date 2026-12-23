@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR,
-} from './prayer.js?v=7';
+} from './prayer.js?v=8';
 
 const params = new URLSearchParams(location.search);
 
