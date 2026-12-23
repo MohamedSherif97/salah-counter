@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR,
-} from './prayer.js?v=9';
+} from './prayer.js?v=11';
 
 const params = new URLSearchParams(location.search);
 
@@ -57,6 +57,7 @@ const el = {
   nextMonth: document.getElementById('next-month'),
   rows: document.getElementById('rows'),
   makeIcs: document.getElementById('make-ics'),
+  fresh: document.getElementById('fresh'),
   notice: document.getElementById('notice'),
   noticeText: document.getElementById('notice-text'),
   sheet: document.getElementById('sheet'),
@@ -102,6 +103,7 @@ let previewTimer = 0;
 let swallowSoundClick = false;      // a tap that stopped the adhan is not a toggle
 let unlocked = false;               // the first touch has taught the page it may sound
 const adhanDone = new Set();        // prayers already given since this page opened
+const adhanTries = new Map();       // how often a prayer was refused, so it cannot nag
 const bootMs = Date.now();          // nothing earlier than this plays on opening
 let renderedKey = '';               // which day the table was drawn for
 let datesKey = '';                  // which day the two dates were drawn for
@@ -141,6 +143,7 @@ function paintPlace() {
   }
   el.placeCap.hidden = place.source !== 'gps';
   el.placeName.textContent = place.label || nearestCity(place.lat, place.lng).ar;
+  renderFresh();
 }
 
 /* ---------------------------------------------------- naming a position */
@@ -263,6 +266,34 @@ function latin(s) {
     .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
 }
 
+/* The line under the date: which position the times were computed from, and
+   when. A time on screen with no answer to that is the failure he hit. */
+function whenText(ms) {
+  if (!ms) return 'مش معروف';
+  const diff = Date.now() - ms;
+  if (diff < 120000) return 'دلوقتي';
+  const d = new Date(ms);
+  const hours = d.getHours() + d.getMinutes() / 60;
+  const clock = `${timeText(hours)} ${meridiem(hours)}`;
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return clock;
+  const yesterday = new Date(today.getTime() - 86400000);
+  if (d.toDateString() === yesterday.toDateString()) return `امبارح ${clock}`;
+  return `${d.getDate()} ${MONTHS_AR[d.getMonth()]} ${clock}`;
+}
+
+function renderFresh() {
+  if (!el.fresh) return;
+  if (!place) {
+    el.fresh.textContent = 'مفيش موقع لسه. اختار مدينتك من فوق.';
+    el.fresh.classList.add('stale');
+    return;
+  }
+  const from = place.source === 'gps' ? 'موقعك' : (place.label || 'المدينة');
+  el.fresh.textContent = `المواقيت من ${from} · آخر تحديث ${whenText(place.updatedAt)}`;
+  el.fresh.classList.toggle('stale', placeIsStale());
+}
+
 function renderDates() {
   const now = new Date();
   datesKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
@@ -272,6 +303,7 @@ function renderDates() {
   el.dateH.textContent = h ? latin(h) : '';
   document.getElementById('date-sep').hidden = !h;
   el.dateH.hidden = !h;
+  renderFresh();
 }
 
 function renderNext() {
@@ -355,6 +387,7 @@ function renderMonth(force) {
 
 function tick() {
   renderNext();
+  renderFresh();
   const now = new Date();
   if (now.getDate() !== Number(renderedKey.split('-')[2] || 0)) renderMonth(true);
   if (datesKey !== `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`) renderDates();
@@ -474,7 +507,11 @@ function unlockAdhan() {
   const a = adhanEl();
   a.muted = true;
   const settle = () => {
-    try { a.pause(); a.currentTime = 0; } catch (e) { /* ignore */ }
+    // Undo the silent unlock, and nothing else. A real playback may have
+    // started while this was in flight, and it must not be paused here.
+    if (a.muted) {
+      try { a.pause(); a.currentTime = 0; } catch (e) { /* ignore */ }
+    }
     a.muted = false;
   };
   const p = a.play();
@@ -504,9 +541,13 @@ function playAdhan(id, ar) {
   const p = a.play();
   if (p && p.then) {
     p.then(started).catch(() => {
-      // Refused because the page has never been touched. Take the prayer back
-      // out of the done list, so the first tap starts it rather than losing it.
-      if (!unlocked) adhanDone.delete(id);
+      // Refused. Put the prayer back so the next check can try again: the
+      // usual cause is a page that has not been touched yet, and the touch
+      // that follows should not cost him the prayer. Three tries, then it is
+      // spent, so a phone that will not play never nags.
+      const tries = (adhanTries.get(id) || 0) + 1;
+      adhanTries.set(id, tries);
+      if (tries < 3) adhanDone.delete(id);
       chime();
       showNotice(`${ar}: المتصفح منع الصوت. اضغط على الشاشة مرة واحدة، وبعدها هيشتغل.`);
     });
