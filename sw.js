@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v7';
+const VERSION = 'salah-v8';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -19,13 +19,14 @@ const VERSION = 'salah-v7';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=7',
-  './app.js?v=7',
-  './prayer.js?v=7',
-  './manifest.webmanifest?v=7',
-  './icons/icon-192.png',
-  './icons/icon-512.png',
-  './icons/apple-touch-icon.png',
+  './styles.css?v=8',
+  './app.js?v=8',
+  './prayer.js?v=8',
+  './manifest.webmanifest?v=8',
+  './icons/sajjada-192.png',
+  './icons/sajjada-512.png',
+  './icons/sajjada-maskable-512.png',
+  './icons/sajjada-180.png',
 ];
 
 self.addEventListener('install', (event) => {
