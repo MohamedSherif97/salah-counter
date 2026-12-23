@@ -9,15 +9,20 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v5';
+const VERSION = 'salah-v6';
 
+// The three assets the page loads with a ?v= query are listed with the same
+// query, so the cache matches what the page actually asks for. The query is
+// what makes a deploy visible even to a phone whose old worker is still
+// serving the page: an unknown URL cannot be answered from the old cache, so
+// it goes to the network.
 const ASSETS = [
   './',
   './index.html',
-  './styles.css',
-  './app.js',
-  './prayer.js',
-  './manifest.webmanifest',
+  './styles.css?v=5',
+  './app.js?v=5',
+  './prayer.js?v=5',
+  './manifest.webmanifest?v=5',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

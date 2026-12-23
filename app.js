@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR,
-} from './prayer.js';
+} from './prayer.js?v=5';
 
 const params = new URLSearchParams(location.search);
 
@@ -452,6 +452,18 @@ boot();
 // Registered late and never awaited: if the browser has no service worker, or
 // refuses it, the page carries on exactly as it did before.
 if ('serviceWorker' in navigator) {
+  // If a worker is already in charge, a new one taking over means this page was
+  // assembled by the old worker's cache. Reload once so it runs on the new
+  // cache instead of a mixture. On a first visit there is no controller, and
+  // nothing reloads.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
   });

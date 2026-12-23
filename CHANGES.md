@@ -1,3 +1,41 @@
+# salah-v6
+
+The page arrived on his phone with no styling at all: black background, a
+header and buttons floating in white boxes. Nothing was broken in the deploy.
+The old service worker was answering for the new page.
+
+## The cause
+
+v4's worker cached `styles.css`, `app.js` and `prayer.js` under their plain
+names and served them cache-first. The new page asks for the same three names,
+so the first load after a deploy got **new HTML with the old stylesheet**: the
+v5 markup, v4's CSS. That is the unstyled page he saw. A reload fixed it only
+because the new worker had taken over by then and refreshed its cache. A phone
+that already has v4 installed must get the styled page on the **first** load,
+not the second.
+
+Reproduced before changing anything: install v4, swap in v5 files, load once.
+The first load showed v5's title and `16px` where v5 sets `40px`, and the
+layout block instead of flex. Exactly what he described.
+
+## The fix
+
+- Every asset the page loads now carries a version in its URL:
+  `styles.css?v=5`, `app.js?v=5`, `manifest.webmanifest?v=5`, and the module
+  import `./prayer.js?v=5`. The old worker has never seen those URLs, so it
+  cannot answer them from its cache; they go to the network. The first load
+  after a deploy is correct even on a phone still running v4.
+- `sw.js` lists those same URLs, so the offline cache matches what the page
+  asks for.
+- The cache name is now `salah-v6`, so the new worker installs, claims the page
+  and deletes `salah-v4` on activation.
+- If a page was assembled by an older worker, the app reloads once when the new
+  worker takes control, so it runs on the new cache rather than a mixture. A
+  first visit has no previous worker and does not reload.
+- The unit suite now fails if any asset the page loads lacks a version, or if
+  the worker's cache list disagrees with the page. That is what makes this
+  class of bug catchable next time instead of visible only on a phone.
+
 # salah-v5
 
 The counter is gone. It did not work on his phone after several tries, and he
