@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
-<link rel="manifest" href="manifest.webmanifest?v=5">
+<link rel="manifest" href="manifest.webmanifest?v=7">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 
@@ -25,7 +25,10 @@
         <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/>
         <circle cx="12" cy="10" r="2.6"/>
       </svg>
-      <span id="place-name">جارٍ التحديد…</span>
+      <span id="place-text">
+        <span id="place-cap" hidden>موقعك</span>
+        <span id="place-name">جارٍ التحديد…</span>
+      </span>
     </button>
     <button id="refresh-btn" type="button" aria-label="تحديث الموقع">
       <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
@@ -35,6 +38,12 @@
       </svg>
     </button>
   </header>
+
+  <div id="dates">
+    <span id="date-g">—</span>
+    <span id="date-sep" aria-hidden="true">·</span>
+    <span id="date-h">—</span>
+  </div>
 
   <section id="next">
     <div id="next-main">
@@ -87,6 +96,6 @@
 
 </main>
 
-<script type="module" src="app.js?v=5"></script>
+<script type="module" src="app.js?v=7"></script>
 </body>
 </html>
