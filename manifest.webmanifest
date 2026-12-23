@@ -1,7 +1,7 @@
 {
-  "name": "الركعة",
-  "short_name": "الركعة",
-  "description": "عدّاد الركعات والسجود بالكاميرا",
+  "name": "مواقيت الصلاة",
+  "short_name": "المواقيت",
+  "description": "مواقيت الصلاة حسب الموقع، شهرًا كاملًا، تعمل بلا إنترنت",
   "lang": "ar",
   "dir": "rtl",
   "start_url": "./",
@@ -11,8 +11,23 @@
   "background_color": "#08080a",
   "theme_color": "#08080a",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ]
 }

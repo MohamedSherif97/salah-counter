@@ -1,11 +1,19 @@
-/* Everything is on the device. No web fonts, no images fetched, no cookies. */
+/* مواقيت الصلاة — dark, quiet, readable at arm's length.
+   No web fonts: the Arabic face is the phone's own, so there is nothing to
+   download and the page is identical offline. */
 
 :root {
-  --ink: #f4efe4;
-  --muted: #6b665c;
   --bg: #08080a;
+  --surface: #0f0f13;
+  --ink: #f4efe4;
+  --muted: #7d776b;
+  --dim: #4a463e;
+  --line: #17171c;
+  --accent: #f4efe4;
+  --good: #8fd6b0;
   --warn-bg: #2a1f0c;
   --warn-ink: #f0c274;
+  --radius: 14px;
 }
 
 * { box-sizing: border-box; }
@@ -20,265 +28,285 @@ html, body {
 }
 
 body {
-  font-family: -apple-system, "SF Arabic", "Geeza Pro", "Segoe UI", Tahoma,
-               "Noto Naskh Arabic", "Noto Sans Arabic", Arial, sans-serif;
-  touch-action: manipulation;
+  font-family: "SF Arabic", "Geeza Pro", "Segoe UI", "Noto Naskh Arabic",
+               "Noto Sans Arabic", "Noto Kufi Arabic", Tahoma, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
   -webkit-user-select: none;
   user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  overflow: hidden;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  cursor: pointer;
 }
 
 #app {
-  position: fixed;
-  inset: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);
+}
+
+/* ---------------------------------------------------------------- header */
+
+#top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 14px 18px 6px;
+}
+
+#place-btn {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 40px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 14px;
+  letter-spacing: 0.01em;
+}
+
+#place-btn:active { color: var(--ink); }
+#place-btn svg { flex: 0 0 auto; opacity: 0.8; }
+
+#refresh-btn {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: env(safe-area-inset-top) env(safe-area-inset-right)
-           env(safe-area-inset-bottom) env(safe-area-inset-left);
+  width: 42px;
+  height: 42px;
+  margin-inline-start: auto;
+  border-radius: 50%;
+  color: var(--muted);
 }
 
-/* ---------- the two numbers ---------- */
+#refresh-btn:active { color: var(--ink); background: var(--surface); }
+#refresh-btn.busy svg { animation: spin 900ms linear infinite; }
 
-#readout {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: clamp(6px, 1.6vmin, 18px);
-  transition: opacity 220ms ease;
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ------------------------------------------------------------ next prayer */
+
+#next {
+  padding: 6px 18px 18px;
 }
 
-#readout.dimmed { opacity: 0.18; }
+#next-main {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
 
-.cell {
+#next-name {
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--muted);
+  letter-spacing: 0.02em;
+}
+
+#next-time {
+  font-size: 40px;
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+
+#next-left {
+  margin-top: 4px;
+  font-size: 15px;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----------------------------------------------------------------- month */
+
+#month {
   display: flex;
   flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+#month-head {
+  display: flex;
   align-items: center;
+  gap: 4px;
+  padding: 0 12px 8px 10px;
+  border-bottom: 1px solid var(--line);
+}
+
+#month-head h2 {
+  flex: 1;
+  margin: 0;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--ink);
+}
+
+#month-head button {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  color: var(--dim);
+  font-size: 22px;
   line-height: 1;
 }
 
-.label {
-  font-size: clamp(15px, 3.9vmin, 30px);
-  letter-spacing: 0.12em;
-  color: var(--muted);
-  margin-bottom: clamp(4px, 1.2vmin, 14px);
+#month-head button:active { color: var(--ink); background: var(--surface); }
+
+#table-wrap {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 0 8px 8px;
 }
 
-.num {
-  font-size: clamp(120px, 40vmin, 380px);
-  font-weight: 400;
-  line-height: 0.95;
-  color: var(--ink);
-  font-variant-numeric: tabular-nums;
-  font-feature-settings: "tnum" 1;
-  transition: color 180ms ease;
+#times {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
 }
 
-/* The Arabic-Indic zero is a dot in every font that has it, and a small
-   diamond in some. It is drawn here instead, so it is the same upright ring on
-   every device and never depends on which font the phone happens to have.
-   Measured against the real digits at this size: the ink of ١ and ٢ is 0.57em
-   tall and their stroke is 0.074em, so the ring is 0.57em across with a
-   0.074em stroke. Same height, same weight, same typeface. */
-.num.zero {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 0.85em;
-}
-
-.num.zero::after {
-  content: "";
-  width: 0.57em;
-  height: 0.57em;
-  border: 0.074em solid currentColor;
-  border-radius: 50%;
-  box-sizing: border-box;
-}
-
-.rule {
-  width: clamp(48px, 12vmin, 120px);
-  height: 1px;
-  background: #1c1c20;
-}
-
-@media (orientation: landscape) {
-  #readout { flex-direction: row; gap: clamp(28px, 7vmin, 90px); }
-  .rule { width: 1px; height: clamp(60px, 18vmin, 150px); }
-  .label { margin-bottom: clamp(6px, 1.4vmin, 16px); }
-}
-
-/* ---------- status banner ---------- */
-
-#banner {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 14px);
-  left: 14px;
-  right: 14px;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 13px 16px;
-  border-radius: 14px;
-  background: var(--warn-bg);
-  color: var(--warn-ink);
-  font-size: clamp(14px, 3.6vmin, 20px);
-  line-height: 1.35;
-  border: 1px solid #4a3714;
-}
-
-#banner[hidden] { display: none; }
-#banner svg { flex: 0 0 auto; opacity: 0.9; }
-
-/* ---------- the one control ---------- */
-
-#reset {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 16px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 12px 26px;
-  min-height: 44px;
-  border: 1px solid #17171b;
-  border-radius: 999px;
-  background: #0f0f12;
-  color: #4d4941;
-  font: inherit;
-  font-size: 15px;
-  letter-spacing: 0.06em;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease, color 120ms ease;
-}
-
-body.running #reset { opacity: 1; pointer-events: auto; }
-#reset:active { color: var(--ink); }
-
-/* ---------- start gate ---------- */
-
-#gate {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 14px;
-  padding: 32px;
-  white-space: normal;
-  border: 0;
+#times th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
   background: var(--bg);
-  color: inherit;
-  font: inherit;
-  text-align: center;
-  cursor: pointer;
-  transition: opacity 320ms ease;
-}
-
-#gate.hidden { opacity: 0; pointer-events: none; }
-
-.gate-title {
-  font-size: clamp(26px, 7.5vmin, 46px);
-  font-weight: 400;
-  letter-spacing: 0.02em;
-}
-
-.gate-hint {
-  white-space: normal;
-  font-size: clamp(14px, 3.6vmin, 20px);
-  color: var(--muted);
-  max-width: 19em;
-  line-height: 1.65;
-}
-
-/* ---------- hidden media ---------- */
-
-#feed, #work { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
-#feed { top: 0; left: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-}
-
-/* ---------- live readout (posture · headroom · coverage) ---------- */
-
-#diag {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 112px);
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  gap: 6px;
-  font-size: clamp(10px, 2.6vmin, 12px);
+  padding: 10px 2px 8px;
+  font-size: 12.5px;
+  font-weight: 500;
   letter-spacing: 0.04em;
-  color: #3f3b34;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+}
+
+#times th.d { width: 50px; }
+
+#times td {
+  padding: 0;
+  border-bottom: 1px solid var(--line);
   font-variant-numeric: tabular-nums;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 200ms ease;
 }
 
-body.running #diag { opacity: 1; }
-#diag[hidden] { display: none; }
-#diag .sep { opacity: 0.5; }
+#times td.d {
+  width: 50px;
+  padding: 11px 4px;
+  text-align: center;
+  font-size: 15px;
+  color: var(--muted);
+}
 
-/* ---------- prayer line, reminder, sheet ---------- */
-
-#prayer-line {
-  position: absolute;
-  bottom: calc(env(safe-area-inset-bottom) + 74px);
-  left: 50%;
-  transform: translateX(-50%);
-  max-width: calc(100% - 32px);
-  padding: 8px 14px;
-  border: 0;
-  background: none;
-  color: #4d4941;
-  font: inherit;
-  font-size: clamp(12px, 3.2vmin, 15px);
-  letter-spacing: 0.02em;
+#times td.t {
+  padding: 12px 2px;
+  text-align: center;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 200ms ease;
 }
 
-body.running #prayer-line { opacity: 1; pointer-events: auto; }
-#prayer-line.unset { color: #5c5344; }
+#times .tm {
+  font-size: 16px;
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+
+/* the half-of-day marker rides high, like a superscript, so it never sits on
+   the baseline looking like a separate line */
+#times .md {
+  font-size: 9.5px;
+  color: var(--dim);
+  margin-inline-start: 2px;
+  vertical-align: 0.55em;
+}
+
+/* today: cream tint and a bar on the reading edge */
+#times tr.today {
+  background: rgba(244, 239, 228, 0.10);
+}
+
+#times tr.today td {
+  border-bottom-color: transparent;
+}
+
+#times tr.today td.d {
+  color: var(--ink);
+  font-weight: 700;
+  box-shadow: inset -3px 0 0 var(--accent);
+}
+
+#times tr.today .tm { font-weight: 700; }
+#times tr.today .md { color: var(--muted); }
+
+/* days gone by: still readable, quietly behind today */
+#times tr.past td { opacity: 0.4; }
+
+#times tr.friday td.d { color: var(--ink); }
+
+/* ---------------------------------------------------------------- footer */
+
+#bottom {
+  padding: 10px 18px calc(env(safe-area-inset-bottom) + 14px);
+  border-top: 1px solid var(--line);
+}
+
+#make-ics {
+  width: 100%;
+  min-height: 48px;
+  border-radius: var(--radius);
+  background: var(--surface);
+  border: 1px solid #1c1c22;
+  color: var(--ink);
+  font-size: 15px;
+}
+
+#make-ics:active { background: #16161b; }
+
+/* --------------------------------------------------------------- notices */
 
 #notice {
-  position: absolute;
-  top: calc(env(safe-area-inset-top) + 14px);
-  left: 14px;
-  right: 14px;
+  position: fixed;
+  top: calc(env(safe-area-inset-top) + 12px);
+  left: 12px;
+  right: 12px;
+  max-width: 596px;
+  margin: 0 auto;
   padding: 13px 16px;
-  border-radius: 14px;
+  border-radius: var(--radius);
   background: #10201a;
-  color: #8fd6b0;
+  color: var(--good);
   border: 1px solid #1e4436;
-  font-size: clamp(14px, 3.6vmin, 20px);
+  font-size: 15px;
   text-align: center;
+  z-index: 30;
 }
 
 #notice[hidden] { display: none; }
-body.has-notice #banner { top: calc(env(safe-area-inset-top) + 70px); }
+
+/* ----------------------------------------------------------------- sheet */
 
 #sheet {
   position: fixed;
   inset: 0;
+  z-index: 40;
   display: flex;
   align-items: flex-end;
   justify-content: center;
-  background: rgba(4, 4, 6, 0.82);
-  padding: 16px;
-  padding-bottom: calc(env(safe-area-inset-bottom) + 16px);
-  z-index: 20;
+  padding: 14px;
+  padding-bottom: calc(env(safe-area-inset-bottom) + 14px);
+  background: rgba(4, 4, 6, 0.84);
 }
 
 #sheet[hidden] { display: none; }
@@ -286,62 +314,70 @@ body.has-notice #banner { top: calc(env(safe-area-inset-top) + 70px); }
 .sheet-card {
   width: 100%;
   max-width: 460px;
-  max-height: 88vh;
+  max-height: 86vh;
   overflow-y: auto;
-  background: #0e0e12;
-  border: 1px solid #1b1b21;
-  border-radius: 18px;
   padding: 18px;
-  color: var(--ink);
+  border-radius: 18px;
+  border: 1px solid #1b1b21;
+  background: #0e0e12;
 }
 
-.sheet-title { margin: 0 0 2px; font-size: 13px; letter-spacing: 0.12em; color: var(--muted); }
-.sheet-place { margin: 0 0 12px; font-size: 18px; }
+.sheet-title {
+  margin: 0 0 4px;
+  font-size: 12.5px;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+
+.sheet-place {
+  margin: 0 0 14px;
+  font-size: 18px;
+}
 
 .sheet-btn {
   display: block;
   width: 100%;
+  min-height: 48px;
   margin-bottom: 10px;
-  padding: 13px 16px;
-  min-height: 46px;
   border-radius: 12px;
   border: 1px solid #22222a;
   background: #15151a;
   color: var(--ink);
-  font: inherit;
   font-size: 16px;
-  cursor: pointer;
 }
 
-.sheet-btn.primary { background: #17211c; border-color: #244133; }
-
-.cities { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 7px; margin: 6px 0 10px; max-height: 34vh; overflow-y: auto; }
+.cities {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  gap: 7px;
+  margin: 8px 0 10px;
+  max-height: 40vh;
+  overflow-y: auto;
+}
 
 .cities button {
-  padding: 11px 8px;
+  padding: 12px 8px;
   border-radius: 10px;
   border: 1px solid #1c1c22;
   background: #101014;
   color: #b9b3a6;
-  font: inherit;
   font-size: 14px;
-  cursor: pointer;
 }
 
 .cities button:active { background: #1a1a20; color: var(--ink); }
+
 .sheet-rule { height: 1px; background: #1b1b21; margin: 14px 0; }
-.sheet-note { margin: 0 0 12px; font-size: 13px; line-height: 1.7; color: var(--muted); }
 
 .sheet-close {
   display: block;
   width: 100%;
-  padding: 12px;
-  min-height: 44px;
-  border: 0;
+  min-height: 46px;
   border-radius: 12px;
-  background: none;
-  color: #5c564b;
-  font: inherit;
+  color: var(--dim);
   font-size: 15px;
-  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #refresh-btn.busy svg { animation: none; }
+  * { transition: none !important; }
 }

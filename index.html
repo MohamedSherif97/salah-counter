@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>الركعة</title>
+<title>مواقيت الصلاة</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="styles.css">
@@ -18,49 +18,66 @@
 
 <main id="app">
 
-  <section id="readout" aria-live="polite">
-    <div class="cell">
-      <span class="label">الركعة</span>
-      <span class="num" id="rakah">١</span>
+  <header id="top">
+    <button id="place-btn" type="button">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/>
+        <circle cx="12" cy="10" r="2.6"/>
+      </svg>
+      <span id="place-name">جارٍ التحديد…</span>
+    </button>
+    <button id="refresh-btn" type="button" aria-label="تحديث الموقع">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
+        <path d="M20 5v6h-6"/>
+      </svg>
+    </button>
+  </header>
+
+  <section id="next">
+    <div id="next-main">
+      <span id="next-name">—</span>
+      <span id="next-time">—</span>
     </div>
-    <div class="rule" aria-hidden="true"></div>
-    <div class="cell">
-      <span class="label">السجود</span>
-      <span class="num zero" id="sujud">٠</span>
+    <div id="next-left">—</div>
+  </section>
+
+  <section id="month">
+    <div id="month-head">
+      <button id="prev-month" type="button" aria-label="الشهر السابق">›</button>
+      <h2 id="month-title">—</h2>
+      <button id="next-month" type="button" aria-label="الشهر التالي">‹</button>
+    </div>
+    <div id="table-wrap">
+      <table id="times">
+        <thead>
+          <tr>
+            <th class="d">اليوم</th>
+            <th>الفجر</th>
+            <th>الظهر</th>
+            <th>العصر</th>
+            <th>المغرب</th>
+            <th>العشاء</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
     </div>
   </section>
 
-  <div id="notice" hidden>
-    <span id="notice-text"></span>
-  </div>
+  <footer id="bottom">
+    <button id="make-ics" type="button">تنزيل تقويم الشهر</button>
+  </footer>
 
-  <div id="banner" hidden>
-    <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none"
-         stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
-      <path d="M12 8.5v5M12 16.8v.2"/>
-      <circle cx="12" cy="12" r="9.2"/>
-    </svg>
-    <span id="banner-text"></span>
-  </div>
-
-  <div id="diag" hidden aria-hidden="true">
-    <span id="diag-posture">—</span>
-    <span class="sep">·</span>
-    <span id="diag-head">—</span>
-    <span class="sep">·</span>
-    <span id="diag-cov">—</span>
-  </div>
-
-  <button id="prayer-line" type="button">—</button>
-  <button id="reset" type="button">إعادة</button>
+  <div id="notice" hidden><span id="notice-text"></span></div>
 
   <div id="sheet" hidden>
-    <div class="sheet-card" role="dialog" aria-label="الموقع والتقويم">
+    <div class="sheet-card" role="dialog" aria-label="الموقع">
       <p class="sheet-title">الموقع</p>
       <p class="sheet-place" id="sheet-place">—</p>
       <button id="use-gps" type="button" class="sheet-btn">استخدم موقعي</button>
-      <button id="make-ics" type="button" class="sheet-btn primary">تنزيل تقويم الشهر</button>
-      <p class="sheet-note">ملف واحد لكل شهر. استورده في تقويم الهاتف لتصلك التنبيهات حتى والتطبيق مغلق، وجدّده أول كل شهر.</p>
       <div class="sheet-rule"></div>
       <p class="sheet-title">أو اختر مدينة</p>
       <div class="cities" id="cities"></div>
@@ -68,15 +85,7 @@
     </div>
   </div>
 
-  <button id="gate" type="button">
-    <span class="gate-title">اضغط للبدء</span>
-    <span class="gate-hint">ضع الهاتف أمامك على الأرض، وابتعد عنه قليلًا، ثم ابدأ الصلاة</span>
-  </button>
-
 </main>
-
-<video id="feed" playsinline muted autoplay aria-hidden="true"></video>
-<canvas id="work" aria-hidden="true"></canvas>
 
 <script type="module" src="app.js"></script>
 </body>

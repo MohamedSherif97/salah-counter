@@ -1,3 +1,59 @@
+# salah-v5
+
+The counter is gone. It did not work on his phone after several tries, and he
+decided to keep the app only for what worked: prayer times, the whole month,
+offline.
+
+## What changed
+
+**Removed from the served app**
+
+- The camera: `getUserMedia`, the frame loop, the wake lock, the video and
+  canvas elements, the start gate, and every camera failure message.
+- The counter: the two big numbers, the reset control, the posture readout.
+- The detector and the counting machine. They are not deleted: the whole v4
+  tree, counter included, is preserved on the `counter-app` branch, which is
+  where they can be recovered from. Nothing in the served page refers to them.
+- `check.html` is removed from the served tree; it lives on `counter-app`.
+- `nosleep.mp4`, which only existed to keep the screen on for the camera.
+
+**The app now**
+
+- Opens straight to the month. No start screen, no tap to begin.
+- Header: the place name, a refresh control, the next prayer and the countdown
+  to it.
+- The month table: day, Fajr, Dhuhr, Asr, Maghrib, Isha. Today is highlighted,
+  past days are dimmed, Fridays are marked, and two arrows move between months.
+- Location refreshes on its own once a day and on a tap, both.
+- Reminders kept unchanged, and they no longer depend on anything camera-side.
+
+**Numbers are Latin everywhere**, per the standing rule. `clockText` and
+`remainingText` emit Latin digits and the month table prints Latin day numbers.
+Arabic-Indic digits survive only inside the counter on the counter-app branch, which is not served.
+
+**Typography**
+
+- Latin digits, tabular figures so the columns line up.
+- The next prayer is 40px; table times 16px with a raised ص/م marker; the today
+  row is bold with a cream bar on the reading edge.
+- No web font: the Arabic face is the phone's own, so there is nothing to
+  download and the page renders identically offline.
+
+**Offline**
+
+- `sw.js` cache bumped to `salah-v5` with the reduced file list.
+- Times are computed on the device from the stored coordinates, so the month
+  reads with no network at all. Verified by loading the page, killing the
+  server, and reloading with the network emulated off.
+
+**Also fixed**
+
+- A crash when the month arrows were used before a location was known.
+- The next-prayer clock truncated seconds instead of rounding, so a prayer at
+  14:44:35 read as 2:44.
+
+---
+
 # salah-v4
 
 The counter did not count on the owner's phone: standing and prostrating both

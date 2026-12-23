@@ -1,28 +1,23 @@
 /*
  * sw.js — offline shell only.
  *
- * Caches this app's own files and nothing else. It never sees the camera: a
- * MediaStream is not a network request, so there is nothing for a worker to
- * intercept. It also refuses any request that is not a same-origin GET.
+ * Caches this app's own files and nothing else. It refuses any request that is
+ * not a same-origin GET, so nothing off-origin can enter the cache.
  *
  * The cache name carries the version. Bump it when the app changes; the
  * activate handler deletes every cache that is not the current one, so a stale
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v4';
+const VERSION = 'salah-v5';
 
 const ASSETS = [
   './',
   './index.html',
   './styles.css',
   './app.js',
-  './detector.js',
-  './machine.js',
   './prayer.js',
-  './check.html',
   './manifest.webmanifest',
-  './nosleep.mp4',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/apple-touch-icon.png',

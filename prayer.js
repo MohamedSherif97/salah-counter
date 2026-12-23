@@ -208,27 +208,40 @@ export function toArabic(n) {
   return String(n).split('').map((c) => ARABIC_DIGITS[+c] ?? c).join('');
 }
 
+// Every number a reader sees is Latin. Arabic-Indic digits are kept only for
+// the parked counter, which is not served.
 function unit(n, one, two, few, many) {
   if (n === 1) return one;
   if (n === 2) return two;
-  if (n >= 3 && n <= 10) return `${toArabic(n)} ${few}`;
-  return `${toArabic(n)} ${many}`;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
 }
 const HOUR = ['ساعة', 'ساعتين', 'ساعات', 'ساعة'];
 const MINUTE = ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'];
 
-/** "٣:٤٥ م" */
-export function clockText(hours) {
+/** The clock face without the ص/م marker: "3:45". */
+export function timeText(hours) {
   if (!Number.isFinite(hours)) return '—';
   let h = Math.floor(hours + 1e-9) % 24;
   const m = Math.round((hours - Math.floor(hours)) * 60) % 60;
-  const suffix = h < 12 ? 'ص' : 'م';
   h = h % 12;
   if (h === 0) h = 12;
-  return `${toArabic(h)}:${toArabic(String(m).padStart(2, '0'))} ${suffix}`;
+  return `${h}:${String(m).padStart(2, '0')}`;
 }
 
-/** "بعد ٢٣ دقيقة" / "بعد ساعتين و١٠ دقائق" */
+/** Which half of the day: "ص" or "م". */
+export function meridiem(hours) {
+  if (!Number.isFinite(hours)) return '';
+  return Math.floor(hours + 1e-9) % 24 < 12 ? 'ص' : 'م';
+}
+
+/** "3:45 م" */
+export function clockText(hours) {
+  if (!Number.isFinite(hours)) return '—';
+  return `${timeText(hours)} ${meridiem(hours)}`;
+}
+
+/** "بعد 23 دقيقة" / "بعد ساعتين و10 دقائق" */
 export function remainingText(ms) {
   const total = Math.round(Math.max(0, ms) / 60000);
   if (total < 1) return 'الآن';
@@ -237,6 +250,34 @@ export function remainingText(ms) {
   if (h === 0) return `بعد ${unit(m, ...MINUTE)}`;
   if (m === 0) return `بعد ${unit(h, ...HOUR)}`;
   return `بعد ${unit(h, ...HOUR)} و${unit(m, ...MINUTE)}`;
+}
+
+export const MONTHS_AR = [
+  'يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو',
+  'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر',
+];
+
+/** Indexed by Date#getDay(): 0 is Sunday. */
+export const WEEKDAYS_AR = [
+  'الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت',
+];
+
+/**
+ * Every day of a month with its five prayer times, in hours after local
+ * midnight. Pure and cheap: the whole month is a few dozen sun positions.
+ */
+export function monthRows(year, monthIndex, spec) {
+  const days = new Date(year, monthIndex + 1, 0).getDate();
+  const rows = [];
+  for (let day = 1; day <= days; day++) {
+    const date = new Date(year, monthIndex, day, 12);
+    rows.push({
+      day,
+      weekday: date.getDay(),
+      hours: prayerHours({ ...spec, date }),
+    });
+  }
+  return rows;
 }
 
 /** One dim line: "العصر ٣:٤٥ م · بعد ٢٣ دقيقة" */
@@ -324,7 +365,7 @@ export function buildCalendar(o) {
   const lines = [
     'BEGIN:VCALENDAR',
     'VERSION:2.0',
-    'PRODID:-//Rakah Counter//Prayer Times//AR',
+    'PRODID:-//Prayer Times//AR',
     'CALSCALE:GREGORIAN',
     'METHOD:PUBLISH',
     `X-WR-CALNAME:${name}`,
@@ -341,7 +382,7 @@ export function buildCalendar(o) {
       const end = p.at + 15 * 60000;
       lines.push(
         'BEGIN:VEVENT',
-        `UID:${p.key}-${icsStamp(p.at)}@rakah`,
+        `UID:${p.key}-${icsStamp(p.at)}@prayertimes`,
         `DTSTAMP:${stamp}`,
         `DTSTART:${icsStamp(p.at)}`,
         `DTEND:${icsStamp(end)}`,
