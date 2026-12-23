@@ -1,3 +1,49 @@
+# salah-v7
+
+Three things he asked for after using v6.
+
+## 1. The header names the place
+
+The header said «موقعك» and nothing else, which tells him nothing. It now
+carries the name: the area from a fix, or the city he picked from the list.
+
+- A city picked from the sheet shows its name. Nothing else changes.
+- A fix from the device shows the nearest city of the built-in list at once,
+  with no network needed, so the header is never a coordinate or a blank.
+- Then, once per area, a free reverse lookup (OpenStreetMap Nominatim, no key,
+  no account) tries to name the neighbourhood. If it answers, the header
+  becomes «الحي، المدينة» and the name is remembered by area in localStorage.
+  It is never awaited, it gives up after six seconds, and with no network it
+  simply never happens; the city name already on screen stays.
+
+## 2. The current month starts at today
+
+The table shows only what is left of the current month, today first. A month
+that has already gone still shows in full, because it is a record, and a
+coming month shows in full.
+
+## 3. The date, in both calendars
+
+Under the place name: «23 ديسمبر 2026 · 14 رجب 1448 هـ». Latin digits in both,
+as always. The Hijri date comes from `Intl.DateTimeFormat` with the
+`islamic-umalqura` calendar, so there is no library and nothing to download.
+
+One caveat, checked against Dar al-Ifta's own announcements rather than
+assumed: Umm al-Qura is the Saudi calculated calendar, and Egypt decides by
+sighting, so the two can differ by a day at the start of a month. They agree
+for the month on screen now (1 Rajab 1448 = Thursday 10 December 2026, the date
+Dar al-Ifta announced) and they agreed on Eid al-Fitr 1447 (Friday 20 March
+2026). They differed at the start of Ramadan 1447: Umm al-Qura put 1 Ramadan on
+18 February 2026, Egypt on 19 February. So the Hijri line is right most of the
+time and can be a day ahead at the start of some months. Nothing is computed
+from a paid service, and the line disappears rather than showing a wrong date
+if the device has no Hijri support at all.
+
+## The cache
+
+`sw.js` cache `salah-v7`; the page asks for `?v=7` on every asset, and the
+worker's list matches it. The unit suite fails if those two ever disagree.
+
 # salah-v6
 
 The page arrived on his phone with no styling at all: black background, a
