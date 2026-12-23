@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230a0a0c'/%3E%3Cpath d='M21.5 8.5a8.5 8.5 0 1 0 0 15 9.5 9.5 0 0 1 0-15z' fill='%23f4efe4'/%3E%3C/svg%3E">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#08080a">
+<meta name="robots" content="noindex">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>مواقيت الصلاة</title>
+<link rel="manifest" href="manifest.webmanifest?v=13">
+<link rel="apple-touch-icon" href="icons/sajjada-180.png">
+<link rel="stylesheet" href="styles.css?v=13">
+</head>
+<body>
+
+<main id="app">
+
+  <header id="top">
+    <button id="place-btn" type="button">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+           stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/>
+        <circle cx="12" cy="10" r="2.6"/>
+      </svg>
+      <span id="place-text">
+        <span id="place-cap" hidden>موقعك</span>
+        <span id="place-name">جارٍ التحديد…</span>
+      </span>
+    </button>
+    <div id="top-actions">
+      <button id="sound-btn" type="button" aria-label="الأذان شغال" aria-pressed="true">
+        <svg class="ico-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5.5 7 9H4v6h3l4 3.5v-13z"/>
+          <path d="M14.6 9.4a3.6 3.6 0 0 1 0 5.2"/>
+          <path d="M17.2 6.9a7.2 7.2 0 0 1 0 10.2"/>
+        </svg>
+        <svg class="ico-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5.5 7 9H4v6h3l4 3.5v-13z"/>
+          <path d="M15 9.6l4.4 4.8"/>
+          <path d="M19.4 9.6L15 14.4"/>
+        </svg>
+      </button>
+      <button id="refresh-btn" type="button" aria-label="تحديث الموقع">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
+          <path d="M20 5v6h-6"/>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="dates">
+    <span id="date-g">—</span>
+    <span id="date-sep" aria-hidden="true">·</span>
+    <span id="date-h">—</span>
+  </div>
+
+  <div id="fresh">—</div>
+
+  <section id="next">
+    <div id="next-main">
+      <span id="next-name">—</span>
+      <span id="next-time">—</span>
+    </div>
+    <div id="next-left">—</div>
+  </section>
+
+  <button id="qibla-btn" type="button">
+    <span class="qibla-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/>
+      </svg>
+    </span>
+    <span class="qibla-word">القبلة</span>
+    <span id="qibla-deg">—</span>
+  </button>
+
+  <button id="adhkar-btn" type="button">
+    <span class="adhkar-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4.5 5.2A2.2 2.2 0 0 1 6.7 3H19v15.4H6.7A2.2 2.2 0 0 0 4.5 20.6z"/>
+        <path d="M8.6 7.4h6.2"/><path d="M8.6 10.9h6.2"/>
+      </svg>
+    </span>
+    <span class="adhkar-word">الأذكار</span>
+    <span id="adhkar-meta">—</span>
+  </button>
+
+  <section id="month">
+    <div id="month-head">
+      <button id="prev-month" type="button" aria-label="الشهر السابق">›</button>
+      <h2 id="month-title">—</h2>
+      <button id="next-month" type="button" aria-label="الشهر التالي">‹</button>
+    </div>
+    <div id="table-wrap">
+      <table id="times">
+        <thead>
+          <tr>
+            <th class="d">اليوم</th>
+            <th>الفجر</th>
+            <th>الظهر</th>
+            <th>العصر</th>
+            <th>المغرب</th>
+            <th>العشاء</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer id="bottom">
+    <button id="make-ics" type="button">تنزيل تقويم الشهر</button>
+    <p id="credit">
+      <a href="https://commons.wikimedia.org/wiki/File:Azan.ogg" target="_blank" rel="noopener">تسجيل الأذان</a>
+      <span>Andrewler · CC BY-SA 4.0</span>
+    </p>
+  </footer>
+
+  <div id="notice" hidden><span id="notice-text"></span></div>
+
+  <div id="qibla" hidden>
+    <div class="qibla-card" role="dialog" aria-label="القبلة">
+      <p class="sheet-title">القبلة</p>
+      <div class="dial">
+        <svg viewBox="0 0 220 220">
+          <circle class="dial-ring" cx="110" cy="110" r="100"/>
+          <g id="dial-rose">
+            <line class="dial-tick" x1="110" y1="14" x2="110" y2="24"/>
+            <line class="dial-tick" x1="110" y1="196" x2="110" y2="206"/>
+            <line class="dial-tick" x1="14" y1="110" x2="24" y2="110"/>
+            <line class="dial-tick" x1="196" y1="110" x2="206" y2="110"/>
+            <text class="dial-letter" x="110" y="42" text-anchor="middle">ش</text>
+            <text class="dial-letter" x="110" y="192" text-anchor="middle">ج</text>
+            <text class="dial-letter" x="180" y="115" text-anchor="middle">ق</text>
+            <text class="dial-letter" x="40" y="115" text-anchor="middle">غ</text>
+            <g id="dial-qibla">
+              <line class="dial-qline" x1="110" y1="110" x2="110" y2="34"/>
+              <circle class="dial-qdot" cx="110" cy="34" r="7"/>
+            </g>
+          </g>
+          <path class="dial-top" d="M110 4 104 16h12z"/>
+        </svg>
+      </div>
+      <p id="qibla-big">—</p>
+      <p id="qibla-note">—</p>
+      <button id="qibla-close" type="button" class="sheet-close">إغلاق</button>
+    </div>
+  </div>
+
+  <div id="adhkar" hidden>
+    <div class="adhkar-card" role="dialog" aria-label="الأذكار">
+      <header class="adhkar-head">
+        <h2 id="adhkar-title">الأذكار</h2>
+        <button id="adhkar-close" type="button" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </header>
+      <div class="adhkar-tabs" id="adhkar-tabs" role="tablist">
+        <button class="adhkar-tab" type="button" data-set="morning" role="tab">الصباح</button>
+        <button class="adhkar-tab" type="button" data-set="evening" role="tab">المساء</button>
+        <button class="adhkar-tab" type="button" data-set="prayer" role="tab">بعد الصلاة</button>
+      </div>
+      <div class="adhkar-stage" id="adhkar-stage">
+        <p class="adhkar-lead" id="adhkar-lead" hidden></p>
+        <p class="adhkar-text" id="adhkar-text">—</p>
+        <p class="adhkar-ref" id="adhkar-ref"></p>
+      </div>
+      <footer class="adhkar-foot">
+        <div class="adhkar-bar"><span id="adhkar-fill"></span></div>
+        <div class="adhkar-line">
+          <button id="adhkar-prev" type="button">السابق</button>
+          <span id="adhkar-count">—</span>
+          <button id="adhkar-next" type="button">التالي</button>
+        </div>
+        <p class="adhkar-source" id="adhkar-source">المصدر: حصن المسلم — سعيد بن علي بن وهف القحطاني</p>
+      </footer>
+    </div>
+  </div>
+
+  <div id="sheet" hidden>
+    <div class="sheet-card" role="dialog" aria-label="الموقع">
+      <p class="sheet-title">الموقع</p>
+      <p class="sheet-place" id="sheet-place">—</p>
+      <button id="use-gps" type="button" class="sheet-btn">استخدم موقعي</button>
+      <div class="sheet-rule"></div>
+      <p class="sheet-title">أو اختر مدينة</p>
+      <div class="cities" id="cities"></div>
+      <button id="sheet-close" type="button" class="sheet-close">إغلاق</button>
+    </div>
+  </div>
+
+</main>
+
+<script src="adhkar.js?v=13"></script>
+<script type="module" src="app.js?v=13"></script>
+</body>
+</html>
