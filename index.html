@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
-<link rel="manifest" href="manifest.webmanifest?v=11">
+<link rel="manifest" href="manifest.webmanifest?v=12">
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 </head>
 <body>
 
@@ -71,6 +71,17 @@
     <div id="next-left">—</div>
   </section>
 
+  <button id="qibla-btn" type="button">
+    <span class="qibla-ico" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor"
+           stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 19V6"/><path d="M6.5 11.5 12 6l5.5 5.5"/>
+      </svg>
+    </span>
+    <span class="qibla-word">القبلة</span>
+    <span id="qibla-deg">—</span>
+  </button>
+
   <section id="month">
     <div id="month-head">
       <button id="prev-month" type="button" aria-label="الشهر السابق">›</button>
@@ -104,6 +115,35 @@
 
   <div id="notice" hidden><span id="notice-text"></span></div>
 
+  <div id="qibla" hidden>
+    <div class="qibla-card" role="dialog" aria-label="القبلة">
+      <p class="sheet-title">القبلة</p>
+      <div class="dial">
+        <svg viewBox="0 0 220 220">
+          <circle class="dial-ring" cx="110" cy="110" r="100"/>
+          <g id="dial-rose">
+            <line class="dial-tick" x1="110" y1="14" x2="110" y2="24"/>
+            <line class="dial-tick" x1="110" y1="196" x2="110" y2="206"/>
+            <line class="dial-tick" x1="14" y1="110" x2="24" y2="110"/>
+            <line class="dial-tick" x1="196" y1="110" x2="206" y2="110"/>
+            <text class="dial-letter" x="110" y="42" text-anchor="middle">ش</text>
+            <text class="dial-letter" x="110" y="192" text-anchor="middle">ج</text>
+            <text class="dial-letter" x="180" y="115" text-anchor="middle">ق</text>
+            <text class="dial-letter" x="40" y="115" text-anchor="middle">غ</text>
+            <g id="dial-qibla">
+              <line class="dial-qline" x1="110" y1="110" x2="110" y2="34"/>
+              <circle class="dial-qdot" cx="110" cy="34" r="7"/>
+            </g>
+          </g>
+          <path class="dial-top" d="M110 4 104 16h12z"/>
+        </svg>
+      </div>
+      <p id="qibla-big">—</p>
+      <p id="qibla-note">—</p>
+      <button id="qibla-close" type="button" class="sheet-close">إغلاق</button>
+    </div>
+  </div>
+
   <div id="sheet" hidden>
     <div class="sheet-card" role="dialog" aria-label="الموقع">
       <p class="sheet-title">الموقع</p>
@@ -118,6 +158,6 @@
 
 </main>
 
-<script type="module" src="app.js?v=11"></script>
+<script type="module" src="app.js?v=12"></script>
 </body>
 </html>

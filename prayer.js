@@ -200,6 +200,38 @@ export function nextPrayer(location, nowMs) {
   return next[0] || null;
 }
 
+/* ---------------------------------------------------------------- qibla --- */
+
+/** The Kaaba, in decimal degrees. */
+export const KAABA = { lat: 21.4225, lng: 39.8262 };
+
+/**
+ * The initial great-circle bearing from a position to the Kaaba, in degrees
+ * from true north, clockwise. Pure arithmetic: no network, no sensor.
+ *
+ * @returns {number} 0 to 360
+ */
+export function qiblaBearing(lat, lng) {
+  const toRad = Math.PI / 180;
+  const p1 = lat * toRad;
+  const p2 = KAABA.lat * toRad;
+  const dl = (KAABA.lng - lng) * toRad;
+  const y = Math.sin(dl) * Math.cos(p2);
+  const x = Math.cos(p1) * Math.sin(p2) - Math.sin(p1) * Math.cos(p2) * Math.cos(dl);
+  return (Math.atan2(y, x) / toRad + 360) % 360;
+}
+
+/** How far the Kaaba is, in kilometres. */
+export function qiblaDistance(lat, lng) {
+  const toRad = Math.PI / 180;
+  const R = 6371;
+  const dLat = (KAABA.lat - lat) * toRad;
+  const dLng = (KAABA.lng - lng) * toRad;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2)
+    + Math.cos(lat * toRad) * Math.cos(KAABA.lat * toRad) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  return 2 * R * Math.asin(Math.min(1, Math.sqrt(a)));
+}
+
 /* ----------------------------------------------------------- formatting --- */
 
 const ARABIC_DIGITS = ['٠', '١', '٢', '٣', '٤', '٥', '٦', '٧', '٨', '٩'];

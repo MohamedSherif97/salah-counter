@@ -14,8 +14,8 @@
 import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
-  monthRows, MONTHS_AR, WEEKDAYS_AR,
-} from './prayer.js?v=11';
+  monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance,
+} from './prayer.js?v=12';
 
 const params = new URLSearchParams(location.search);
 
@@ -58,6 +58,14 @@ const el = {
   rows: document.getElementById('rows'),
   makeIcs: document.getElementById('make-ics'),
   fresh: document.getElementById('fresh'),
+  qiblaBtn: document.getElementById('qibla-btn'),
+  qiblaDeg: document.getElementById('qibla-deg'),
+  qibla: document.getElementById('qibla'),
+  qiblaBig: document.getElementById('qibla-big'),
+  qiblaNote: document.getElementById('qibla-note'),
+  qiblaClose: document.getElementById('qibla-close'),
+  dialRose: document.getElementById('dial-rose'),
+  dialQibla: document.getElementById('dial-qibla'),
   notice: document.getElementById('notice'),
   noticeText: document.getElementById('notice-text'),
   sheet: document.getElementById('sheet'),
@@ -104,6 +112,9 @@ let swallowSoundClick = false;      // a tap that stopped the adhan is not a tog
 let unlocked = false;               // the first touch has taught the page it may sound
 const adhanDone = new Set();        // prayers already given since this page opened
 const adhanTries = new Map();       // how often a prayer was refused, so it cannot nag
+let heading = null;                 // degrees from true north, or null when unknown
+let headingAccuracy = null;         // degrees, when the platform tells us
+let compassListening = false;
 const bootMs = Date.now();          // nothing earlier than this plays on opening
 let renderedKey = '';               // which day the table was drawn for
 let datesKey = '';                  // which day the two dates were drawn for
@@ -144,6 +155,7 @@ function paintPlace() {
   el.placeCap.hidden = place.source !== 'gps';
   el.placeName.textContent = place.label || nearestCity(place.lat, place.lng).ar;
   renderFresh();
+  paintQiblaRow();
 }
 
 /* ---------------------------------------------------- naming a position */
@@ -631,6 +643,128 @@ function armAdhan() {
   adhanTimer = setTimeout(checkAdhan, wait + 200);
 }
 
+/* ---------------------------------------------------------------- qibla */
+
+/*
+ * The bearing to the Kaaba is arithmetic from the position, and it is right
+ * whether or not the phone has a compass. The compass is the uncertain half:
+ *
+ *   - in a browser over https, Chrome on Android fires
+ *     `deviceorientationabsolute`, and its alpha turns into a heading;
+ *   - iOS Safari exposes `webkitCompassHeading` instead, behind a permission
+ *     prompt that must come from a tap;
+ *   - neither of those events is available to a page that is not a secure
+ *     context, and the Android app loads its page from file://. So inside the
+ *     app the heading comes from the native side, which reads the rotation
+ *     sensor and pushes the degrees in. Without that bridge there is no
+ *     compass in the app, only the bearing.
+ *
+ * When there is no heading the screen is still useful and says so: the dial
+ * stays north-up, the green mark sits at the bearing, and the line under it
+ * tells him to point the top of the phone north and turn that many degrees.
+ * A dial that silently points wrong is worse than no dial.
+ */
+
+function bearing() {
+  if (!place) return null;
+  return qiblaBearing(place.lat, place.lng);
+}
+
+function paintQiblaRow() {
+  const b = bearing();
+  el.qiblaDeg.textContent = b === null ? '—' : `${latin(String(Math.round(b)))}°`;
+}
+
+function paintQibla() {
+  const b = bearing();
+  if (b === null) {
+    el.qiblaBig.textContent = 'مفيش موقع لسه';
+    el.qiblaNote.textContent = 'اختار مدينتك من فوق، وبعدها القبلة تتحسب.';
+    return;
+  }
+
+  const shown = Math.round(b);
+  el.qiblaBig.textContent = `${latin(String(shown))}° من الشمال`;
+  el.dialQibla.setAttribute('transform', `rotate(${b.toFixed(1)} 110 110)`);
+  el.dialRose.setAttribute('transform', heading === null ? '' : `rotate(${(-heading).toFixed(1)} 110 110)`);
+
+  const km = qiblaDistance(place.lat, place.lng);
+  const far = km > 1000
+    ? `${latin(String(Math.round(km / 100) * 100))} كم`
+    : `${latin(String(Math.round(km)))} كم`;
+
+  if (heading === null) {
+    el.qiblaNote.textContent = `مفيش بوصلة في الجهاز ده. خلي أعلى الموبايل ناحية الشمال، وبعدين لف ${latin(String(shown))}° ناحية اليمين. المسافة للكعبة ${far}.`;
+    return;
+  }
+
+  if (headingAccuracy !== null && (headingAccuracy < 0 || headingAccuracy > 20)) {
+    el.qiblaNote.textContent = `الإشارة ضعيفة (${latin(String(Math.round(headingAccuracy)))}°). ابعد عن الحديد والموبايل، وحرّك الجهاز على شكل ٨، وبعدين جرّب تاني. المسافة للكعبة ${far}.`;
+    return;
+  }
+
+  el.qiblaNote.textContent = `لف الموبايل لحد ما العلامة الخضرا تبقى تحت السهم اللي فوق. لو العلامة بتتحرك لوحدها، حرّك الموبايل على شكل ٨. المسافة للكعبة ${far}.`;
+}
+
+/* The native app pushes the heading here; a browser never calls it. */
+window.__heading = function (deg, accuracy) {
+  if (typeof deg !== 'number' || !isFinite(deg)) return;
+  heading = (deg + 360) % 360;
+  headingAccuracy = typeof accuracy === 'number' ? accuracy : null;
+  paintQibla();
+};
+
+function onOrientation(e) {
+  // iOS: an actual compass heading, sometimes with an accuracy in degrees.
+  if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
+    heading = e.webkitCompassHeading;
+    headingAccuracy = typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null;
+    paintQibla();
+    return;
+  }
+  // Android: alpha is only absolute when the event says so.
+  if (e.absolute && typeof e.alpha === 'number') {
+    heading = (360 - e.alpha + 360) % 360;
+    headingAccuracy = null;
+    paintQibla();
+  }
+}
+
+function startCompass() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.startCompass === 'function') {
+    try { window.AndroidBridge.startCompass(); } catch (e) { /* ignore */ }
+  }
+  if (compassListening || typeof window.addEventListener !== 'function') return;
+  compassListening = true;
+  window.addEventListener('deviceorientationabsolute', onOrientation, true);
+  window.addEventListener('deviceorientation', onOrientation, true);
+}
+
+function stopCompass() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.stopCompass === 'function') {
+    try { window.AndroidBridge.stopCompass(); } catch (e) { /* ignore */ }
+  }
+}
+
+/* iOS asks for sensor permission from a tap, and only from a tap. */
+function askCompassPermission() {
+  if (typeof DeviceOrientationEvent === 'undefined') return Promise.resolve('missing');
+  if (typeof DeviceOrientationEvent.requestPermission !== 'function') return Promise.resolve('granted');
+  return DeviceOrientationEvent.requestPermission().catch(() => 'denied');
+}
+
+function openQibla() {
+  paintQibla();
+  el.qibla.hidden = false;
+  startCompass();
+  askCompassPermission().then(() => paintQibla());
+}
+
+function closeQibla() {
+  el.qibla.hidden = true;
+  stopCompass();
+}
+
 /* ------------------------------------------------------------ the app */
 
 /*
@@ -758,6 +892,9 @@ el.soundBtn.addEventListener('click', () => {
 });
 el.placeBtn.addEventListener('click', () => openSheet());
 el.makeIcs.addEventListener('click', downloadCalendar);
+el.qiblaBtn.addEventListener('click', openQibla);
+el.qiblaClose.addEventListener('click', closeQibla);
+el.qibla.addEventListener('click', (e) => { if (e.target === el.qibla) closeQibla(); });
 document.getElementById('use-gps').addEventListener('click', () => { closeSheet(); askGeo({ manual: true }); });
 document.getElementById('sheet-close').addEventListener('click', closeSheet);
 el.sheet.addEventListener('click', (e) => { if (e.target === el.sheet) closeSheet(); });
@@ -862,6 +999,17 @@ window.__app = {
   shiftMonth,
   reminder,
   announce,
+  qibla: {
+    get bearing() { return bearing(); },
+    get heading() { return heading; },
+    get open() { return !el.qibla.hidden; },
+    open: openQibla,
+    close: closeQibla,
+    push: (deg, acc) => window.__heading(deg, acc),
+    note: () => el.qiblaNote.textContent,
+    big: () => el.qiblaBig.textContent,
+    rose: () => el.dialRose.getAttribute('transform'),
+  },
   adhan: {
     get on() { return soundOn; },
     get playing() { return adhanPlaying; },
