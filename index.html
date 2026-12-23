@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
-<link rel="manifest" href="manifest.webmanifest?v=8">
+<link rel="manifest" href="manifest.webmanifest?v=9">
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="stylesheet" href="styles.css?v=8">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -30,13 +30,29 @@
         <span id="place-name">جارٍ التحديد…</span>
       </span>
     </button>
-    <button id="refresh-btn" type="button" aria-label="تحديث الموقع">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
-        <path d="M20 5v6h-6"/>
-      </svg>
-    </button>
+    <div id="top-actions">
+      <button id="sound-btn" type="button" aria-label="الأذان شغال" aria-pressed="true">
+        <svg class="ico-on" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5.5 7 9H4v6h3l4 3.5v-13z"/>
+          <path d="M14.6 9.4a3.6 3.6 0 0 1 0 5.2"/>
+          <path d="M17.2 6.9a7.2 7.2 0 0 1 0 10.2"/>
+        </svg>
+        <svg class="ico-off" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M11 5.5 7 9H4v6h3l4 3.5v-13z"/>
+          <path d="M15 9.6l4.4 4.8"/>
+          <path d="M19.4 9.6L15 14.4"/>
+        </svg>
+      </button>
+      <button id="refresh-btn" type="button" aria-label="تحديث الموقع">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
+          <path d="M20 5v6h-6"/>
+        </svg>
+      </button>
+    </div>
   </header>
 
   <div id="dates">
@@ -78,6 +94,10 @@
 
   <footer id="bottom">
     <button id="make-ics" type="button">تنزيل تقويم الشهر</button>
+    <p id="credit">
+      <a href="https://commons.wikimedia.org/wiki/File:Azan.ogg" target="_blank" rel="noopener">تسجيل الأذان</a>
+      <span>Andrewler · CC BY-SA 4.0</span>
+    </p>
   </footer>
 
   <div id="notice" hidden><span id="notice-text"></span></div>
@@ -96,6 +116,6 @@
 
 </main>
 
-<script type="module" src="app.js?v=8"></script>
+<script type="module" src="app.js?v=9"></script>
 </body>
 </html>

@@ -116,16 +116,31 @@ button {
 
 #date-sep { color: var(--dim); }
 
+#top-actions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin-inline-start: auto;
+}
+
+#sound-btn,
 #refresh-btn {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 42px;
   height: 42px;
-  margin-inline-start: auto;
   border-radius: 50%;
   color: var(--muted);
 }
+
+#sound-btn:active { color: var(--ink); background: var(--surface); }
+
+/* One icon or the other, never both: the switch is the state. */
+#sound-btn .ico-off { display: none; }
+body.sound-off #sound-btn .ico-on { display: none; }
+body.sound-off #sound-btn .ico-off { display: block; }
+body.sound-off #sound-btn { color: var(--dim); }
 
 #refresh-btn:active { color: var(--ink); background: var(--surface); }
 #refresh-btn.busy svg { animation: spin 900ms linear infinite; }
@@ -310,6 +325,17 @@ button {
 
 #make-ics:active { background: #16161b; }
 
+#credit {
+  margin: 8px 0 0;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: 0.02em;
+  color: var(--dim);
+}
+
+#credit a { color: var(--dim); text-decoration: none; border-bottom: 1px solid #2a2a30; }
+#credit span { margin-inline-start: 4px; }
+
 /* --------------------------------------------------------------- notices */
 
 #notice {
@@ -330,6 +356,15 @@ button {
 }
 
 #notice[hidden] { display: none; }
+
+/* While the adhan sounds the bar moves to the bottom, clear of the header, and
+   stays there until it is stopped. */
+#notice.adhan {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom) + 78px);
+  background: #16241d;
+  border-color: #2a5340;
+}
 
 /* ----------------------------------------------------------------- sheet */
 

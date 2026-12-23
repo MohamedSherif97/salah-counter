@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v8';
+const VERSION = 'salah-v9';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -19,15 +19,20 @@ const VERSION = 'salah-v8';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=8',
-  './app.js?v=8',
-  './prayer.js?v=8',
-  './manifest.webmanifest?v=8',
+  './styles.css?v=9',
+  './app.js?v=9',
+  './prayer.js?v=9',
+  './manifest.webmanifest?v=9',
   './icons/sajjada-192.png',
   './icons/sajjada-512.png',
   './icons/sajjada-maskable-512.png',
   './icons/sajjada-180.png',
 ];
+
+// audio/adhan.mp3 is deliberately not in this list. It is 1.4 MB and most
+// visits never play it, so the page pulls it down quietly a couple of seconds
+// after it opens and the fetch handler below keeps the copy. The first open
+// therefore does not wait on it, and every open after that has it offline.
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -69,7 +74,9 @@ self.addEventListener('fetch', (event) => {
     caches.match(req).then((hit) => {
       if (hit) return hit;
       return fetch(req).then((res) => {
-        if (res && res.ok && res.type === 'basic') {
+        // 200 only: a partial answer to a range request must never stand in
+        // for the whole recording.
+        if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
           caches.open(VERSION).then((c) => c.put(req, copy)).catch(() => {});
         }

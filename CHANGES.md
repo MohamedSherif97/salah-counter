@@ -1,3 +1,66 @@
+# salah-v9
+
+The adhan, at each prayer time, with one way to stop it.
+
+## What it does
+
+- At the minute of each of the five prayers the app plays a full recording of
+  the adhan. It is the one he asked for on 23 December, and it is the whole
+  call, not a chime.
+- Any touch anywhere stops it: the sound button, the place button, the arrows,
+  the calendar button, the table, the background. Any key stops it too, and so
+  do the pause and stop controls the phone puts in its media notification and
+  on the lock screen.
+- A sound button sits beside the refresh control. It is the state as well as
+  the switch: a speaker with waves when the adhan will sound, a crossed speaker
+  when it will not, and the choice is remembered on the phone.
+- Turning the switch on plays the first four seconds as a test, so he can hear
+  that this phone will actually play it before a prayer arrives.
+- The bar that says «أذان المغرب. اضغط في أي مكان توقفه» sits at the bottom,
+  clear of the header, and stays until the adhan is stopped.
+
+## Where the sound can and cannot come from
+
+Two things decide this, and both were checked against Chrome's own rules rather
+than assumed.
+
+- **A page may not start a sound until it has been touched once.** Chrome
+  allows unmuted playback for the rest of the page's life after any user
+  gesture, so the first touch unlocks the recording and every prayer after it
+  starts on its own. The unlock is done muted, in a few milliseconds, so the
+  first tap makes no noise. If the app is opened and never touched, the first
+  adhan cannot start, and the app says so in a bar instead of failing silently.
+- **An installed app is exempt.** Chrome's autoplay policy allows sound on a
+  site the user added to the home screen. He installs the app, so on his phone
+  the unlock is a fallback rather than the only route in.
+
+What no page can do is sound while it is closed. A closed page has no timers,
+and a service worker cannot start one: Chrome ran an API for exactly this
+(Notification Triggers) and stopped work on it in December 2021, recommending
+push instead, and push needs a server to send to. So the honest position is:
+the adhan sounds while the app is open, including with the screen off, and not
+when it is closed. The calendar file the app already downloads stays the answer
+for the closed case, and the README says so plainly.
+
+## The recording
+
+Wikimedia Commons, `File:Azan.ogg`, uploaded by Andrewler on 3 September 2022
+as his own work, licensed CC BY-SA 4.0. Three minutes three seconds, 64 kb/s
+Vorbis. It is re-encoded here to mono 64 kb/s MP3 for size and for Safari, with
+loudness brought to about -16 LUFS so it does not arrive louder than anything
+else on the phone, and the file is credited in the app's footer and in the
+README. Nothing was paid for, and nothing is fetched from another server at
+play time.
+
+## The cache
+
+`salah-v9`. The recording is deliberately **not** in the worker's install list:
+it is 1.4 MB and most visits never play it. The page pulls it down quietly a
+couple of seconds after it opens and the worker keeps the copy, so the first
+open does not wait on it and every open after that has it offline. The fetch
+handler now stores only a 200, so a partial answer to a range request can never
+stand in for the whole recording.
+
 # salah-v7
 
 Three things he asked for after using v6.

@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR,
-} from './prayer.js?v=8';
+} from './prayer.js?v=9';
 
 const params = new URLSearchParams(location.search);
 
@@ -27,6 +27,11 @@ function numParam(key, fallback, lo, hi) {
 const METHOD = METHODS[params.get('method')] ? params.get('method') : DEFAULT_METHOD;
 const ASR = params.get('asr') === 'hanafi' ? 'hanafi' : 'shafi';
 const LEAD_MINUTES = numParam('lead', 10, 0, 120);
+
+const SOUND_KEY = 'salah.sound.v1';   // the sound switch, remembered on the phone
+const ADHAN_SRC = 'audio/adhan.mp3';
+const ADHAN_LATE_MS = 3 * 60000;      // a timer that woke up late still plays
+const PREVIEW_MS = 4000;              // how much plays when the switch is turned on
 
 const PLACE_KEY = 'salah.place.v2';
 const AREA_KEY = 'salah.area.v1';   // learned place names, by area
@@ -43,6 +48,7 @@ const el = {
   dateG: document.getElementById('date-g'),
   dateH: document.getElementById('date-h'),
   refreshBtn: document.getElementById('refresh-btn'),
+  soundBtn: document.getElementById('sound-btn'),
   nextName: document.getElementById('next-name'),
   nextTime: document.getElementById('next-time'),
   nextLeft: document.getElementById('next-left'),
@@ -88,6 +94,15 @@ let audioCtx = null;
 let tickTimer = 0;
 let noticeTimer = 0;
 let geoBusy = false;
+let soundOn = readSound();
+let adhan = null;                   // the recording, made on first use
+let adhanPlaying = false;
+let adhanTimer = 0;
+let previewTimer = 0;
+let swallowSoundClick = false;      // a tap that stopped the adhan is not a toggle
+let unlocked = false;               // the first touch has taught the page it may sound
+const adhanDone = new Set();        // prayers already given since this page opened
+const bootMs = Date.now();          // nothing earlier than this plays on opening
 let renderedKey = '';               // which day the table was drawn for
 let datesKey = '';                  // which day the two dates were drawn for
 
@@ -110,6 +125,8 @@ function writePlace(next) {
   try { localStorage.setItem(PLACE_KEY, JSON.stringify(next)); } catch (e) { /* ignore */ }
   paintPlace();
   renderAll(true);
+  armAdhan();
+  pushSchedule();
 }
 
 /* The header carries the name of the place, not the word "your location".
@@ -346,6 +363,7 @@ function tick() {
     const due = reminder.check(Date.now(), upcoming());
     reminder.prune(Date.now());
     if (due) announce(due);
+    checkAdhan();
     if (placeIsStale() && !geoBusy) askGeo({ silent: true });
   }
   tickTimer = setTimeout(tick, TICK_MS);
@@ -396,10 +414,206 @@ function announce(prayer) {
 }
 
 function showNotice(text) {
+  el.notice.classList.remove('adhan');
   el.noticeText.textContent = text;
   el.notice.hidden = false;
   clearTimeout(noticeTimer);
   noticeTimer = setTimeout(() => { el.notice.hidden = true; }, 45000);
+}
+
+/* ---------------------------------------------------------------- adhan */
+
+/*
+ * The adhan itself.
+ *
+ * A page can only start a sound in two ways, and both matter here:
+ *
+ *   1. after the user has touched it once. Chrome then allows unmuted playback
+ *      for the rest of the page's life, so the first tap anywhere unlocks the
+ *      recording and every prayer after it plays on its own;
+ *   2. on an installed app. Chrome's autoplay rules exempt a site the user has
+ *      added to the home screen, so the unlock is a fallback rather than the
+ *      only way in.
+ *
+ * What it cannot do is sound while the app is closed. A closed page has no
+ * timers, and a service worker cannot start one; the calendar file the app
+ * already downloads is the answer for that case.
+ *
+ * It stops on any touch, on any key, on the media notification's pause or stop,
+ * and when the recording ends.
+ */
+
+function readSound() {
+  try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { return true; }
+}
+
+function writeSound(on) {
+  soundOn = on;
+  try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  paintSound();
+}
+
+function paintSound() {
+  document.body.classList.toggle('sound-off', !soundOn);
+  el.soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  el.soundBtn.setAttribute('aria-label', soundOn ? 'الأذان شغال. اضغط لتقفله' : 'الأذان مقفول. اضغط تشغله');
+}
+
+function adhanEl() {
+  if (adhan) return adhan;
+  adhan = new Audio(ADHAN_SRC);
+  adhan.preload = 'auto';
+  adhan.addEventListener('ended', () => stopAdhan());
+  return adhan;
+}
+
+/* Earn the right to sound later, without making a noise now: a moment of
+   muted playback on the first touch is the whole trick. */
+function unlockAdhan() {
+  if (!soundOn) return;
+  const a = adhanEl();
+  a.muted = true;
+  const settle = () => {
+    try { a.pause(); a.currentTime = 0; } catch (e) { /* ignore */ }
+    a.muted = false;
+  };
+  const p = a.play();
+  if (p && p.then) p.then(settle).catch(() => { a.muted = false; });
+  else settle();
+}
+
+function playAdhan(id, ar) {
+  if (adhanDone.has(id)) return;
+  adhanDone.add(id);
+  clearTimeout(previewTimer);
+  // The switch is the whole answer when it is off: the prayer still gets its
+  // chime, and nothing else.
+  if (!soundOn) { chime(); showNotice(`${ar}: الأذان مقفول`); return; }
+  const a = adhanEl();
+  try { a.currentTime = 0; } catch (e) { /* ignore */ }
+  a.muted = false;
+  a.volume = 1;
+  const started = () => {
+    adhanPlaying = true;
+    el.noticeText.textContent = `أذان ${ar}. اضغط في أي مكان توقفه`;
+    el.notice.classList.add('adhan');   // the bar sits at the bottom while it sounds
+    el.notice.hidden = false;
+    clearTimeout(noticeTimer);          // it stays until it is stopped
+    setMediaSession(ar);
+  };
+  const p = a.play();
+  if (p && p.then) {
+    p.then(started).catch(() => {
+      // Refused because the page has never been touched. Take the prayer back
+      // out of the done list, so the first tap starts it rather than losing it.
+      if (!unlocked) adhanDone.delete(id);
+      chime();
+      showNotice(`${ar}: المتصفح منع الصوت. اضغط على الشاشة مرة واحدة، وبعدها هيشتغل.`);
+    });
+  } else started();
+}
+
+function stopAdhan() {
+  clearTimeout(previewTimer);
+  if (window.AndroidBridge) { try { window.AndroidBridge.stopAdhan(); } catch (e) { /* ignore */ } }
+  if (adhan && !adhan.paused) {
+    try { adhan.pause(); adhan.currentTime = 0; } catch (e) { /* ignore */ }
+  }
+  if (!adhanPlaying) return;
+  adhanPlaying = false;
+  el.notice.classList.remove('adhan');
+  el.notice.hidden = true;
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.playbackState = 'none'; } catch (e) { /* ignore */ }
+  }
+}
+
+/* A few seconds of the recording when the switch is turned on, so he can hear
+   that the phone will actually play it before the first prayer arrives. */
+function previewAdhan() {
+  const a = adhanEl();
+  try { a.currentTime = 0; } catch (e) { /* ignore */ }
+  a.muted = false;
+  a.volume = 1;
+  const started = () => {
+    adhanPlaying = true;
+    el.noticeText.textContent = 'الصوت شغال. دي أول ثواني من الأذان كتجربة';
+    el.notice.hidden = false;
+    clearTimeout(noticeTimer);
+    previewTimer = setTimeout(stopAdhan, PREVIEW_MS);
+  };
+  const p = a.play();
+  if (p && p.then) p.then(started).catch(() => { chime(); showNotice('المتصفح منع الصوت. اضغط على الشاشة تاني.'); });
+  else started();
+}
+
+function setMediaSession(ar) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    if (typeof MediaMetadata === 'function') {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `أذان ${ar}`,
+        artist: 'مواقيت الصلاة',
+        album: 'مواقيت الصلاة',
+        artwork: [{ src: 'icons/sajjada-192.png', sizes: '192x192', type: 'image/png' }],
+      });
+    }
+    navigator.mediaSession.playbackState = 'playing';
+  } catch (e) { /* ignore */ }
+}
+
+/* Fire the adhan for a prayer whose time has just come. A prayer that came
+   before this page opened is skipped: opening the app at three in the
+   afternoon must not start the noon adhan. */
+function checkAdhan() {
+  if (place) {
+    const now = Date.now();
+    for (const p of upcoming()) {
+      if (p.at <= bootMs) continue;
+      const id = `${p.key}@${p.at}`;
+      if (adhanDone.has(id)) continue;
+      if (now >= p.at && now <= p.at + ADHAN_LATE_MS) { playAdhan(id, p.ar); break; }
+    }
+  }
+  armAdhan();
+}
+
+/* A timer aimed at the second, so the adhan is not up to fifteen seconds late.
+   A hidden page is allowed about one timer a minute, which is why checkAdhan
+   also accepts a late fire. */
+function armAdhan() {
+  clearTimeout(adhanTimer);
+  if (!place) return;
+  const next = nextPrayer(spec(), Date.now());
+  if (!next) return;
+  const wait = Math.min(Math.max(0, next.at - Date.now()), 2147483647);
+  adhanTimer = setTimeout(checkAdhan, wait + 200);
+}
+
+/* ------------------------------------------------------------ the app */
+
+/*
+ * The Android build wraps this page in a WebView and gives it an object called
+ * AndroidBridge. Handing over the next month of prayer times is the whole
+ * contract: the native side sets an exact alarm for each one, and that is what
+ * makes the adhan sound with the app closed. In a browser there is no bridge
+ * and this does nothing at all.
+ */
+function pushSchedule() {
+  if (!window.AndroidBridge || !place) return;
+  try {
+    const out = [];
+    const now = Date.now();
+    for (let d = 0; d < 32; d++) {
+      const day = new Date(now);
+      day.setDate(day.getDate() + d);
+      day.setHours(12, 0, 0, 0);
+      for (const p of prayerInstants({ ...spec(), date: day })) {
+        if (p.at > now) out.push({ at: Math.round(p.at), name: p.ar });
+      }
+    }
+    window.AndroidBridge.setSchedule(JSON.stringify(out));
+  } catch (e) { /* a broken bridge must never break the screen */ }
 }
 
 /* ------------------------------------------------------------- location */
@@ -494,6 +708,13 @@ function downloadCalendar() {
 /* ---------------------------------------------------------------- events */
 
 el.refreshBtn.addEventListener('click', () => askGeo({ manual: true }));
+el.soundBtn.addEventListener('click', () => {
+  // A tap that stopped a playing adhan has already done its work.
+  if (swallowSoundClick) { swallowSoundClick = false; return; }
+  writeSound(!soundOn);
+  if (soundOn) previewAdhan();
+  else { stopAdhan(); showNotice('الأذان مقفول. مش هيشتغل مع الصلوات.'); }
+});
 el.placeBtn.addEventListener('click', () => openSheet());
 el.makeIcs.addEventListener('click', downloadCalendar);
 document.getElementById('use-gps').addEventListener('click', () => { closeSheet(); askGeo({ manual: true }); });
@@ -511,13 +732,37 @@ function shiftMonth(delta) {
   renderMonth(true);
 }
 
-// Browsers only allow sound that a tap unlocked. Any first touch will do.
-document.addEventListener('pointerdown', initAudio, { once: true, passive: true });
+// Browsers only allow sound that a touch unlocked. Any first touch will do,
+// and from then on the adhan needs no tap of its own. Any touch after that
+// stops a playing adhan, on the sound button or anywhere else.
+document.addEventListener('pointerdown', (e) => {
+  if (!unlocked) { unlocked = true; initAudio(); unlockAdhan(); }
+  // Inside the Android app the recording may be playing from the native
+  // service, where this page cannot see it, so every touch asks it to stop.
+  if (window.AndroidBridge) { try { window.AndroidBridge.stopAdhan(); } catch (err) { /* ignore */ } }
+  if (!adhanPlaying) return;
+  const onSound = el.soundBtn.contains(e.target);
+  stopAdhan();
+  if (onSound) swallowSoundClick = true;
+}, true);
+
+// The same for a keyboard: space, enter or escape stops it.
+document.addEventListener('keydown', (e) => {
+  if (adhanPlaying && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) stopAdhan();
+}, true);
+
+// The phone's own controls, on the lock screen and in the shade.
+if ('mediaSession' in navigator) {
+  for (const action of ['pause', 'stop']) {
+    try { navigator.mediaSession.setActionHandler(action, () => stopAdhan()); } catch (e) { /* ignore */ }
+  }
+}
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearTimeout(tickTimer);
   } else {
     if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    pushSchedule();
     if (placeIsStale() && !geoBusy) askGeo({ silent: true });
     renderMonth(true);
     tick();
@@ -537,6 +782,14 @@ function boot() {
   } else {
     renderAll(true);
   }
+
+  paintSound();
+  armAdhan();
+  pushSchedule();
+
+  // Pull the recording down once, quietly, so the first adhan is not waiting
+  // on the network. The worker keeps the copy, so it plays offline after this.
+  if (soundOn) setTimeout(() => { fetch(ADHAN_SRC).catch(() => {}); }, 2500);
 
   tick();
   if (placeIsStale()) askGeo({ silent: !!place });
@@ -568,6 +821,18 @@ window.__app = {
   shiftMonth,
   reminder,
   announce,
+  adhan: {
+    get on() { return soundOn; },
+    get playing() { return adhanPlaying; },
+    get src() { return adhan ? adhan.src : null; },
+    get time() { return adhan ? adhan.currentTime : 0; },
+    get muted() { return adhan ? adhan.muted : null; },
+    get done() { return [...adhanDone]; },
+    play: (ar = 'الظهر') => playAdhan(`test@${Date.now()}`, ar),
+    stop: stopAdhan,
+    set: (on) => writeSound(!!on),
+    check: checkAdhan,
+  },
   showNotice,
   upcoming: () => (place ? upcoming() : []),
 };
