@@ -1,0 +1,1418 @@
+/*
+ * app.js — prayer times by location, a month at a time.
+ *
+ * There is no camera, no counter and no network call in this file. The times
+ * are computed on the device from the stored coordinates, so the whole month
+ * reads with the network off. The only thing that needs the device is the
+ * location fix itself, and it is remembered.
+ *
+ * Two ways the location refreshes, as asked:
+ *   - on its own, once a day, whenever the app is opened or left open;
+ *   - on a tap of the refresh control.
+ */
+
+import {
+  METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
+  timeText, meridiem, remainingText, Reminder, buildCalendar,
+  monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance,
+} from './prayer.js?v=12';
+
+const params = new URLSearchParams(location.search);
+
+function numParam(key, fallback, lo, hi) {
+  const v = parseFloat(params.get(key));
+  return Number.isFinite(v) && v >= lo && v <= hi ? v : fallback;
+}
+
+const METHOD = METHODS[params.get('method')] ? params.get('method') : DEFAULT_METHOD;
+const ASR = params.get('asr') === 'hanafi' ? 'hanafi' : 'shafi';
+const LEAD_MINUTES = numParam('lead', 10, 0, 120);
+
+const SOUND_KEY = 'salah.sound.v1';   // the sound switch, remembered on the phone
+const ADHAN_SRC = 'audio/adhan.mp3';
+const ADHAN_LATE_MS = 3 * 60000;      // a timer that woke up late still plays
+const PREVIEW_MS = 4000;              // how much plays when the switch is turned on
+
+const PLACE_KEY = 'salah.place.v2';
+const AREA_KEY = 'salah.area.v1';   // learned place names, by area
+const DAY_MS = 24 * 60 * 60 * 1000;
+const REFRESH_MS = DAY_MS;      // one automatic location refresh a day
+const TICK_MS = 15000;          // countdown and reminder granularity
+
+const PRAYER_COLUMNS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+
+const el = {
+  placeName: document.getElementById('place-name'),
+  placeCap: document.getElementById('place-cap'),
+  placeBtn: document.getElementById('place-btn'),
+  dateG: document.getElementById('date-g'),
+  dateH: document.getElementById('date-h'),
+  refreshBtn: document.getElementById('refresh-btn'),
+  soundBtn: document.getElementById('sound-btn'),
+  nextName: document.getElementById('next-name'),
+  nextTime: document.getElementById('next-time'),
+  nextLeft: document.getElementById('next-left'),
+  monthTitle: document.getElementById('month-title'),
+  prevMonth: document.getElementById('prev-month'),
+  nextMonth: document.getElementById('next-month'),
+  rows: document.getElementById('rows'),
+  makeIcs: document.getElementById('make-ics'),
+  fresh: document.getElementById('fresh'),
+  qiblaBtn: document.getElementById('qibla-btn'),
+  qiblaDeg: document.getElementById('qibla-deg'),
+  qibla: document.getElementById('qibla'),
+  qiblaBig: document.getElementById('qibla-big'),
+  qiblaNote: document.getElementById('qibla-note'),
+  qiblaClose: document.getElementById('qibla-close'),
+  dialRose: document.getElementById('dial-rose'),
+  dialQibla: document.getElementById('dial-qibla'),
+  notice: document.getElementById('notice'),
+  noticeText: document.getElementById('notice-text'),
+  sheet: document.getElementById('sheet'),
+  sheetPlace: document.getElementById('sheet-place'),
+  cities: document.getElementById('cities'),
+};
+
+const CITIES = [
+  { ar: 'القاهرة', lat: 30.0444, lng: 31.2357 },
+  { ar: 'الإسكندرية', lat: 31.2001, lng: 29.9187 },
+  { ar: 'الجيزة', lat: 30.0131, lng: 31.2089 },
+  { ar: 'المنصورة', lat: 31.0409, lng: 31.3785 },
+  { ar: 'طنطا', lat: 30.7865, lng: 31.0004 },
+  { ar: 'الزقازيق', lat: 30.5877, lng: 31.5020 },
+  { ar: 'دمياط', lat: 31.4165, lng: 31.8133 },
+  { ar: 'بورسعيد', lat: 31.2653, lng: 32.3019 },
+  { ar: 'الإسماعيلية', lat: 30.5965, lng: 32.2715 },
+  { ar: 'السويس', lat: 29.9668, lng: 32.5498 },
+  { ar: 'الفيوم', lat: 29.3084, lng: 30.8428 },
+  { ar: 'بني سويف', lat: 29.0661, lng: 31.0994 },
+  { ar: 'المنيا', lat: 28.1099, lng: 30.7503 },
+  { ar: 'أسيوط', lat: 27.1809, lng: 31.1837 },
+  { ar: 'سوهاج', lat: 26.5591, lng: 31.6957 },
+  { ar: 'قنا', lat: 26.1551, lng: 32.7160 },
+  { ar: 'الأقصر', lat: 25.6872, lng: 32.6396 },
+  { ar: 'أسوان', lat: 24.0889, lng: 32.8998 },
+  { ar: 'الغردقة', lat: 27.2579, lng: 33.8116 },
+  { ar: 'شرم الشيخ', lat: 27.9158, lng: 34.3300 },
+  { ar: 'مرسى مطروح', lat: 31.3543, lng: 27.2373 },
+];
+
+let place = readPlace();
+let view = { year: 0, month: 0 };   // the month on screen
+let audioCtx = null;
+let tickTimer = 0;
+let noticeTimer = 0;
+let geoBusy = false;
+let soundOn = readSound();
+let adhan = null;                   // the recording, made on first use
+let adhanPlaying = false;
+let adhanTimer = 0;
+let previewTimer = 0;
+let swallowSoundClick = false;      // a tap that stopped the adhan is not a toggle
+let unlocked = false;               // the first touch has taught the page it may sound
+const adhanDone = new Set();        // prayers already given since this page opened
+const adhanTries = new Map();       // how often a prayer was refused, so it cannot nag
+let heading = null;                 // degrees from true north, or null when unknown
+let headingAccuracy = null;         // degrees, when the platform tells us
+let compassListening = false;
+const bootMs = Date.now();          // nothing earlier than this plays on opening
+let renderedKey = '';               // which day the table was drawn for
+let datesKey = '';                  // which day the two dates were drawn for
+
+const reminder = new Reminder(LEAD_MINUTES);
+
+/* ------------------------------------------------------------- the place */
+
+function readPlace() {
+  try {
+    const raw = localStorage.getItem(PLACE_KEY);
+    if (!raw) return null;
+    const p = JSON.parse(raw);
+    if (typeof p.lat === 'number' && typeof p.lng === 'number') return p;
+  } catch (e) { /* private mode, storage off */ }
+  return null;
+}
+
+function writePlace(next) {
+  place = next;
+  try { localStorage.setItem(PLACE_KEY, JSON.stringify(next)); } catch (e) { /* ignore */ }
+  paintPlace();
+  renderAll(true);
+  armAdhan();
+  pushSchedule();
+}
+
+/* The header carries the name of the place, not the word "your location".
+   A city he picked shows its name. A fix from the device shows the area when
+   one is known, otherwise the nearest city in the built-in list, so there is
+   never a coordinate or an empty word on screen. */
+function paintPlace() {
+  if (!place) {
+    el.placeCap.hidden = true;
+    el.placeName.textContent = 'اختر مدينتك';
+    return;
+  }
+  el.placeCap.hidden = place.source !== 'gps';
+  el.placeName.textContent = place.label || nearestCity(place.lat, place.lng).ar;
+  renderFresh();
+  paintQiblaRow();
+}
+
+/* ---------------------------------------------------- naming a position */
+
+/** The closest city of the built-in list. Works with no network at all. */
+function nearestCity(lat, lng) {
+  let best = CITIES[0];
+  let bestD = Infinity;
+  const k = Math.cos((lat * Math.PI) / 180);
+  for (const c of CITIES) {
+    const dy = (c.lat - lat) * 111.32;
+    const dx = (c.lng - lng) * 111.32 * k;
+    const d = dy * dy + dx * dx;
+    if (d < bestD) { bestD = d; best = c; }
+  }
+  return best;
+}
+
+function areaKey(lat, lng) {
+  return `${lat.toFixed(2)},${lng.toFixed(2)}`;
+}
+
+function readAreas() {
+  try { return JSON.parse(localStorage.getItem(AREA_KEY) || '{}') || {}; } catch (e) { return {}; }
+}
+
+function knownArea(lat, lng) {
+  return readAreas()[areaKey(lat, lng)] || '';
+}
+
+function rememberArea(lat, lng, name) {
+  const all = readAreas();
+  all[areaKey(lat, lng)] = name;
+  const keys = Object.keys(all);
+  while (keys.length > 24) delete all[keys.shift()];
+  try { localStorage.setItem(AREA_KEY, JSON.stringify(all)); } catch (e) { /* ignore */ }
+}
+
+/**
+ * A free reverse lookup, once per area, remembered afterwards.
+ *
+ * It is never awaited and never blocks anything: the nearest city is already
+ * on screen before this starts, and if there is no network, the request fails
+ * and nothing changes. No key, no account, no paid service.
+ */
+function refineArea(lat, lng) {
+  if (typeof fetch !== 'function' || typeof AbortController !== 'function') return;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), 6000);
+  const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=ar'
+    + `&lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`;
+
+  fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((j) => {
+      if (!j) return;
+      const a = j.address || {};
+      const area = a.suburb || a.neighbourhood || a.quarter || a.city_district
+        || a.town || a.village || a.city || '';
+      const city = a.city || a.town || a.village || a.state || '';
+      const parts = [area, city].filter((s, i, all) => s && all.indexOf(s) === i);
+      const name = parts.join('، ') || j.name || '';
+      if (!name) return;
+      rememberArea(lat, lng, name);
+      // Only repaint if the fix on screen is still this one.
+      if (place && place.source === 'gps' && Math.abs(place.lat - lat) < 0.02 && Math.abs(place.lng - lng) < 0.02) {
+        place = { ...place, label: name };
+        try { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); } catch (e) { /* ignore */ }
+        paintPlace();
+      }
+    })
+    .catch(() => {})
+    .then(() => clearTimeout(timer));
+}
+
+function spec() {
+  return {
+    lat: place.lat,
+    lng: place.lng,
+    method: METHOD,
+    asr: ASR,
+    elevation: place.elevation || 0,
+  };
+}
+
+function placeIsStale() {
+  if (!place || !place.updatedAt) return true;
+  return Date.now() - place.updatedAt > REFRESH_MS;
+}
+
+/* --------------------------------------------------------------- drawing */
+
+function renderAll(force) {
+  if (!place) {
+    paintPlace();
+    el.nextName.textContent = '—';
+    el.nextTime.textContent = '—';
+    el.nextLeft.textContent = 'لم يُحدَّد الموقع بعد';
+    el.rows.textContent = '';
+    el.monthTitle.textContent = '—';
+    return;
+  }
+  renderNext();
+  renderMonth(force);
+}
+
+/* -------------------------------------------------------------- the date */
+
+const HIJRI = (() => {
+  try {
+    return new Intl.DateTimeFormat('ar-EG-u-nu-latn-ca-islamic-umalqura', {
+      day: 'numeric', month: 'long', year: 'numeric',
+    });
+  } catch (e) { return null; }
+})();
+
+// Latin digits, whatever the device's numbering system is.
+function latin(s) {
+  return String(s).replace(/[\u0660-\u0669]/g, (d) => String(d.charCodeAt(0) - 0x0660))
+    .replace(/[\u06f0-\u06f9]/g, (d) => String(d.charCodeAt(0) - 0x06f0));
+}
+
+/* The line under the date: which position the times were computed from, and
+   when. A time on screen with no answer to that is the failure he hit. */
+function whenText(ms) {
+  if (!ms) return 'مش معروف';
+  const diff = Date.now() - ms;
+  if (diff < 120000) return 'دلوقتي';
+  const d = new Date(ms);
+  const hours = d.getHours() + d.getMinutes() / 60;
+  const clock = `${timeText(hours)} ${meridiem(hours)}`;
+  const today = new Date();
+  if (d.toDateString() === today.toDateString()) return clock;
+  const yesterday = new Date(today.getTime() - 86400000);
+  if (d.toDateString() === yesterday.toDateString()) return `امبارح ${clock}`;
+  return `${d.getDate()} ${MONTHS_AR[d.getMonth()]} ${clock}`;
+}
+
+function renderFresh() {
+  if (!el.fresh) return;
+  if (!place) {
+    el.fresh.textContent = 'مفيش موقع لسه. اختار مدينتك من فوق.';
+    el.fresh.classList.add('stale');
+    return;
+  }
+  const from = place.source === 'gps' ? 'موقعك' : (place.label || 'المدينة');
+  el.fresh.textContent = `المواقيت من ${from} · آخر تحديث ${whenText(place.updatedAt)}`;
+  el.fresh.classList.toggle('stale', placeIsStale());
+}
+
+function renderDates() {
+  const now = new Date();
+  datesKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  el.dateG.textContent = latin(`${now.getDate()} ${MONTHS_AR[now.getMonth()]} ${now.getFullYear()}`);
+  let h = '';
+  if (HIJRI) { try { h = HIJRI.format(now); } catch (e) { h = ''; } }
+  el.dateH.textContent = h ? latin(h) : '';
+  document.getElementById('date-sep').hidden = !h;
+  el.dateH.hidden = !h;
+  renderFresh();
+}
+
+function renderNext() {
+  if (!place) {
+    el.nextName.textContent = '—';
+    el.nextTime.textContent = '—';
+    el.nextLeft.textContent = 'لم يُحدَّد الموقع بعد';
+    return;
+  }
+  const p = nextPrayer(spec(), Date.now());
+  if (!p) {
+    el.nextName.textContent = '—';
+    el.nextTime.textContent = '—';
+    el.nextLeft.textContent = '';
+    return;
+  }
+  // Round to the nearest minute before splitting into hours and minutes, or a
+  // prayer at 14:44:35 would read as 2:44.
+  const at = new Date(Math.round(p.at / 60000) * 60000);
+  const hours = at.getHours() + at.getMinutes() / 60;
+  el.nextName.textContent = p.ar;
+  el.nextTime.textContent = `${timeText(hours)} ${meridiem(hours)}`;
+  el.nextLeft.textContent = remainingText(p.at - Date.now());
+}
+
+function renderMonth(force) {
+  if (!place) return;
+  const now = new Date();
+  const key = `${view.year}-${view.month}-${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+  if (!force && key === renderedKey) return;
+  renderedKey = key;
+
+  el.monthTitle.textContent = `${MONTHS_AR[view.month]} ${view.year}`;
+
+  const rows = monthRows(view.year, view.month, spec());
+  const todayY = now.getFullYear();
+  const todayM = now.getMonth();
+  const todayD = now.getDate();
+
+  const frag = document.createDocumentFragment();
+  const thisMonth = view.year === todayY && view.month === todayM;
+  for (const row of rows) {
+    // The current month shows what is left of it, today included. A month that
+    // has already gone shows in full, because that is a record.
+    if (thisMonth && row.day < todayD) continue;
+    const tr = document.createElement('tr');
+    const isToday = thisMonth && row.day === todayD;
+    const isPast =
+      view.year < todayY ||
+      (view.year === todayY && view.month < todayM) ||
+      (view.year === todayY && view.month === todayM && row.day < todayD);
+
+    if (isToday) tr.className = 'today';
+    else if (isPast) tr.className = 'past';
+    else if (row.weekday === 5) tr.className = 'friday';
+
+    const dayCell = document.createElement('td');
+    dayCell.className = 'd';
+    dayCell.textContent = String(row.day);
+    tr.appendChild(dayCell);
+
+    for (const key of PRAYER_COLUMNS) {
+      const td = document.createElement('td');
+      td.className = 't';
+      const h = row.hours[key];
+      const t = document.createElement('span');
+      t.className = 'tm';
+      t.textContent = timeText(h);
+      const m = document.createElement('span');
+      m.className = 'md';
+      m.textContent = meridiem(h);
+      td.append(t, m);
+      tr.appendChild(td);
+    }
+    frag.appendChild(tr);
+  }
+  el.rows.replaceChildren(frag);
+}
+
+/* ------------------------------------------------------------------ clock */
+
+function tick() {
+  renderNext();
+  renderFresh();
+  const now = new Date();
+  if (now.getDate() !== Number(renderedKey.split('-')[2] || 0)) renderMonth(true);
+  if (datesKey !== `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`) renderDates();
+
+  if (place) {
+    const due = reminder.check(Date.now(), upcoming());
+    reminder.prune(Date.now());
+    if (due) announce(due);
+    checkAdhan();
+    if (placeIsStale() && !geoBusy) askGeo({ silent: true });
+  }
+  tickTimer = setTimeout(tick, TICK_MS);
+}
+
+function upcoming() {
+  const now = new Date();
+  const out = [];
+  for (let i = 0; i < 2; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i, 12);
+    out.push(...prayerInstants({ ...spec(), date: d }));
+  }
+  return out;
+}
+
+/* -------------------------------------------------------------- the alert */
+
+function initAudio() {
+  if (!audioCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (AC) { try { audioCtx = new AC(); } catch (e) { audioCtx = null; } }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+}
+
+// Two soft chimes, generated. No audio file, nothing fetched.
+function chime() {
+  if (!audioCtx) return;
+  const t0 = audioCtx.currentTime + 0.02;
+  [[0, 659.25], [0.42, 880]].forEach(([offset, freq]) => {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = freq;
+    gain.gain.setValueAtTime(0.0001, t0 + offset);
+    gain.gain.exponentialRampToValueAtTime(0.18, t0 + offset + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t0 + offset + 0.5);
+    osc.connect(gain).connect(audioCtx.destination);
+    osc.start(t0 + offset);
+    osc.stop(t0 + offset + 0.55);
+  });
+}
+
+function announce(prayer) {
+  chime();
+  showNotice(`${prayer.ar} بعد ${remainingText(prayer.at - Date.now())}`);
+  if (navigator.vibrate) { try { navigator.vibrate([180, 120, 180]); } catch (e) { /* ignore */ } }
+}
+
+function showNotice(text) {
+  el.notice.classList.remove('adhan');
+  el.noticeText.textContent = text;
+  el.notice.hidden = false;
+  clearTimeout(noticeTimer);
+  noticeTimer = setTimeout(() => { el.notice.hidden = true; }, 45000);
+}
+
+/* ---------------------------------------------------------------- adhan */
+
+/*
+ * The adhan itself.
+ *
+ * A page can only start a sound in two ways, and both matter here:
+ *
+ *   1. after the user has touched it once. Chrome then allows unmuted playback
+ *      for the rest of the page's life, so the first tap anywhere unlocks the
+ *      recording and every prayer after it plays on its own;
+ *   2. on an installed app. Chrome's autoplay rules exempt a site the user has
+ *      added to the home screen, so the unlock is a fallback rather than the
+ *      only way in.
+ *
+ * What it cannot do is sound while the app is closed. A closed page has no
+ * timers, and a service worker cannot start one; the calendar file the app
+ * already downloads is the answer for that case.
+ *
+ * It stops on any touch, on any key, on the media notification's pause or stop,
+ * and when the recording ends.
+ */
+
+function readSound() {
+  try { return localStorage.getItem(SOUND_KEY) !== '0'; } catch (e) { return true; }
+}
+
+function writeSound(on) {
+  soundOn = on;
+  try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  paintSound();
+}
+
+function paintSound() {
+  document.body.classList.toggle('sound-off', !soundOn);
+  el.soundBtn.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  el.soundBtn.setAttribute('aria-label', soundOn ? 'الأذان شغال. اضغط لتقفله' : 'الأذان مقفول. اضغط تشغله');
+}
+
+function adhanEl() {
+  if (adhan) return adhan;
+  adhan = new Audio(ADHAN_SRC);
+  adhan.preload = 'auto';
+  adhan.addEventListener('ended', () => stopAdhan());
+  return adhan;
+}
+
+/* Earn the right to sound later, without making a noise now: a moment of
+   muted playback on the first touch is the whole trick. */
+function unlockAdhan() {
+  if (!soundOn) return;
+  const a = adhanEl();
+  a.muted = true;
+  const settle = () => {
+    // Undo the silent unlock, and nothing else. A real playback may have
+    // started while this was in flight, and it must not be paused here.
+    if (a.muted) {
+      try { a.pause(); a.currentTime = 0; } catch (e) { /* ignore */ }
+    }
+    a.muted = false;
+  };
+  const p = a.play();
+  if (p && p.then) p.then(settle).catch(() => { a.muted = false; });
+  else settle();
+}
+
+function playAdhan(id, ar) {
+  if (adhanDone.has(id)) return;
+  adhanDone.add(id);
+  clearTimeout(previewTimer);
+  // The switch is the whole answer when it is off: the prayer still gets its
+  // chime, and nothing else.
+  if (!soundOn) { chime(); showNotice(`${ar}: الأذان مقفول`); return; }
+  const a = adhanEl();
+  try { a.currentTime = 0; } catch (e) { /* ignore */ }
+  a.muted = false;
+  a.volume = 1;
+  const started = () => {
+    adhanPlaying = true;
+    el.noticeText.textContent = `أذان ${ar}. اضغط في أي مكان توقفه`;
+    el.notice.classList.add('adhan');   // the bar sits at the bottom while it sounds
+    el.notice.hidden = false;
+    clearTimeout(noticeTimer);          // it stays until it is stopped
+    setMediaSession(ar);
+  };
+  const p = a.play();
+  if (p && p.then) {
+    p.then(started).catch(() => {
+      // Refused. Put the prayer back so the next check can try again: the
+      // usual cause is a page that has not been touched yet, and the touch
+      // that follows should not cost him the prayer. Three tries, then it is
+      // spent, so a phone that will not play never nags.
+      const tries = (adhanTries.get(id) || 0) + 1;
+      adhanTries.set(id, tries);
+      if (tries < 3) adhanDone.delete(id);
+      chime();
+      showNotice(`${ar}: المتصفح منع الصوت. اضغط على الشاشة مرة واحدة، وبعدها هيشتغل.`);
+    });
+  } else started();
+}
+
+function stopAdhan() {
+  clearTimeout(previewTimer);
+  if (window.AndroidBridge) { try { window.AndroidBridge.stopAdhan(); } catch (e) { /* ignore */ } }
+  if (adhan && !adhan.paused) {
+    try { adhan.pause(); adhan.currentTime = 0; } catch (e) { /* ignore */ }
+  }
+  if (!adhanPlaying) return;
+  adhanPlaying = false;
+  el.notice.classList.remove('adhan');
+  el.notice.hidden = true;
+  if ('mediaSession' in navigator) {
+    try { navigator.mediaSession.playbackState = 'none'; } catch (e) { /* ignore */ }
+  }
+}
+
+/* A few seconds of the recording when the switch is turned on, so he can hear
+   that the phone will actually play it before the first prayer arrives. */
+function previewAdhan() {
+  const a = adhanEl();
+  try { a.currentTime = 0; } catch (e) { /* ignore */ }
+  a.muted = false;
+  a.volume = 1;
+  const started = () => {
+    adhanPlaying = true;
+    el.noticeText.textContent = 'الصوت شغال. دي أول ثواني من الأذان كتجربة';
+    el.notice.hidden = false;
+    clearTimeout(noticeTimer);
+    previewTimer = setTimeout(stopAdhan, PREVIEW_MS);
+  };
+  const p = a.play();
+  if (p && p.then) p.then(started).catch(() => { chime(); showNotice('المتصفح منع الصوت. اضغط على الشاشة تاني.'); });
+  else started();
+}
+
+function setMediaSession(ar) {
+  if (!('mediaSession' in navigator)) return;
+  try {
+    if (typeof MediaMetadata === 'function') {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: `أذان ${ar}`,
+        artist: 'مواقيت الصلاة',
+        album: 'مواقيت الصلاة',
+        artwork: [{ src: 'icons/sajjada-192.png', sizes: '192x192', type: 'image/png' }],
+      });
+    }
+    navigator.mediaSession.playbackState = 'playing';
+  } catch (e) { /* ignore */ }
+}
+
+/* Fire the adhan for a prayer whose time has just come. A prayer that came
+   before this page opened is skipped: opening the app at three in the
+   afternoon must not start the noon adhan. */
+function checkAdhan() {
+  if (place) {
+    const now = Date.now();
+    for (const p of upcoming()) {
+      if (p.at <= bootMs) continue;
+      const id = `${p.key}@${p.at}`;
+      if (adhanDone.has(id)) continue;
+      if (now >= p.at && now <= p.at + ADHAN_LATE_MS) { playAdhan(id, p.ar); break; }
+    }
+  }
+  armAdhan();
+}
+
+/* A timer aimed at the second, so the adhan is not up to fifteen seconds late.
+   A hidden page is allowed about one timer a minute, which is why checkAdhan
+   also accepts a late fire. */
+function armAdhan() {
+  clearTimeout(adhanTimer);
+  if (!place) return;
+  const next = nextPrayer(spec(), Date.now());
+  if (!next) return;
+  const wait = Math.min(Math.max(0, next.at - Date.now()), 2147483647);
+  adhanTimer = setTimeout(checkAdhan, wait + 200);
+}
+
+/* ---------------------------------------------------------------- qibla */
+
+/*
+ * The bearing to the Kaaba is arithmetic from the position, and it is right
+ * whether or not the phone has a compass. The compass is the uncertain half:
+ *
+ *   - in a browser over https, Chrome on Android fires
+ *     `deviceorientationabsolute`, and its alpha turns into a heading;
+ *   - iOS Safari exposes `webkitCompassHeading` instead, behind a permission
+ *     prompt that must come from a tap;
+ *   - neither of those events is available to a page that is not a secure
+ *     context, and the Android app loads its page from file://. So inside the
+ *     app the heading comes from the native side, which reads the rotation
+ *     sensor and pushes the degrees in. Without that bridge there is no
+ *     compass in the app, only the bearing.
+ *
+ * When there is no heading the screen is still useful and says so: the dial
+ * stays north-up, the green mark sits at the bearing, and the line under it
+ * tells him to point the top of the phone north and turn that many degrees.
+ * A dial that silently points wrong is worse than no dial.
+ */
+
+function bearing() {
+  if (!place) return null;
+  return qiblaBearing(place.lat, place.lng);
+}
+
+function paintQiblaRow() {
+  const b = bearing();
+  el.qiblaDeg.textContent = b === null ? '—' : `${latin(String(Math.round(b)))}°`;
+}
+
+function paintQibla() {
+  const b = bearing();
+  if (b === null) {
+    el.qiblaBig.textContent = 'مفيش موقع لسه';
+    el.qiblaNote.textContent = 'اختار مدينتك من فوق، وبعدها القبلة تتحسب.';
+    return;
+  }
+
+  const shown = Math.round(b);
+  el.qiblaBig.textContent = `${latin(String(shown))}° من الشمال`;
+  el.dialQibla.setAttribute('transform', `rotate(${b.toFixed(1)} 110 110)`);
+  el.dialRose.setAttribute('transform', heading === null ? '' : `rotate(${(-heading).toFixed(1)} 110 110)`);
+
+  const km = qiblaDistance(place.lat, place.lng);
+  const far = km > 1000
+    ? `${latin(String(Math.round(km / 100) * 100))} كم`
+    : `${latin(String(Math.round(km)))} كم`;
+
+  if (heading === null) {
+    el.qiblaNote.textContent = `مفيش بوصلة في الجهاز ده. خلي أعلى الموبايل ناحية الشمال، وبعدين لف ${latin(String(shown))}° ناحية اليمين. المسافة للكعبة ${far}.`;
+    return;
+  }
+
+  if (headingAccuracy !== null && (headingAccuracy < 0 || headingAccuracy > 20)) {
+    el.qiblaNote.textContent = `الإشارة ضعيفة (${latin(String(Math.round(headingAccuracy)))}°). ابعد عن الحديد والموبايل، وحرّك الجهاز على شكل ٨، وبعدين جرّب تاني. المسافة للكعبة ${far}.`;
+    return;
+  }
+
+  el.qiblaNote.textContent = `لف الموبايل لحد ما العلامة الخضرا تبقى تحت السهم اللي فوق. لو العلامة بتتحرك لوحدها، حرّك الموبايل على شكل ٨. المسافة للكعبة ${far}.`;
+}
+
+/* The native app pushes the heading here; a browser never calls it. */
+window.__heading = function (deg, accuracy) {
+  if (typeof deg !== 'number' || !isFinite(deg)) return;
+  heading = (deg + 360) % 360;
+  headingAccuracy = typeof accuracy === 'number' ? accuracy : null;
+  paintQibla();
+};
+
+function onOrientation(e) {
+  // iOS: an actual compass heading, sometimes with an accuracy in degrees.
+  if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
+    heading = e.webkitCompassHeading;
+    headingAccuracy = typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null;
+    paintQibla();
+    return;
+  }
+  // Android: alpha is only absolute when the event says so.
+  if (e.absolute && typeof e.alpha === 'number') {
+    heading = (360 - e.alpha + 360) % 360;
+    headingAccuracy = null;
+    paintQibla();
+  }
+}
+
+function startCompass() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.startCompass === 'function') {
+    try { window.AndroidBridge.startCompass(); } catch (e) { /* ignore */ }
+  }
+  if (compassListening || typeof window.addEventListener !== 'function') return;
+  compassListening = true;
+  window.addEventListener('deviceorientationabsolute', onOrientation, true);
+  window.addEventListener('deviceorientation', onOrientation, true);
+}
+
+function stopCompass() {
+  if (window.AndroidBridge && typeof window.AndroidBridge.stopCompass === 'function') {
+    try { window.AndroidBridge.stopCompass(); } catch (e) { /* ignore */ }
+  }
+}
+
+/* iOS asks for sensor permission from a tap, and only from a tap. */
+function askCompassPermission() {
+  if (typeof DeviceOrientationEvent === 'undefined') return Promise.resolve('missing');
+  if (typeof DeviceOrientationEvent.requestPermission !== 'function') return Promise.resolve('granted');
+  return DeviceOrientationEvent.requestPermission().catch(() => 'denied');
+}
+
+function openQibla() {
+  paintQibla();
+  el.qibla.hidden = false;
+  startCompass();
+  askCompassPermission().then(() => paintQibla());
+}
+
+function closeQibla() {
+  el.qibla.hidden = true;
+  stopCompass();
+}
+
+/* ------------------------------------------------------------ the app */
+
+/*
+ * The Android build wraps this page in a WebView and gives it an object called
+ * AndroidBridge. Handing over the next month of prayer times is the whole
+ * contract: the native side sets an exact alarm for each one, and that is what
+ * makes the adhan sound with the app closed. In a browser there is no bridge
+ * and this does nothing at all.
+ */
+function pushSchedule() {
+  if (!window.AndroidBridge || !place) return;
+  try {
+    const out = [];
+    const now = Date.now();
+    for (let d = 0; d < 32; d++) {
+      const day = new Date(now);
+      day.setDate(day.getDate() + d);
+      day.setHours(12, 0, 0, 0);
+      for (const p of prayerInstants({ ...spec(), date: day })) {
+        // The lead goes with each time so the app can put a quiet reminder
+        // ahead of the prayer without knowing anything about how times are made.
+        if (p.at > now) out.push({ at: Math.round(p.at), name: p.ar, lead: LEAD_MINUTES });
+      }
+    }
+    window.AndroidBridge.setSchedule(JSON.stringify(out));
+  } catch (e) { /* a broken bridge must never break the screen */ }
+}
+
+/* ------------------------------------------------------------- location */
+
+function askGeo({ silent = false, manual = false } = {}) {
+  if (geoBusy) return;
+  if (!navigator.geolocation) {
+    if (!place) openSheet('هذا المتصفح لا يحدد الموقع. اختر مدينتك.');
+    return;
+  }
+  geoBusy = true;
+  if (manual) el.refreshBtn.classList.add('busy');
+  if (!silent && !place) el.placeName.textContent = 'جارٍ تحديد الموقع…';
+
+  navigator.geolocation.getCurrentPosition(
+    (pos) => {
+      geoBusy = false;
+      el.refreshBtn.classList.remove('busy');
+      const lat = pos.coords.latitude;
+      const lng = pos.coords.longitude;
+      const named = knownArea(lat, lng) || nearestCity(lat, lng).ar;
+      writePlace({ lat, lng, label: named, source: 'gps', updatedAt: Date.now() });
+      // Try for the neighbourhood name in the background. The city is already
+      // on screen, so a slow or missing network costs nothing.
+      if (!knownArea(lat, lng)) refineArea(lat, lng);
+    },
+    () => {
+      geoBusy = false;
+      el.refreshBtn.classList.remove('busy');
+      if (place) {
+        paintPlace();
+        if (manual) showNotice('لم نتمكن من تحديث الموقع. المواقيت المعروضة من آخر تحديث.');
+      } else {
+        paintPlace();
+        openSheet('لم نتمكن من تحديد موقعك. اختر مدينتك.');
+      }
+    },
+    { enableHighAccuracy: false, timeout: 12000, maximumAge: 3600000 }
+  );
+}
+
+/* ---------------------------------------------------------------- sheet */
+
+function buildCities() {
+  if (el.cities.childElementCount) return;
+  for (const c of CITIES) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = c.ar;
+    b.addEventListener('click', () => {
+      writePlace({ lat: c.lat, lng: c.lng, label: c.ar, source: 'city', updatedAt: Date.now() });
+      closeSheet();
+    });
+    el.cities.appendChild(b);
+  }
+}
+
+function openSheet(message) {
+  buildCities();
+  el.sheetPlace.textContent = message || (place ? place.label || 'موقعك' : 'لم يُحدَّد بعد');
+  el.sheet.hidden = false;
+}
+
+function closeSheet() {
+  el.sheet.hidden = true;
+}
+
+/* -------------------------------------------------------- calendar file */
+
+function downloadCalendar() {
+  if (!place) { openSheet('اختر مدينتك أولًا.'); return; }
+  const ics = buildCalendar({
+    ...spec(),
+    days: 31,
+    leadMinutes: LEAD_MINUTES,
+    startDate: new Date(),
+    name: 'مواقيت الصلاة',
+    tzid: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo',
+  });
+  const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = 'prayer-times.ics';
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+  showNotice('نزل ملف التقويم. افتحه ليضيف الشهر إلى تقويم هاتفك، وجدده أول كل شهر.');
+}
+
+/* ---------------------------------------------------------------- events */
+
+el.refreshBtn.addEventListener('click', () => askGeo({ manual: true }));
+el.soundBtn.addEventListener('click', () => {
+  // A tap that stopped a playing adhan has already done its work.
+  if (swallowSoundClick) { swallowSoundClick = false; return; }
+  writeSound(!soundOn);
+  if (soundOn) previewAdhan();
+  else { stopAdhan(); showNotice('الأذان مقفول. مش هيشتغل مع الصلوات.'); }
+});
+el.placeBtn.addEventListener('click', () => openSheet());
+el.makeIcs.addEventListener('click', downloadCalendar);
+el.qiblaBtn.addEventListener('click', openQibla);
+el.qiblaClose.addEventListener('click', closeQibla);
+el.qibla.addEventListener('click', (e) => { if (e.target === el.qibla) closeQibla(); });
+document.getElementById('use-gps').addEventListener('click', () => { closeSheet(); askGeo({ manual: true }); });
+document.getElementById('sheet-close').addEventListener('click', closeSheet);
+el.sheet.addEventListener('click', (e) => { if (e.target === el.sheet) closeSheet(); });
+el.notice.addEventListener('click', () => { el.notice.hidden = true; });
+
+el.prevMonth.addEventListener('click', () => shiftMonth(-1));
+el.nextMonth.addEventListener('click', () => shiftMonth(1));
+
+function shiftMonth(delta) {
+  if (!place) return;
+  const d = new Date(view.year, view.month + delta, 1);
+  view = { year: d.getFullYear(), month: d.getMonth() };
+  renderMonth(true);
+}
+
+// Browsers only allow sound that a touch unlocked. Any first touch will do,
+// and from then on the adhan needs no tap of its own. Any touch after that
+// stops a playing adhan, on the sound button or anywhere else.
+document.addEventListener('pointerdown', (e) => {
+  if (!unlocked) { unlocked = true; initAudio(); unlockAdhan(); }
+  // Inside the Android app the recording may be playing from the native
+  // service, where this page cannot see it, so every touch asks it to stop.
+  if (window.AndroidBridge) { try { window.AndroidBridge.stopAdhan(); } catch (err) { /* ignore */ } }
+  if (!adhanPlaying) return;
+  const onSound = el.soundBtn.contains(e.target);
+  stopAdhan();
+  if (onSound) swallowSoundClick = true;
+}, true);
+
+// The same for a keyboard: space, enter or escape stops it.
+document.addEventListener('keydown', (e) => {
+  if (adhanPlaying && (e.key === ' ' || e.key === 'Enter' || e.key === 'Escape')) stopAdhan();
+}, true);
+
+// The phone's own controls, on the lock screen and in the shade.
+if ('mediaSession' in navigator) {
+  for (const action of ['pause', 'stop']) {
+    try { navigator.mediaSession.setActionHandler(action, () => stopAdhan()); } catch (e) { /* ignore */ }
+  }
+}
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) {
+    clearTimeout(tickTimer);
+  } else {
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    pushSchedule();
+    if (placeIsStale() && !geoBusy) askGeo({ silent: true });
+    renderMonth(true);
+    tick();
+  }
+});
+
+/* ------------------------------------------------------------------ boot */
+
+function boot() {
+  const now = new Date();
+  view = { year: now.getFullYear(), month: now.getMonth() };
+  renderDates();
+
+  if (place) {
+    paintPlace();
+    renderAll(true);
+  } else {
+    renderAll(true);
+  }
+
+  paintSound();
+  armAdhan();
+  pushSchedule();
+
+  // Pull the recording down once, quietly, so the first adhan is not waiting
+  // on the network. The worker keeps the copy, so it plays offline after this.
+  if (soundOn) setTimeout(() => { fetch(ADHAN_SRC).catch(() => {}); }, 2500);
+
+  tick();
+  if (placeIsStale()) askGeo({ silent: !!place });
+}
+
+window.__app = {
+  get state() {
+    return {
+      place,
+      view,
+      next: { name: el.nextName.textContent, time: el.nextTime.textContent, left: el.nextLeft.textContent },
+      monthTitle: el.monthTitle.textContent,
+      dates: { gregorian: el.dateG.textContent, hijri: el.dateH.textContent },
+      placeText: el.placeName.textContent,
+      placeCap: el.placeCap.hidden ? null : el.placeCap.textContent,
+      rows: el.rows.childElementCount,
+      todayRows: el.rows.querySelectorAll('tr.today').length,
+      firstRow: el.rows.firstElementChild
+        ? Array.from(el.rows.firstElementChild.children).map((c) => c.textContent)
+        : null,
+      stale: placeIsStale(),
+      geoBusy,
+      sheetOpen: !el.sheet.hidden,
+      notice: el.notice.hidden ? null : el.noticeText.textContent,
+    };
+  },
+  setPlace: writePlace,
+  askGeo,
+  shiftMonth,
+  reminder,
+  announce,
+  qibla: {
+    get bearing() { return bearing(); },
+    get heading() { return heading; },
+    get open() { return !el.qibla.hidden; },
+    open: openQibla,
+    close: closeQibla,
+    push: (deg, acc) => window.__heading(deg, acc),
+    note: () => el.qiblaNote.textContent,
+    big: () => el.qiblaBig.textContent,
+    rose: () => el.dialRose.getAttribute('transform'),
+  },
+  adhan: {
+    get on() { return soundOn; },
+    get playing() { return adhanPlaying; },
+    get src() { return adhan ? adhan.src : null; },
+    get time() { return adhan ? adhan.currentTime : 0; },
+    get muted() { return adhan ? adhan.muted : null; },
+    get done() { return [...adhanDone]; },
+    play: (ar = 'الظهر') => playAdhan(`test@${Date.now()}`, ar),
+    stop: stopAdhan,
+    set: (on) => writeSound(!!on),
+    check: checkAdhan,
+  },
+  showNotice,
+  upcoming: () => (place ? upcoming() : []),
+};
+
+boot();
+
+/* ------------------------------------------------------- install as an app */
+
+// Registered late and never awaited: if the browser has no service worker, or
+// refuses it, the page carries on exactly as it did before.
+if ('serviceWorker' in navigator) {
+  // If a worker is already in charge, a new one taking over means this page was
+  // assembled by the old worker's cache. Reload once so it runs on the new
+  // cache instead of a mixture. On a first visit there is no controller, and
+  // nothing reloads.
+  const hadController = !!navigator.serviceWorker.controller;
+  let reloading = false;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (!hadController || reloading) return;
+    reloading = true;
+    location.reload();
+  });
+
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  });
+}
+
+/* ---------------------------------------------------------------- adhkar */
+
+/*
+ * One dhikr at a time. A tap counts it; when its count is reached the next one
+ * comes up on its own. Where he stops is where he resumes, on the same day.
+ * The text is copied word for word from Hisn al-Muslim (adhkar.js); nothing on
+ * this screen is written by the app.
+ */
+
+const ADH_KEY = 'salah.adhkar.v1';
+
+const adhEl = {
+  btn: document.getElementById('adhkar-btn'),
+  meta: document.getElementById('adhkar-meta'),
+  sheet: document.getElementById('adhkar'),
+  title: document.getElementById('adhkar-title'),
+  close: document.getElementById('adhkar-close'),
+  tabs: document.getElementById('adhkar-tabs'),
+  stage: document.getElementById('adhkar-stage'),
+  lead: document.getElementById('adhkar-lead'),
+  text: document.getElementById('adhkar-text'),
+  ref: document.getElementById('adhkar-ref'),
+  fill: document.getElementById('adhkar-fill'),
+  count: document.getElementById('adhkar-count'),
+  prev: document.getElementById('adhkar-prev'),
+  next: document.getElementById('adhkar-next'),
+};
+
+const adhData = (window.ADHKAR && Array.isArray(window.ADHKAR.sets)) ? window.ADHKAR : { sets: [] };
+let adhStore = readAdhStore();
+let adhHandover = 0;            // the beat between the last tap and the next dhikr
+
+function adhToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function readAdhStore() {
+  try {
+    const raw = localStorage.getItem(ADH_KEY);
+    const o = raw ? JSON.parse(raw) : null;
+    if (o && typeof o === 'object') return o;
+  } catch (e) { /* private mode, storage off */ }
+  return {};
+}
+
+function saveAdhStore() {
+  try { localStorage.setItem(ADH_KEY, JSON.stringify(adhStore)); } catch (e) { /* ignore */ }
+}
+
+function adhSet(id) {
+  return adhData.sets.find((s) => s.id === id) || adhData.sets[0] || null;
+}
+
+function adhCurrent() {
+  return adhSet(adhStore.last || 'morning');
+}
+
+/* A sequence starts over on a new day. Within the day it keeps its place. */
+function adhPos(id) {
+  const s = adhSet(id);
+  if (!s) return { i: 0, c: 0, done: true, total: 0 };
+  const st = adhStore[id];
+  const fresh = !st || st.d !== adhToday();
+  const i = fresh ? 0 : Math.max(0, Math.min(st.i || 0, s.items.length));
+  const c = fresh ? 0 : Math.max(0, st.c || 0);
+  return { i, c, done: i >= s.items.length, total: s.items.length };
+}
+
+function adhWrite(id, i, c) {
+  adhStore[id] = { i, c, d: adhToday() };
+  adhStore.last = id;
+  saveAdhStore();
+  paintAdhkarRow();
+}
+
+function paintAdhkarRow() {
+  if (!adhEl.meta) return;
+  const s = adhCurrent();
+  if (!s) { adhEl.meta.textContent = '—'; return; }
+  const p = adhPos(s.id);
+  adhEl.meta.textContent = p.done
+    ? 'تم'
+    : `${latin(String(p.i))} / ${latin(String(p.total))}`;
+}
+
+function paintAdhkar() {
+  const s = adhCurrent();
+  if (!s || !adhEl.sheet) return;
+
+  for (const tab of adhEl.tabs.querySelectorAll('.adhkar-tab')) {
+    const on = tab.dataset.set === s.id;
+    tab.classList.toggle('on', on);
+    tab.setAttribute('aria-selected', on ? 'true' : 'false');
+  }
+  adhEl.title.textContent = s.title;
+
+  const p = adhPos(s.id);
+
+  if (p.done) {
+    adhEl.stage.classList.add('done');
+    adhEl.lead.hidden = true;
+    adhEl.text.textContent = 'خلصت.';
+    adhEl.ref.textContent = '';
+    adhEl.count.textContent = 'تم';
+    adhEl.fill.style.width = '100%';
+    adhEl.prev.hidden = true;
+    adhEl.next.textContent = 'من الأول';
+    adhEl.next.hidden = false;
+    return;
+  }
+
+  const it = s.items[p.i];
+  adhEl.stage.classList.remove('done');
+  adhEl.lead.textContent = it.lead || '';
+  adhEl.lead.hidden = !it.lead;
+  adhEl.text.textContent = it.t;
+  adhEl.ref.textContent = `حصن المسلم · ${latin(String(it.no))}`;
+  adhEl.count.textContent = `${latin(String(p.c))} / ${latin(String(it.n))}`;
+  adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
+  adhEl.prev.hidden = p.i === 0 && p.c === 0;
+  adhEl.next.textContent = 'التالي';
+  adhEl.next.hidden = false;
+}
+
+function adhTap() {
+  const s = adhCurrent();
+  if (!s || adhHandover) return;
+  const p = adhPos(s.id);
+  if (p.done) return;
+  const it = s.items[p.i];
+  const c = Math.min(p.c + 1, it.n);
+  adhWrite(s.id, p.i, c);
+  paintAdhkar();
+
+  if (c < it.n) return;
+
+  // The count is reached. Let the last tap be seen, then hand over.
+  adhHandover = setTimeout(() => {
+    adhHandover = 0;
+    adhWrite(s.id, p.i + 1, 0);
+    paintAdhkar();
+    adhEl.stage.scrollTop = 0;
+  }, 420);
+}
+
+function adhStep(delta) {
+  const s = adhCurrent();
+  if (!s) return;
+  const p = adhPos(s.id);
+  if (p.done) return;
+  const i = Math.max(0, Math.min(p.i + delta, s.items.length - 1));
+  adhWrite(s.id, i, 0);
+  paintAdhkar();
+  adhEl.stage.scrollTop = 0;
+}
+
+function adhRestart() {
+  const s = adhCurrent();
+  if (!s) return;
+  adhWrite(s.id, 0, 0);
+  paintAdhkar();
+  adhEl.stage.scrollTop = 0;
+}
+
+function openAdhkar() {
+  if (!adhEl.sheet) return;
+  adhEl.sheet.hidden = false;
+  paintAdhkar();
+  adhEl.stage.scrollTop = 0;
+}
+
+function closeAdhkar() {
+  if (!adhEl.sheet) return;
+  adhEl.sheet.hidden = true;
+}
+
+function initAdhkar() {
+  if (!adhEl.btn || !adhEl.sheet || !adhData.sets.length) return;
+  adhEl.btn.addEventListener('click', openAdhkar);
+  adhEl.close.addEventListener('click', closeAdhkar);
+  adhEl.stage.addEventListener('click', adhTap);
+  adhEl.prev.addEventListener('click', (e) => { e.stopPropagation(); adhStep(-1); });
+  adhEl.next.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const s = adhCurrent();
+    if (s && adhPos(s.id).done) adhRestart(); else adhStep(1);
+  });
+  adhEl.tabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.adhkar-tab');
+    if (!tab) return;
+    adhStore.last = tab.dataset.set;
+    saveAdhStore();
+    paintAdhkar();
+    paintAdhkarRow();
+    adhEl.stage.scrollTop = 0;
+  });
+  paintAdhkarRow();
+}
+
+initAdhkar();
+
+/* ------------------------------------------------------------- prayer log */
+
+/*
+ * Five marks a day. It records; it does not judge. No streak to break, no
+ * number to raise, no red for a missed prayer, nothing to catch up on. A tap
+ * fills the mark, another tap empties it, and a new day starts blank.
+ */
+
+const LOG_KEY = 'salah.log.v1';
+const LOG_NAMES = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+
+let logMarks = null;      // [0|1] x5 for today, or null before it is read
+let logEls = null;
+
+function logToday() {
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function readLog() {
+  try {
+    const raw = localStorage.getItem(LOG_KEY);
+    const o = raw ? JSON.parse(raw) : null;
+    if (o && o.d === logToday() && Array.isArray(o.m) && o.m.length === 5) {
+      return o.m.map((v) => (v ? 1 : 0));
+    }
+  } catch (e) { /* private mode, storage off */ }
+  return [0, 0, 0, 0, 0];
+}
+
+function saveLog() {
+  try { localStorage.setItem(LOG_KEY, JSON.stringify({ d: logToday(), m: logMarks })); } catch (e) { /* ignore */ }
+}
+
+function buildLog() {
+  const anchor = document.getElementById('qibla-btn');
+  if (!anchor || !anchor.parentNode || document.getElementById('log')) return;
+
+  const wrap = document.createElement('section');
+  wrap.id = 'log';
+  wrap.setAttribute('aria-label', 'سجل الصلاة');
+
+  const head = document.createElement('div');
+  head.id = 'log-head';
+  const title = document.createElement('span');
+  title.textContent = 'سجل اليوم';
+  head.appendChild(title);
+  wrap.appendChild(head);
+
+  const marks = document.createElement('div');
+  marks.id = 'log-marks';
+  logEls = [];
+
+  LOG_NAMES.forEach((name, i) => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'log-mark';
+    b.setAttribute('aria-pressed', 'false');
+    b.setAttribute('aria-label', name);
+    const dot = document.createElement('span');
+    dot.className = 'log-dot';
+    const label = document.createElement('span');
+    label.className = 'log-name';
+    label.textContent = name;
+    b.appendChild(dot);
+    b.appendChild(label);
+    b.addEventListener('click', () => {
+      logMarks[i] = logMarks[i] ? 0 : 1;
+      saveLog();
+      paintLog();
+    });
+    marks.appendChild(b);
+    logEls.push(b);
+  });
+
+  wrap.appendChild(marks);
+  anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+}
+
+function paintLog() {
+  if (!logEls) return;
+  for (let i = 0; i < logEls.length; i++) {
+    const on = !!logMarks[i];
+    logEls[i].classList.toggle('on', on);
+    logEls[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+  }
+}
+
+function initLog() {
+  logMarks = readLog();
+  buildLog();
+  paintLog();
+}
+
+initLog();
+
+/* ---------------------------------------------------------- app health */
+
+/*
+ * Only inside the Android app: whether the phone is allowed to let the adhan
+ * ring, which build is running, and whether a prayer went by in silence. In a
+ * browser there is no bridge, so nothing here appears at all.
+ */
+
+function paintNative() {
+  if (!window.AndroidBridge || typeof window.AndroidBridge.health !== 'function') return;
+  let h = null;
+  try { h = JSON.parse(window.AndroidBridge.health()); } catch (e) { return; }
+  if (!h) return;
+
+  const anchor = document.getElementById('fresh');
+  if (!anchor || !anchor.parentNode) return;
+
+  const old = document.getElementById('native');
+  if (old) old.parentNode.removeChild(old);
+
+  const wrap = document.createElement('div');
+  wrap.id = 'native';
+
+  function warn(text, label, action) {
+    const box = document.createElement('div');
+    box.className = 'native-warn';
+    const p = document.createElement('p');
+    p.textContent = text;
+    box.appendChild(p);
+    if (label && action) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.textContent = label;
+      b.addEventListener('click', () => { try { window.AndroidBridge[action](); } catch (e) { /* ignore */ } });
+      box.appendChild(b);
+    }
+    wrap.appendChild(box);
+  }
+
+  if (h.battery === false) {
+    warn('الموبايل بيقيّد التطبيق في البطارية، وساعتها الأذان ممكن ما يرنش. خليه «غير مقيّد» عشان يشتغل.',
+      'افتح إعداد البطارية', 'openBatterySettings');
+  }
+  if (h.exact === false) {
+    warn('إذن المنبهات الدقيقة مش متفعّل، والموبايل مش هيسمح للأذان يجي في وقته بالظبط.',
+      'افتح إعداد المنبهات', 'openExactAlarmSettings');
+  }
+  if (h.missed && h.missed.name) {
+    const d = new Date(Number(h.missed.at));
+    const hh = d.getHours() % 12 === 0 ? 12 : d.getHours() % 12;
+    const mm = String(d.getMinutes()).padStart(2, '0');
+    warn(`أذان ${h.missed.name} (${latin(String(hh))}:${latin(mm)}) عدّى من غير ما يرن.`, null, null);
+  }
+
+  const line = document.createElement('p');
+  line.className = 'native-line';
+  const src = h.webSource === 'downloaded'
+    ? `الصفحات محدّثة (${latin(String(h.webVersion || 0))})`
+    : 'الصفحات من النسخة المدمجة';
+  line.textContent = `التطبيق ${h.versionName || ''} · ${src}`;
+  wrap.appendChild(line);
+
+  anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
+}
+
+paintNative();
