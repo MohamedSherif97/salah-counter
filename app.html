@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=29">
+<link rel="manifest" href="manifest.webmanifest?v=31">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -1992,6 +1992,26 @@ body.sound-off #sound-btn { color: var(--dim); }
 .mq-attr { margin: 6px 0 0; font-size: 10.5px; color: var(--dim); }
 .mq-attr a { color: var(--dim); }
 #mosque-sheet .tb-sheet-card { max-height: 88vh; overflow-y: auto; }
+/* ---- الرسالة الصغيرة: مش نجاح، ومش بتغطي حاجة ---- */
+#notice.soft {
+  top: auto;
+  bottom: calc(env(safe-area-inset-bottom) + 10px);
+  padding: 10px 14px;
+  background: #14141a;
+  border-color: var(--line-2);
+  color: var(--ink-2);
+  font-size: 12.5px;
+  box-shadow: 0 12px 30px -18px #000;
+}
+#web-note {
+  margin: 8px 16px 0;
+  font-size: 11.5px;
+  line-height: 1.6;
+  color: var(--dim);
+  text-align: center;
+}
+/* الإبرة وهي مش بتقرا: باهتة، عشان تبان واقفة مش واثقة */
+.dial.stale #dial-qibla { opacity: 0.3; }
 
 </style>
 </head>
@@ -4414,6 +4434,7 @@ const el = {
   qiblaClose: document.getElementById('qibla-close'),
   dialRose: document.getElementById('dial-rose'),
   dialQibla: document.getElementById('dial-qibla'),
+  dial: document.querySelector('.dial'),
   notice: document.getElementById('notice'),
   noticeText: document.getElementById('notice-text'),
   sheet: document.getElementById('sheet'),
@@ -4991,12 +5012,15 @@ function announce(prayer) {
   if (navigator.vibrate) { try { navigator.vibrate([180, 120, 180]); } catch (e) { /* ignore */ } }
 }
 
-function showNotice(text) {
+/* الرسالة العادية بتقعد ٤٥ ثانية عشان الأذان. الرسالة الصغيرة (soft) مش
+   خبر حلو، فمش بتاخد لون النجاح ومش بتغطي حاجة: بتقعد تحت شوية ثواني وتمشي. */
+function showNotice(text, soft) {
   el.notice.classList.remove('adhan');
+  el.notice.classList.toggle('soft', !!soft);
   el.noticeText.textContent = text;
   el.notice.hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { el.notice.hidden = true; }, 45000);
+  noticeTimer = setTimeout(() => { el.notice.hidden = true; }, soft ? 4000 : 45000);
 }
 
 /* ---------------------------------------------------------------- adhan */
@@ -5208,6 +5232,15 @@ function paintQiblaRow() {
   el.qiblaDeg.textContent = b === null ? '—' : `${latin(String(Math.round(b)))}°`;
 }
 
+/* البوصلة اللي وقفت أخطر من اللي مش موجودة: الإبرة بتفضل واقفة على اتجاه
+   قديم والرقم بيقول 135 بثقة. لو مفيش قراية جديدة بقالها ٣ ثواني، الشاشة
+   بتقول كده وبتطفّي الإبرة، بدل ما تكدب. */
+const HEADING_STALE_MS = 3000;
+
+function headingStale() {
+  return heading !== null && headingAt > 0 && Date.now() - headingAt > HEADING_STALE_MS;
+}
+
 function paintQibla() {
   const b = bearing();
   if (b === null) {
@@ -5231,6 +5264,13 @@ function paintQibla() {
     return;
   }
 
+  if (el.dial) el.dial.classList.toggle('stale', headingStale());
+
+  if (headingStale()) {
+    el.qiblaNote.textContent = `البوصلة واقفة مش بتقرا. العلامة الخضرا مش معناها اتجاه دلوقتي. حرّك الموبايل، ولو فضلت واقفة اقفل الشاشة وافتحها تاني. المسافة للكعبة ${far}.`;
+    return;
+  }
+
   if (headingAccuracy !== null && (headingAccuracy < 0 || headingAccuracy > 20)) {
     el.qiblaNote.textContent = `الإشارة ضعيفة (${latin(String(Math.round(headingAccuracy)))}°). ابعد عن الحديد والموبايل، وحرّك الجهاز على شكل 8، وبعدين جرّب تاني. المسافة للكعبة ${far}.`;
     return;
@@ -5240,7 +5280,10 @@ function paintQibla() {
 }
 
 /* The native app pushes the heading here; a browser never calls it. */
+let headingAt = 0;                  // when the last reading arrived
+
 window.__heading = function (deg, accuracy) {
+  headingAt = Date.now();
   if (typeof deg !== 'number' || !isFinite(deg)) return;
   heading = (deg + 360) % 360;
   headingAccuracy = typeof accuracy === 'number' ? accuracy : null;
@@ -5286,15 +5329,38 @@ function askCompassPermission() {
   return DeviceOrientationEvent.requestPermission().catch(() => 'denied');
 }
 
+let qiblaTimer = null;
+
+function qiblaTick() {
+  paintQibla();
+}
+
 function openQibla() {
   paintQibla();
   el.qibla.hidden = false;
   startCompass();
+  clearInterval(qiblaTimer);
+  qiblaTimer = setInterval(qiblaTick, 1000);
   askCompassPermission().then(() => paintQibla());
 }
 
+/* الرجوع من الخلفية بيوقف المستشعر (الأندرويد بيفصله)، فبنطلبه تاني كل مرة
+   الشاشة ترجع، مش أول مرة بس. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (!el.qibla || el.qibla.hidden) return;
+  startCompass();
+  paintQibla();
+});
+window.addEventListener('pageshow', () => {
+  if (!el.qibla || el.qibla.hidden) return;
+  startCompass();
+  paintQibla();
+});
+
 function closeQibla() {
   el.qibla.hidden = true;
+  clearInterval(qiblaTimer);
   stopCompass();
 }
 
@@ -5939,7 +6005,7 @@ function buildLog() {
     b.appendChild(dot);
     b.appendChild(label);
     b.addEventListener('click', () => {
-      if (closedNow(i)) { showNotice(closedReason(i)); return; }
+      if (closedNow(i)) { showNotice(closedReason(i), true); return; }
       logMarks[i] = logMarks[i] ? 0 : 1;
       saveLog();
       paintLog();
@@ -6313,6 +6379,21 @@ function openMosques() {
 
 const mosqueBtn = document.getElementById('mosque-btn');
 if (mosqueBtn) mosqueBtn.addEventListener('click', openMosques);
+
+/* في المتصفح مفيش أذان والصفحة مقفولة: مفيش مؤقت في صفحة مقفولة. اللي
+   بيصحّي من النوم هو منبه الموبايل، والسطر ده بيقولها في وشه مرة واحدة. */
+function paintWebNote() {
+  if (window.AndroidBridge) return;
+  if (document.getElementById('web-note')) return;
+  const card = el.nextLeft && el.nextLeft.closest('section');
+  if (!card || !card.parentNode) return;
+  const p = document.createElement('p');
+  p.id = 'web-note';
+  p.textContent = 'الأذان بيرن والصفحة مفتوحة بس. اللي يصحّيك من النوم منبه الموبايل.';
+  card.parentNode.insertBefore(p, card.nextSibling);
+}
+
+paintWebNote();
 
 /* ---------------------------------------------------------- app health */
 

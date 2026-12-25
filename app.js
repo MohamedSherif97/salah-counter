@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=29';
+} from './prayer.js?v=31';
 
 const params = new URLSearchParams(location.search);
 
@@ -79,6 +79,7 @@ const el = {
   qiblaClose: document.getElementById('qibla-close'),
   dialRose: document.getElementById('dial-rose'),
   dialQibla: document.getElementById('dial-qibla'),
+  dial: document.querySelector('.dial'),
   notice: document.getElementById('notice'),
   noticeText: document.getElementById('notice-text'),
   sheet: document.getElementById('sheet'),
@@ -656,12 +657,15 @@ function announce(prayer) {
   if (navigator.vibrate) { try { navigator.vibrate([180, 120, 180]); } catch (e) { /* ignore */ } }
 }
 
-function showNotice(text) {
+/* الرسالة العادية بتقعد ٤٥ ثانية عشان الأذان. الرسالة الصغيرة (soft) مش
+   خبر حلو، فمش بتاخد لون النجاح ومش بتغطي حاجة: بتقعد تحت شوية ثواني وتمشي. */
+function showNotice(text, soft) {
   el.notice.classList.remove('adhan');
+  el.notice.classList.toggle('soft', !!soft);
   el.noticeText.textContent = text;
   el.notice.hidden = false;
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => { el.notice.hidden = true; }, 45000);
+  noticeTimer = setTimeout(() => { el.notice.hidden = true; }, soft ? 4000 : 45000);
 }
 
 /* ---------------------------------------------------------------- adhan */
@@ -873,6 +877,15 @@ function paintQiblaRow() {
   el.qiblaDeg.textContent = b === null ? '—' : `${latin(String(Math.round(b)))}°`;
 }
 
+/* البوصلة اللي وقفت أخطر من اللي مش موجودة: الإبرة بتفضل واقفة على اتجاه
+   قديم والرقم بيقول 135 بثقة. لو مفيش قراية جديدة بقالها ٣ ثواني، الشاشة
+   بتقول كده وبتطفّي الإبرة، بدل ما تكدب. */
+const HEADING_STALE_MS = 3000;
+
+function headingStale() {
+  return heading !== null && headingAt > 0 && Date.now() - headingAt > HEADING_STALE_MS;
+}
+
 function paintQibla() {
   const b = bearing();
   if (b === null) {
@@ -896,6 +909,13 @@ function paintQibla() {
     return;
   }
 
+  if (el.dial) el.dial.classList.toggle('stale', headingStale());
+
+  if (headingStale()) {
+    el.qiblaNote.textContent = `البوصلة واقفة مش بتقرا. العلامة الخضرا مش معناها اتجاه دلوقتي. حرّك الموبايل، ولو فضلت واقفة اقفل الشاشة وافتحها تاني. المسافة للكعبة ${far}.`;
+    return;
+  }
+
   if (headingAccuracy !== null && (headingAccuracy < 0 || headingAccuracy > 20)) {
     el.qiblaNote.textContent = `الإشارة ضعيفة (${latin(String(Math.round(headingAccuracy)))}°). ابعد عن الحديد والموبايل، وحرّك الجهاز على شكل 8، وبعدين جرّب تاني. المسافة للكعبة ${far}.`;
     return;
@@ -905,7 +925,10 @@ function paintQibla() {
 }
 
 /* The native app pushes the heading here; a browser never calls it. */
+let headingAt = 0;                  // when the last reading arrived
+
 window.__heading = function (deg, accuracy) {
+  headingAt = Date.now();
   if (typeof deg !== 'number' || !isFinite(deg)) return;
   heading = (deg + 360) % 360;
   headingAccuracy = typeof accuracy === 'number' ? accuracy : null;
@@ -951,15 +974,38 @@ function askCompassPermission() {
   return DeviceOrientationEvent.requestPermission().catch(() => 'denied');
 }
 
+let qiblaTimer = null;
+
+function qiblaTick() {
+  paintQibla();
+}
+
 function openQibla() {
   paintQibla();
   el.qibla.hidden = false;
   startCompass();
+  clearInterval(qiblaTimer);
+  qiblaTimer = setInterval(qiblaTick, 1000);
   askCompassPermission().then(() => paintQibla());
 }
 
+/* الرجوع من الخلفية بيوقف المستشعر (الأندرويد بيفصله)، فبنطلبه تاني كل مرة
+   الشاشة ترجع، مش أول مرة بس. */
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  if (!el.qibla || el.qibla.hidden) return;
+  startCompass();
+  paintQibla();
+});
+window.addEventListener('pageshow', () => {
+  if (!el.qibla || el.qibla.hidden) return;
+  startCompass();
+  paintQibla();
+});
+
 function closeQibla() {
   el.qibla.hidden = true;
+  clearInterval(qiblaTimer);
   stopCompass();
 }
 
@@ -1604,7 +1650,7 @@ function buildLog() {
     b.appendChild(dot);
     b.appendChild(label);
     b.addEventListener('click', () => {
-      if (closedNow(i)) { showNotice(closedReason(i)); return; }
+      if (closedNow(i)) { showNotice(closedReason(i), true); return; }
       logMarks[i] = logMarks[i] ? 0 : 1;
       saveLog();
       paintLog();
@@ -1978,6 +2024,21 @@ function openMosques() {
 
 const mosqueBtn = document.getElementById('mosque-btn');
 if (mosqueBtn) mosqueBtn.addEventListener('click', openMosques);
+
+/* في المتصفح مفيش أذان والصفحة مقفولة: مفيش مؤقت في صفحة مقفولة. اللي
+   بيصحّي من النوم هو منبه الموبايل، والسطر ده بيقولها في وشه مرة واحدة. */
+function paintWebNote() {
+  if (window.AndroidBridge) return;
+  if (document.getElementById('web-note')) return;
+  const card = el.nextLeft && el.nextLeft.closest('section');
+  if (!card || !card.parentNode) return;
+  const p = document.createElement('p');
+  p.id = 'web-note';
+  p.textContent = 'الأذان بيرن والصفحة مفتوحة بس. اللي يصحّيك من النوم منبه الموبايل.';
+  card.parentNode.insertBefore(p, card.nextSibling);
+}
+
+paintWebNote();
 
 /* ---------------------------------------------------------- app health */
 
