@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=24">
+<link rel="manifest" href="manifest.webmanifest?v=25">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -1941,6 +1941,22 @@ body.sound-off #sound-btn { color: var(--dim); }
 .stats-rows { margin: 14px 0 0; }
 .stats-rows .nahy-row { font-size: 12.5px; margin: 6px 0; }
 .stats-note { margin: 12px 0 0; font-size: 11px; line-height: 1.7; color: var(--dim); }
+
+/* ---- مقاس الحرف: أكبر درجة، من غير ما الشكل يتغيّر ----
+   الرقم اللي بيفتح عشانه التطبيق (الجدول) والأسماء الصغيرة اللي تحته.
+   الكبير كان كبير خلاص، والصغير هو اللي كان بيتقرا بالعافية. */
+#rows td.t .tm { font-size: 16.5px; }
+#rows td.t .md { font-size: 10px; }
+#rows td.d { font-size: 16px; }
+.log-name { font-size: 11.5px; }
+#log-head { font-size: 12.5px; }
+.nahy-row { font-size: 13px; }
+.nahy-note { font-size: 12px; }
+#nahy-btn, #sunnah-btn { font-size: 13.5px; }
+#since-text { font-size: 13.5px; }
+.tile-word { font-size: 12.5px; }
+#next-left { font-size: 13px; }
+.stats-note { font-size: 12px; }
 
 </style>
 </head>
