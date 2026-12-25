@@ -1887,17 +1887,17 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 /* ---- أوقات النهي: سطر واحد، وبيتفتح بالطلب ---- */
-#nahy { flex: 0 0 auto; margin: 4px 14px 0; }
-#nahy-btn {
+#nahy, #sunnah { flex: 0 0 auto; margin: 4px 14px 0; }
+#nahy-btn, #sunnah-btn {
   display: flex; align-items: center; gap: 8px; width: 100%;
   padding: 9px 6px; border: 0; border-radius: 10px; background: transparent;
   color: var(--muted); font-family: inherit; font-size: 12.5px; text-align: start;
 }
-#nahy-btn:active { background: var(--card-2); }
-#nahy-btn svg { margin-inline-start: auto; transition: transform 0.18s; color: var(--dim); }
-#nahy-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+#nahy-btn:active, #sunnah-btn:active { background: var(--card-2); }
+#nahy-btn svg, #sunnah-btn svg { margin-inline-start: auto; transition: transform 0.18s; color: var(--dim); }
+#nahy-btn[aria-expanded="true"] svg, #sunnah-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 #nahy-btn.on #nahy-cap { color: var(--gold); font-weight: 600; }
-#nahy-body { padding: 0 6px 8px; }
+#nahy-body, #sunnah-body { padding: 0 6px 8px; }
 .nahy-row { display: flex; justify-content: space-between; align-items: baseline; margin: 3px 0; font-size: 12px; color: var(--muted); }
 .nahy-row b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nahy-note { margin: 8px 0 0; font-size: 11px; line-height: 1.7; color: var(--dim); }

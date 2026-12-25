@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=20';
+} from './prayer.js?v=21';
 
 const params = new URLSearchParams(location.search);
 
@@ -63,6 +63,8 @@ const el = {
   nahyBody: document.getElementById('nahy-body'),
   nahyCap: document.getElementById('nahy-cap'),
   nahyRows: [document.getElementById('nahy-0'), document.getElementById('nahy-1'), document.getElementById('nahy-2')],
+  sunnahBtn: document.getElementById('sunnah-btn'),
+  sunnahBody: document.getElementById('sunnah-body'),
   monthTitle: document.getElementById('month-title'),
   prevMonth: document.getElementById('prev-month'),
   nextMonth: document.getElementById('next-month'),
@@ -500,6 +502,15 @@ function toggleNahy() {
   nahyOpen = !nahyOpen;
   el.nahyBtn.setAttribute('aria-expanded', nahyOpen ? 'true' : 'false');
   el.nahyBody.hidden = !nahyOpen;
+}
+
+/* السنن الرواتب: سطر واحد مطوي، وبيتفتح بالطلب. مفيش عدّاد ومفيش وعد:
+   هو بيعرفها، والسطر بس بيفكّره. */
+let sunnahOpen = false;
+function toggleSunnah() {
+  sunnahOpen = !sunnahOpen;
+  el.sunnahBtn.setAttribute('aria-expanded', sunnahOpen ? 'true' : 'false');
+  el.sunnahBody.hidden = !sunnahOpen;
 }
 
 const RAMADAN_SHOW_DAYS = 90;
@@ -1072,6 +1083,7 @@ function downloadCalendar() {
 /* ---------------------------------------------------------------- events */
 
 if (el.nahyBtn) el.nahyBtn.addEventListener('click', toggleNahy);
+if (el.sunnahBtn) el.sunnahBtn.addEventListener('click', toggleSunnah);
 
 el.refreshBtn.addEventListener('click', () => askGeo({ manual: true }));
 el.soundBtn.addEventListener('click', () => {

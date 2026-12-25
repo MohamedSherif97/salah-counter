@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=20">
-<link rel="stylesheet" href="styles.css?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=21">
+<link rel="stylesheet" href="styles.css?v=21">
 </head>
 <body>
 
@@ -139,6 +139,23 @@
       <p class="nahy-note">الزوال: آخر ١٠ دقايق قبل الظهر، تقدير متعارف عليه مش حساب فلكي.
         النافلة اللي لها سبب (تحية المسجد، ركعتا الطواف) وقضاء الفريضة مستثنى.
         المالكية أجازوا الصلاة وقت الزوال وخالفهم الجمهور، وفي الصلاة بعد العصر خلاف بين من منعها ومن استثناها.</p>
+    </div>
+  </section>
+
+  <section id="sunnah">
+    <button id="sunnah-btn" type="button" aria-expanded="false" aria-controls="sunnah-body">
+      <span id="sunnah-cap">السنن الرواتب ١٢ ركعة</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9.5 12 15.5 18 9.5"/>
+      </svg>
+    </button>
+    <div id="sunnah-body" hidden>
+      <p class="nahy-row"><span>الفجر</span><b>ركعتان قبل</b></p>
+      <p class="nahy-row"><span>الظهر</span><b>أربع قبل وركعتان بعد</b></p>
+      <p class="nahy-row"><span>المغرب</span><b>ركعتان بعد</b></p>
+      <p class="nahy-row"><span>العشاء</span><b>ركعتان بعد</b></p>
+      <p class="nahy-note">دي الرواتب المؤكدة، اثنتا عشرة ركعة. أربع قبل العصر وركعتان قبل المغرب مش من الرواتب المؤكدة.</p>
     </div>
   </section>
 
@@ -522,8 +539,8 @@
   } catch (e) { }
 })();
 </script>
-<script src="adhkar.js?v=20"></script>
-<script src="tasbih.js?v=20"></script>
-<script type="module" src="app.js?v=20"></script>
+<script src="adhkar.js?v=21"></script>
+<script src="tasbih.js?v=21"></script>
+<script type="module" src="app.js?v=21"></script>
 </body>
 </html>

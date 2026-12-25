@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=20">
+<link rel="manifest" href="manifest.webmanifest?v=21">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -1902,17 +1902,17 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 /* ---- أوقات النهي: سطر واحد، وبيتفتح بالطلب ---- */
-#nahy { flex: 0 0 auto; margin: 4px 14px 0; }
-#nahy-btn {
+#nahy, #sunnah { flex: 0 0 auto; margin: 4px 14px 0; }
+#nahy-btn, #sunnah-btn {
   display: flex; align-items: center; gap: 8px; width: 100%;
   padding: 9px 6px; border: 0; border-radius: 10px; background: transparent;
   color: var(--muted); font-family: inherit; font-size: 12.5px; text-align: start;
 }
-#nahy-btn:active { background: var(--card-2); }
-#nahy-btn svg { margin-inline-start: auto; transition: transform 0.18s; color: var(--dim); }
-#nahy-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
+#nahy-btn:active, #sunnah-btn:active { background: var(--card-2); }
+#nahy-btn svg, #sunnah-btn svg { margin-inline-start: auto; transition: transform 0.18s; color: var(--dim); }
+#nahy-btn[aria-expanded="true"] svg, #sunnah-btn[aria-expanded="true"] svg { transform: rotate(180deg); }
 #nahy-btn.on #nahy-cap { color: var(--gold); font-weight: 600; }
-#nahy-body { padding: 0 6px 8px; }
+#nahy-body, #sunnah-body { padding: 0 6px 8px; }
 .nahy-row { display: flex; justify-content: space-between; align-items: baseline; margin: 3px 0; font-size: 12px; color: var(--muted); }
 .nahy-row b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nahy-note { margin: 8px 0 0; font-size: 11px; line-height: 1.7; color: var(--dim); }
@@ -2044,6 +2044,23 @@ body.sound-off #sound-btn { color: var(--dim); }
       <p class="nahy-note">الزوال: آخر ١٠ دقايق قبل الظهر، تقدير متعارف عليه مش حساب فلكي.
         النافلة اللي لها سبب (تحية المسجد، ركعتا الطواف) وقضاء الفريضة مستثنى.
         المالكية أجازوا الصلاة وقت الزوال وخالفهم الجمهور، وفي الصلاة بعد العصر خلاف بين من منعها ومن استثناها.</p>
+    </div>
+  </section>
+
+  <section id="sunnah">
+    <button id="sunnah-btn" type="button" aria-expanded="false" aria-controls="sunnah-body">
+      <span id="sunnah-cap">السنن الرواتب ١٢ ركعة</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9.5 12 15.5 18 9.5"/>
+      </svg>
+    </button>
+    <div id="sunnah-body" hidden>
+      <p class="nahy-row"><span>الفجر</span><b>ركعتان قبل</b></p>
+      <p class="nahy-row"><span>الظهر</span><b>أربع قبل وركعتان بعد</b></p>
+      <p class="nahy-row"><span>المغرب</span><b>ركعتان بعد</b></p>
+      <p class="nahy-row"><span>العشاء</span><b>ركعتان بعد</b></p>
+      <p class="nahy-note">دي الرواتب المؤكدة، اثنتا عشرة ركعة. أربع قبل العصر وركعتان قبل المغرب مش من الرواتب المؤكدة.</p>
     </div>
   </section>
 
@@ -4298,6 +4315,8 @@ const el = {
   nahyBody: document.getElementById('nahy-body'),
   nahyCap: document.getElementById('nahy-cap'),
   nahyRows: [document.getElementById('nahy-0'), document.getElementById('nahy-1'), document.getElementById('nahy-2')],
+  sunnahBtn: document.getElementById('sunnah-btn'),
+  sunnahBody: document.getElementById('sunnah-body'),
   monthTitle: document.getElementById('month-title'),
   prevMonth: document.getElementById('prev-month'),
   nextMonth: document.getElementById('next-month'),
@@ -4735,6 +4754,15 @@ function toggleNahy() {
   nahyOpen = !nahyOpen;
   el.nahyBtn.setAttribute('aria-expanded', nahyOpen ? 'true' : 'false');
   el.nahyBody.hidden = !nahyOpen;
+}
+
+/* السنن الرواتب: سطر واحد مطوي، وبيتفتح بالطلب. مفيش عدّاد ومفيش وعد:
+   هو بيعرفها، والسطر بس بيفكّره. */
+let sunnahOpen = false;
+function toggleSunnah() {
+  sunnahOpen = !sunnahOpen;
+  el.sunnahBtn.setAttribute('aria-expanded', sunnahOpen ? 'true' : 'false');
+  el.sunnahBody.hidden = !sunnahOpen;
 }
 
 const RAMADAN_SHOW_DAYS = 90;
@@ -5307,6 +5335,7 @@ function downloadCalendar() {
 /* ---------------------------------------------------------------- events */
 
 if (el.nahyBtn) el.nahyBtn.addEventListener('click', toggleNahy);
+if (el.sunnahBtn) el.sunnahBtn.addEventListener('click', toggleSunnah);
 
 el.refreshBtn.addEventListener('click', () => askGeo({ manual: true }));
 el.soundBtn.addEventListener('click', () => {
