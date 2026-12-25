@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=25">
+<link rel="manifest" href="manifest.webmanifest?v=26">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -42,7 +42,7 @@
 
 html, body {
   margin: 0;
-  height: 100%;
+  min-height: 100%;
   background: var(--bg);
   color: var(--ink);
   overscroll-behavior: none;
@@ -89,8 +89,8 @@ button {
   z-index: 1;
   display: flex;
   flex-direction: column;
-  height: 100vh;
-  height: 100dvh;
+  min-height: 100vh;
+  min-height: 100dvh;
   max-width: 520px;
   margin: 0 auto;
   padding: env(safe-area-inset-top) 0 0;
@@ -482,7 +482,7 @@ body.sound-off #sound-btn { color: var(--dim); }
 #month {
   display: flex;
   flex-direction: column;
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
   margin: 8px 14px 0;
   border-radius: var(--r-lg) var(--r-lg) 0 0;
@@ -522,14 +522,11 @@ body.sound-off #sound-btn { color: var(--dim); }
 #month-head button:active { color: var(--ink); background: var(--card-3); }
 
 #table-wrap {
-  flex: 1;
+  flex: 0 0 auto;
   min-height: 0;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
+  overflow: visible;
   padding: 0 6px 10px;
   scrollbar-width: none;
-  -webkit-mask-image: linear-gradient(to bottom, #000 94%, transparent);
-  mask-image: linear-gradient(to bottom, #000 94%, transparent);
 }
 
 #table-wrap::-webkit-scrollbar { width: 0; height: 0; }
@@ -1957,6 +1954,17 @@ body.sound-off #sound-btn { color: var(--dim); }
 .tile-word { font-size: 12.5px; }
 #next-left { font-size: 13px; }
 .stats-note { font-size: 12px; }
+
+/* ---- الصفحة بتسكرول: الشهر كامل، والحرف مرتاح ----
+   مش لازم كل حاجة تبان في شاشة واحدة. الجدول بيمشي لآخره، والمسافات بين
+   الأقسام بقت أوسع شوية عشان كل حاجة تبقى لوحدها. */
+#app { padding-bottom: env(safe-area-inset-bottom); }
+#nahy, #sunnah { margin-top: 10px; }
+#ramadan { margin-top: 12px; }
+#month { margin-top: 12px; }
+#bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
+#rows td.t .tm { font-size: 17px; }
+#rows td.d { font-size: 16.5px; }
 
 </style>
 </head>
