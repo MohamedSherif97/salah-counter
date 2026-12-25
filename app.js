@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=32';
+} from './prayer.js?v=33';
 
 const params = new URLSearchParams(location.search);
 
@@ -927,26 +927,45 @@ function paintQibla() {
 /* The native app pushes the heading here; a browser never calls it. */
 let headingAt = 0;                  // when the last reading arrived
 
-window.__heading = function (deg, accuracy) {
-  headingAt = Date.now();
-  if (typeof deg !== 'number' || !isFinite(deg)) return;
-  heading = (deg + 360) % 360;
+/*
+ * مصدرين للاتجاه في نفس الصفحة = إبرة بتتنطط. جوه التطبيق الاتجاه بييجي من
+ * الأندرويد (عبر المستشعر)، فقراية المتصفح بتتطنّش خالص. وكمان أي قراية
+ * بتنط أكتر من ١٢٠ درجة في أقل من ثلث ثانية بتترمي: إيد مش بتلف كده،
+ * دي قراية غلط بتخلط الاتجاه.
+ */
+let lastHeadingMs = 0;
+
+function acceptHeading(deg, accuracy) {
+  if (typeof deg !== 'number' || !isFinite(deg)) return false;
+  const next = ((deg % 360) + 360) % 360;
+  const now = Date.now();
+  if (heading !== null && now - lastHeadingMs < 300) {
+    let diff = Math.abs(next - heading);
+    if (diff > 180) diff = 360 - diff;
+    if (diff > 120) return false;      // a jump no hand makes: ignore it
+  }
+  lastHeadingMs = now;
+  headingAt = now;
+  heading = next;
   headingAccuracy = typeof accuracy === 'number' ? accuracy : null;
-  paintQibla();
+  return true;
+}
+
+window.__heading = function (deg, accuracy) {
+  if (acceptHeading(deg, accuracy)) paintQibla();
 };
 
 function onOrientation(e) {
+  if (window.AndroidBridge) return;   // the app has a better sensor than this
+
   // iOS: an actual compass heading, sometimes with an accuracy in degrees.
   if (typeof e.webkitCompassHeading === 'number' && e.webkitCompassHeading >= 0) {
-    heading = e.webkitCompassHeading;
-    headingAccuracy = typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null;
-    paintQibla();
+    if (acceptHeading(e.webkitCompassHeading, typeof e.webkitCompassAccuracy === 'number' ? e.webkitCompassAccuracy : null)) paintQibla();
     return;
   }
   // Android: alpha is only absolute when the event says so.
   if (e.absolute && typeof e.alpha === 'number') {
-    heading = (360 - e.alpha + 360) % 360;
-    headingAccuracy = null;
+    if (!acceptHeading((360 - e.alpha + 360) % 360, null)) return;
     paintQibla();
   }
 }
