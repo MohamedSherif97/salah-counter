@@ -351,6 +351,14 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 /* the row of dots has no other sign that it is tappable */
+#log-stats {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 0; border: 0; background: transparent;
+  color: inherit; font-family: inherit; font-size: inherit;
+}
+#log-stats:active { opacity: 0.7; }
+.log-more { color: var(--dim); font-size: 13px; line-height: 1; }
+
 #log-head::after {
   content: "اضغط بعد ما تصلي";
   font-size: 10.5px;
@@ -1402,7 +1410,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 /* the automatic-counter sheet */
 #tb-sheet,
-#tb-add-sheet {
+#tb-add-sheet,
+#stats-sheet {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -1416,7 +1425,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 #tb-sheet[hidden],
-#tb-add-sheet[hidden] { display: none; }
+#tb-add-sheet[hidden],
+#stats-sheet[hidden] { display: none; }
 
 .tb-sheet-card {
   position: relative;
@@ -1901,3 +1911,13 @@ body.sound-off #sound-btn { color: var(--dim); }
 .nahy-row { display: flex; justify-content: space-between; align-items: baseline; margin: 3px 0; font-size: 12px; color: var(--muted); }
 .nahy-row b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
 .nahy-note { margin: 8px 0 0; font-size: 11px; line-height: 1.7; color: var(--dim); }
+
+/* ---- الإحصائيات: ورقة واحدة، تلات أرقام، ومفيش كلام كتير ---- */
+.stats-big { display: flex; align-items: baseline; gap: 7px; margin: 10px 0 0; }
+.stats-big b { font-size: 29px; font-weight: 700; color: var(--gold); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+.stats-big span { font-size: 12.5px; color: var(--muted); }
+.stats-bar { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.07); overflow: hidden; margin: 12px 0 2px; }
+.stats-bar i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #b99a5f, #e5c689); transition: width 0.3s; }
+.stats-rows { margin: 14px 0 0; }
+.stats-rows .nahy-row { font-size: 12.5px; margin: 6px 0; }
+.stats-note { margin: 12px 0 0; font-size: 11px; line-height: 1.7; color: var(--dim); }

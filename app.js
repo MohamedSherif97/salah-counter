@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=21';
+} from './prayer.js?v=22';
 
 const params = new URLSearchParams(location.search);
 
@@ -1463,12 +1463,18 @@ initAdhkar();
  * Five marks a day. It records; it does not judge. No streak to break, no
  * number to raise, no red for a missed prayer, nothing to catch up on. A tap
  * fills the mark, another tap empties it, and a new day starts blank.
+ *
+ * Every day is kept now, not only today: a month of numbers needs a month of
+ * days. The older shape stored today alone, so the one day it holds is carried
+ * over the first time this runs.
  */
 
-const LOG_KEY = 'salah.log.v1';
+const LOG_KEY = 'salah.log.v1';    // today only, up to 1.11
+const LOG_KEY2 = 'salah.log.v2';   // every day
 const LOG_NAMES = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
 
 let logMarks = null;      // [0|1] x5 for today, or null before it is read
+let logDays = {};         // 'y-m-d' -> [0|1] x5
 let logEls = null;
 
 function logToday() {
@@ -1476,19 +1482,47 @@ function logToday() {
   return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
 }
 
-function readLog() {
+function dayKey(d) {
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function keyDate(k) {
+  const p = String(k).split('-').map(Number);
+  return new Date(p[0], p[1] - 1, p[2]);
+}
+
+function countMarks(m) {
+  let n = 0;
+  for (let i = 0; i < m.length; i++) if (m[i]) n++;
+  return n;
+}
+
+function readLogDays() {
+  try {
+    const raw = localStorage.getItem(LOG_KEY2);
+    const o = raw ? JSON.parse(raw) : null;
+    if (o && o.days && typeof o.days === 'object') return o.days;
+  } catch (e) { /* private mode, storage off */ }
   try {
     const raw = localStorage.getItem(LOG_KEY);
     const o = raw ? JSON.parse(raw) : null;
     if (o && o.d === logToday() && Array.isArray(o.m) && o.m.length === 5) {
-      return o.m.map((v) => (v ? 1 : 0));
+      const one = {};
+      one[o.d] = o.m.map((v) => (v ? 1 : 0));
+      return one;
     }
-  } catch (e) { /* private mode, storage off */ }
-  return [0, 0, 0, 0, 0];
+  } catch (e) { /* ignore */ }
+  return {};
+}
+
+function readLog() {
+  const m = logDays[logToday()];
+  return Array.isArray(m) && m.length === 5 ? m.map((v) => (v ? 1 : 0)) : [0, 0, 0, 0, 0];
 }
 
 function saveLog() {
-  try { localStorage.setItem(LOG_KEY, JSON.stringify({ d: logToday(), m: logMarks })); } catch (e) { /* ignore */ }
+  logDays[logToday()] = logMarks;
+  try { localStorage.setItem(LOG_KEY2, JSON.stringify({ days: logDays })); } catch (e) { /* ignore */ }
 }
 
 function buildLog() {
@@ -1501,8 +1535,19 @@ function buildLog() {
 
   const head = document.createElement('div');
   head.id = 'log-head';
-  const title = document.createElement('span');
-  title.textContent = 'سجل اليوم';
+  /* الاسم نفسه بيفتح الإحصائيات: حاجة واحدة بتتضاف، ومفيش حاجة بتتشال. */
+  const title = document.createElement('button');
+  title.type = 'button';
+  title.id = 'log-stats';
+  title.setAttribute('aria-label', 'سجل اليوم — الإحصائيات');
+  const t = document.createElement('span');
+  t.textContent = 'سجل اليوم';
+  const more = document.createElement('span');
+  more.className = 'log-more';
+  more.textContent = '›';
+  title.appendChild(t);
+  title.appendChild(more);
+  title.addEventListener('click', openStats);
   head.appendChild(title);
   wrap.appendChild(head);
 
@@ -1545,10 +1590,132 @@ function paintLog() {
   }
 }
 
+/* ------------------------------------------------------------ statistics */
+
+/* الأرقام اللي هو بيسألها: صليت قد إيه الشهر ده، وأطول تتابع، وأحسن يوم.
+   كلها من السجل اللي هو بيملاه بإيده، ومفيش حاجة بتتسجّل لوحدها. */
+
+function arNum(n) {
+  return String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+}
+
+function loggedDays() {
+  const out = [];
+  for (const k in logDays) {
+    const m = logDays[k];
+    if (!Array.isArray(m) || m.length !== 5) continue;
+    out.push({ d: keyDate(k), n: countMarks(m) });
+  }
+  out.sort((a, b) => a.d - b.d);
+  return out;
+}
+
+function stats() {
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  const list = loggedDays();
+
+  // الشهر: من أول الشهر أو من أول يوم سجّل فيه، أيهم متأخر.
+  let start = new Date(now.getFullYear(), now.getMonth(), 1);
+  const first = list.length ? list[0].d : null;
+  if (first && first > start) start = first;
+
+  let possible = 0, prayed = 0;
+  if (!first || first <= now) {
+    const days = Math.round((now - start) / 86400000) + 1;
+    possible = days > 0 ? days * 5 : 0;
+    for (const it of list) {
+      if (it.d >= start && it.d <= now) prayed += it.n;
+    }
+  }
+
+  // أطول تتابع: أيام متتابعة كاملة الخمسة.
+  let streak = 0, run = 0, prev = null;
+  for (const it of list) {
+    if (it.n < 5) { run = 0; prev = null; continue; }
+    run = (prev && Math.round((it.d - prev) / 86400000) === 1) ? run + 1 : 1;
+    if (run > streak) streak = run;
+    prev = it.d;
+  }
+
+  // أحسن يوم: أعلى عدد، ولو فيه كذا يوم بنفس العدد ناخد الأحدث.
+  let best = null;
+  for (const it of list) {
+    if (!best || it.n >= best.n) best = it;
+  }
+
+  return { list, first, possible, prayed, streak, best };
+}
+
+function buildStats() {
+  if (document.getElementById('stats-sheet')) return;
+  const wrap = document.createElement('div');
+  wrap.id = 'stats-sheet';
+  wrap.hidden = true;
+  wrap.innerHTML =
+    '<div class="tb-sheet-card">' +
+      '<p class="sheet-title">إحصائياتك</p>' +
+      '<div class="stats-big"><b id="st-month">—</b><span>فريضة الشهر ده</span></div>' +
+      '<div class="stats-bar"><i id="st-bar" style="width:0%"></i></div>' +
+      '<div class="stats-rows">' +
+        '<p class="nahy-row"><span>أطول تتابع</span><b id="st-streak">—</b></p>' +
+        '<p class="nahy-row"><span>أحسن يوم</span><b id="st-best">—</b></p>' +
+        '<p class="nahy-row"><span>أيام في السجل</span><b id="st-days">—</b></p>' +
+      '</div>' +
+      '<p class="stats-note" id="st-note">كل الأرقام دي من سجل اليوم اللي انت بتعلّمه بنفسك.</p>' +
+      '<button type="button" class="sheet-close" id="st-close">تمام</button>' +
+    '</div>';
+  document.body.appendChild(wrap);
+  wrap.addEventListener('click', (e) => { if (e.target === wrap) closeStats(); });
+  document.getElementById('st-close').addEventListener('click', closeStats);
+}
+
+function openStats() {
+  buildStats();
+  const s = stats();
+  const month = document.getElementById('st-month');
+  const bar = document.getElementById('st-bar');
+  const streak = document.getElementById('st-streak');
+  const best = document.getElementById('st-best');
+  const days = document.getElementById('st-days');
+  const note = document.getElementById('st-note');
+
+  if (!s.list.length) {
+    month.textContent = '—';
+    bar.style.width = '0%';
+    streak.textContent = 'لسه';
+    best.textContent = '—';
+    days.textContent = '٠';
+    note.textContent = 'لسه مفيش حاجة في السجل. علّم الصلوات تحت الشاشة، وأنا هحسبها هنا.';
+  } else {
+    month.textContent = `${arNum(s.prayed)} من ${arNum(s.possible)}`;
+    bar.style.width = (s.possible ? Math.round((s.prayed / s.possible) * 100) : 0) + '%';
+    streak.textContent = s.streak === 0 ? 'لسه' : (s.streak === 1 ? 'يوم واحد' : `${arNum(s.streak)} أيام`);
+    if (s.best) {
+      const d = s.best.d;
+      best.textContent = `${WEEKDAYS_AR[d.getDay()]} ${arNum(d.getDate())} ${MONTHS_AR[d.getMonth()]} · ${arNum(s.best.n)} من ٥`;
+    } else {
+      best.textContent = '—';
+    }
+    days.textContent = arNum(s.list.length);
+    const f = s.first;
+    note.textContent = `العدد من السجل اللي انت بتعلّمه، من ${arNum(f.getDate())} ${MONTHS_AR[f.getMonth()]} ${arNum(f.getFullYear())}.`;
+  }
+
+  document.getElementById('stats-sheet').hidden = false;
+}
+
+function closeStats() {
+  const s = document.getElementById('stats-sheet');
+  if (s) s.hidden = true;
+}
+
 function initLog() {
+  logDays = readLogDays();
   logMarks = readLog();
   buildLog();
   paintLog();
+  buildStats();
 }
 
 initLog();
