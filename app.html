@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=26">
+<link rel="manifest" href="manifest.webmanifest?v=28">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -1428,7 +1428,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 /* the automatic-counter sheet */
 #tb-sheet,
 #tb-add-sheet,
-#stats-sheet {
+#stats-sheet,
+#mosque-sheet {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -1443,7 +1444,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 #tb-sheet[hidden],
 #tb-add-sheet[hidden],
-#stats-sheet[hidden] { display: none; }
+#stats-sheet[hidden],
+#mosque-sheet[hidden] { display: none; }
 
 .tb-sheet-card {
   position: relative;
@@ -1965,6 +1967,31 @@ body.sound-off #sound-btn { color: var(--dim); }
 #bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
 #rows td.t .tm { font-size: 17px; }
 #rows td.d { font-size: 16.5px; }
+/* ---- مسجد قريب: قايمة، مش خريطة ---- */
+#mosques { flex: 0 0 auto; margin: 10px 14px 0; }
+#mosque-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink-2);
+  font-family: inherit; font-size: 13.5px; text-align: start;
+}
+#mosque-btn:active { background: var(--card-2); }
+#mosque-btn .log-more { margin-inline-start: auto; }
+.mq-list { margin: 10px 0 0; }
+.mq-row {
+  display: flex; align-items: baseline; gap: 10px; width: 100%;
+  padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; color: var(--ink); font-family: inherit;
+  font-size: 14px; text-align: start;
+}
+.mq-row:last-of-type { border-bottom: 0; }
+.mq-row:active { background: var(--card-2); }
+.mq-name { flex: 1; }
+.mq-dist { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mq-note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--dim); }
+.mq-attr { margin: 6px 0 0; font-size: 10.5px; color: var(--dim); }
+.mq-attr a { color: var(--dim); }
+#mosque-sheet .tb-sheet-card { max-height: 88vh; overflow-y: auto; }
 
 </style>
 </head>
@@ -2077,6 +2104,13 @@ body.sound-off #sound-btn { color: var(--dim); }
       <span class="tile-value" id="tasbih-today">0</span>
     </button>
   </div>
+
+  <section id="mosques">
+    <button id="mosque-btn" type="button" aria-haspopup="dialog">
+      <span>مسجد قريب</span>
+      <span class="log-more">›</span>
+    </button>
+  </section>
 
   <section id="nahy">
     <button id="nahy-btn" type="button" aria-expanded="false" aria-controls="nahy-body">
@@ -6073,6 +6107,163 @@ function initLog() {
 }
 
 initLog();
+
+
+/* ------------------------------------------------------------ مسجد قريب */
+
+/*
+ * قايمة، مش خريطة: الخريطة بتقول فيه مسجد هنا، مش إحنا. الاسم والمسافة،
+ * والضغط بيفتح خرايط الموبايل عشان يشوفه بعينه قبل ما يمشي.
+ * المصدر OpenStreetMap (متطوعين)، والرخصة بتطلب كتابة المصدر جنب القايمة.
+ */
+
+const MOSQUE_KEY = 'salah.mosques.v1';
+const MOSQUE_RADIUS = 3000;
+const MOSQUE_MAX = 7;
+
+function metres(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = (x) => (x * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+}
+
+function mosqueAreaKey() {
+  const d = new Date();
+  const lat = Math.round(place.lat * 100) / 100;
+  const lng = Math.round(place.lng * 100) / 100;
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}|${lat}|${lng}`;
+}
+
+function readMosqueCache() {
+  try {
+    const o = JSON.parse(localStorage.getItem(MOSQUE_KEY) || 'null');
+    if (o && o.key && Array.isArray(o.list)) return o;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function saveMosqueCache(list) {
+  try { localStorage.setItem(MOSQUE_KEY, JSON.stringify({ key: mosqueAreaKey(), list })); } catch (e) { /* ignore */ }
+}
+
+function mosqueDistText(m) {
+  if (m < 1000) return `${Math.round(m / 10) * 10} م`;
+  return `${(m / 1000).toFixed(1)} كم`;
+}
+
+function mapsUrl(lat, lng) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function buildMosques() {
+  if (document.getElementById('mosque-sheet')) return;
+  const sheet = document.createElement('div');
+  sheet.id = 'mosque-sheet';
+  sheet.hidden = true;
+  sheet.innerHTML =
+    '<div class="tb-sheet-card">' +
+      '<p class="sheet-title">مسجد قريب</p>' +
+      '<p class="mq-note" id="mq-note">الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.</p>' +
+      '<div class="mq-list" id="mq-list"></div>' +
+      '<p class="mq-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>' +
+      '<button type="button" class="sheet-btn" id="mq-maps">افتح الخرايط</button>' +
+      '<button type="button" class="sheet-close" id="mq-close">إغلاق</button>' +
+    '</div>';
+  document.body.appendChild(sheet);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeMosques(); });
+  document.getElementById('mq-close').addEventListener('click', closeMosques);
+  document.getElementById('mq-maps').addEventListener('click', () => {
+    if (!place) return;
+    const url = mapsUrl(place.lat, place.lng);
+    try { window.open(url, '_blank'); } catch (e) { location.href = url; }
+  });
+}
+
+function closeMosques() {
+  const s = document.getElementById('mosque-sheet');
+  if (s) s.hidden = true;
+}
+
+function paintMosques(list, note) {
+  const box = document.getElementById('mq-list');
+  const noteEl = document.getElementById('mq-note');
+  if (!box) return;
+  box.replaceChildren();
+  if (note) noteEl.textContent = note;
+  for (const m of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mq-row';
+    const name = document.createElement('span');
+    name.className = 'mq-name';
+    name.textContent = m.name;
+    const dist = document.createElement('span');
+    dist.className = 'mq-dist';
+    dist.textContent = mosqueDistText(m.m);
+    b.append(name, dist);
+    b.addEventListener('click', () => {
+      const url = mapsUrl(m.lat, m.lng);
+      try { window.open(url, '_blank'); } catch (e) { location.href = url; }
+    });
+    box.appendChild(b);
+  }
+}
+
+async function fetchMosques() {
+  if (!place) return;
+  const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_RADIUS},${place.lat},${place.lng});out center tags;`;
+  let data = null;
+  try {
+    const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), { cache: 'no-store' });
+    if (r.ok) data = await r.json();
+  } catch (e) { data = null; }
+
+  if (!data || !Array.isArray(data.elements)) {
+    paintMosques([], 'مفيش نت دلوقتي، ومفيش قايمة محفوظة. زرار الخرايط تحت بيوصلك لأقرب مسجد من غيرنا.');
+    return;
+  }
+
+  const list = [];
+  for (const el of data.elements) {
+    const t = el.tags || {};
+    const name = t['name:ar'] || t.name;
+    if (!name) continue;
+    const lat = el.lat != null ? el.lat : (el.center && el.center.lat);
+    const lng = el.lon != null ? el.lon : (el.center && el.center.lon);
+    if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+    list.push({ name, lat, lng, m: metres(place.lat, place.lng, lat, lng) });
+  }
+  list.sort((a, b) => a.m - b.m);
+  const top = list.slice(0, MOSQUE_MAX);
+  saveMosqueCache(top);
+  paintMosques(top, top.length
+    ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
+    : 'الخريطة مفيهاش أسماء مساجد في ٣ كم حوالينك.');
+}
+
+function openMosques() {
+  buildMosques();
+  if (!place) {
+    paintMosques([], 'محتاج تحدد موقعك الأول عشان أدور حوالينك.');
+    document.getElementById('mosque-sheet').hidden = false;
+    return;
+  }
+  const cached = readMosqueCache();
+  const fresh = cached && cached.key === mosqueAreaKey();
+  if (fresh) paintMosques(cached.list, cached.list.length
+    ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
+    : 'الخريطة مفيهاش أسماء مساجد في ٣ كم حوالينك.');
+  else paintMosques([], 'بدور على المساجد حوالينك…');
+  document.getElementById('mosque-sheet').hidden = false;
+  if (!fresh) fetchMosques();
+}
+
+const mosqueBtn = document.getElementById('mosque-btn');
+if (mosqueBtn) mosqueBtn.addEventListener('click', openMosques);
 
 /* ---------------------------------------------------------- app health */
 

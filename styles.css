@@ -1413,7 +1413,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 /* the automatic-counter sheet */
 #tb-sheet,
 #tb-add-sheet,
-#stats-sheet {
+#stats-sheet,
+#mosque-sheet {
   position: fixed;
   inset: 0;
   z-index: 60;
@@ -1428,7 +1429,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 #tb-sheet[hidden],
 #tb-add-sheet[hidden],
-#stats-sheet[hidden] { display: none; }
+#stats-sheet[hidden],
+#mosque-sheet[hidden] { display: none; }
 
 .tb-sheet-card {
   position: relative;
@@ -1950,3 +1952,28 @@ body.sound-off #sound-btn { color: var(--dim); }
 #bottom { padding-bottom: calc(env(safe-area-inset-bottom) + 8px); }
 #rows td.t .tm { font-size: 17px; }
 #rows td.d { font-size: 16.5px; }
+/* ---- مسجد قريب: قايمة، مش خريطة ---- */
+#mosques { flex: 0 0 auto; margin: 10px 14px 0; }
+#mosque-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink-2);
+  font-family: inherit; font-size: 13.5px; text-align: start;
+}
+#mosque-btn:active { background: var(--card-2); }
+#mosque-btn .log-more { margin-inline-start: auto; }
+.mq-list { margin: 10px 0 0; }
+.mq-row {
+  display: flex; align-items: baseline; gap: 10px; width: 100%;
+  padding: 11px 2px; border: 0; border-bottom: 1px solid var(--line);
+  background: transparent; color: var(--ink); font-family: inherit;
+  font-size: 14px; text-align: start;
+}
+.mq-row:last-of-type { border-bottom: 0; }
+.mq-row:active { background: var(--card-2); }
+.mq-name { flex: 1; }
+.mq-dist { color: var(--muted); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.mq-note { margin: 10px 0 0; font-size: 12px; line-height: 1.7; color: var(--dim); }
+.mq-attr { margin: 6px 0 0; font-size: 10.5px; color: var(--dim); }
+.mq-attr a { color: var(--dim); }
+#mosque-sheet .tb-sheet-card { max-height: 88vh; overflow-y: auto; }

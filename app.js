@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=26';
+} from './prayer.js?v=28';
 
 const params = new URLSearchParams(location.search);
 
@@ -1772,6 +1772,163 @@ function initLog() {
 }
 
 initLog();
+
+
+/* ------------------------------------------------------------ مسجد قريب */
+
+/*
+ * قايمة، مش خريطة: الخريطة بتقول فيه مسجد هنا، مش إحنا. الاسم والمسافة،
+ * والضغط بيفتح خرايط الموبايل عشان يشوفه بعينه قبل ما يمشي.
+ * المصدر OpenStreetMap (متطوعين)، والرخصة بتطلب كتابة المصدر جنب القايمة.
+ */
+
+const MOSQUE_KEY = 'salah.mosques.v1';
+const MOSQUE_RADIUS = 3000;
+const MOSQUE_MAX = 7;
+
+function metres(lat1, lng1, lat2, lng2) {
+  const R = 6371000;
+  const toRad = (x) => (x * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLng = toRad(lng2 - lng1);
+  const a = Math.sin(dLat / 2) ** 2 +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
+}
+
+function mosqueAreaKey() {
+  const d = new Date();
+  const lat = Math.round(place.lat * 100) / 100;
+  const lng = Math.round(place.lng * 100) / 100;
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}|${lat}|${lng}`;
+}
+
+function readMosqueCache() {
+  try {
+    const o = JSON.parse(localStorage.getItem(MOSQUE_KEY) || 'null');
+    if (o && o.key && Array.isArray(o.list)) return o;
+  } catch (e) { /* ignore */ }
+  return null;
+}
+
+function saveMosqueCache(list) {
+  try { localStorage.setItem(MOSQUE_KEY, JSON.stringify({ key: mosqueAreaKey(), list })); } catch (e) { /* ignore */ }
+}
+
+function mosqueDistText(m) {
+  if (m < 1000) return `${Math.round(m / 10) * 10} م`;
+  return `${(m / 1000).toFixed(1)} كم`;
+}
+
+function mapsUrl(lat, lng) {
+  return `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+}
+
+function buildMosques() {
+  if (document.getElementById('mosque-sheet')) return;
+  const sheet = document.createElement('div');
+  sheet.id = 'mosque-sheet';
+  sheet.hidden = true;
+  sheet.innerHTML =
+    '<div class="tb-sheet-card">' +
+      '<p class="sheet-title">مسجد قريب</p>' +
+      '<p class="mq-note" id="mq-note">الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.</p>' +
+      '<div class="mq-list" id="mq-list"></div>' +
+      '<p class="mq-attr">© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>' +
+      '<button type="button" class="sheet-btn" id="mq-maps">افتح الخرايط</button>' +
+      '<button type="button" class="sheet-close" id="mq-close">إغلاق</button>' +
+    '</div>';
+  document.body.appendChild(sheet);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeMosques(); });
+  document.getElementById('mq-close').addEventListener('click', closeMosques);
+  document.getElementById('mq-maps').addEventListener('click', () => {
+    if (!place) return;
+    const url = mapsUrl(place.lat, place.lng);
+    try { window.open(url, '_blank'); } catch (e) { location.href = url; }
+  });
+}
+
+function closeMosques() {
+  const s = document.getElementById('mosque-sheet');
+  if (s) s.hidden = true;
+}
+
+function paintMosques(list, note) {
+  const box = document.getElementById('mq-list');
+  const noteEl = document.getElementById('mq-note');
+  if (!box) return;
+  box.replaceChildren();
+  if (note) noteEl.textContent = note;
+  for (const m of list) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'mq-row';
+    const name = document.createElement('span');
+    name.className = 'mq-name';
+    name.textContent = m.name;
+    const dist = document.createElement('span');
+    dist.className = 'mq-dist';
+    dist.textContent = mosqueDistText(m.m);
+    b.append(name, dist);
+    b.addEventListener('click', () => {
+      const url = mapsUrl(m.lat, m.lng);
+      try { window.open(url, '_blank'); } catch (e) { location.href = url; }
+    });
+    box.appendChild(b);
+  }
+}
+
+async function fetchMosques() {
+  if (!place) return;
+  const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_RADIUS},${place.lat},${place.lng});out center tags;`;
+  let data = null;
+  try {
+    const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), { cache: 'no-store' });
+    if (r.ok) data = await r.json();
+  } catch (e) { data = null; }
+
+  if (!data || !Array.isArray(data.elements)) {
+    paintMosques([], 'مفيش نت دلوقتي، ومفيش قايمة محفوظة. زرار الخرايط تحت بيوصلك لأقرب مسجد من غيرنا.');
+    return;
+  }
+
+  const list = [];
+  for (const el of data.elements) {
+    const t = el.tags || {};
+    const name = t['name:ar'] || t.name;
+    if (!name) continue;
+    const lat = el.lat != null ? el.lat : (el.center && el.center.lat);
+    const lng = el.lon != null ? el.lon : (el.center && el.center.lon);
+    if (typeof lat !== 'number' || typeof lng !== 'number') continue;
+    list.push({ name, lat, lng, m: metres(place.lat, place.lng, lat, lng) });
+  }
+  list.sort((a, b) => a.m - b.m);
+  const top = list.slice(0, MOSQUE_MAX);
+  saveMosqueCache(top);
+  paintMosques(top, top.length
+    ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
+    : 'الخريطة مفيهاش أسماء مساجد في ٣ كم حوالينك.');
+}
+
+function openMosques() {
+  buildMosques();
+  if (!place) {
+    paintMosques([], 'محتاج تحدد موقعك الأول عشان أدور حوالينك.');
+    document.getElementById('mosque-sheet').hidden = false;
+    return;
+  }
+  const cached = readMosqueCache();
+  const fresh = cached && cached.key === mosqueAreaKey();
+  if (fresh) paintMosques(cached.list, cached.list.length
+    ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
+    : 'الخريطة مفيهاش أسماء مساجد في ٣ كم حوالينك.');
+  else paintMosques([], 'بدور على المساجد حوالينك…');
+  document.getElementById('mosque-sheet').hidden = false;
+  if (!fresh) fetchMosques();
+}
+
+const mosqueBtn = document.getElementById('mosque-btn');
+if (mosqueBtn) mosqueBtn.addEventListener('click', openMosques);
 
 /* ---------------------------------------------------------- app health */
 
