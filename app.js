@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=34';
+} from './prayer.js?v=35';
 
 const params = new URLSearchParams(location.search);
 
@@ -740,6 +740,22 @@ function playAdhan(id, ar) {
   // The switch is the whole answer when it is off: the prayer still gets its
   // chime, and nothing else.
   if (!soundOn) { chime(); showNotice(`${ar}: الأذان مقفول`); return; }
+
+  /*
+   * جوه التطبيق الصوت من الخدمة بس. لو الصفحة شغّلت كمان، بيبقى فيه صوتين،
+   * وإيقاف واحد بيوقف واحد بس — وده اللي بيخلي الزرار يبان مش شغال. الشريط
+   * هنا بيعرض ويوقف، والسمع من الخدمة.
+   */
+  if (window.AndroidBridge) {
+    adhanPlaying = true;
+    el.noticeText.textContent = `أذان ${ar}. اضغط في أي مكان توقفه`;
+    el.notice.classList.add('adhan');
+    el.notice.hidden = false;
+    clearTimeout(noticeTimer);
+    setMediaSession(ar);
+    return;
+  }
+
   const a = adhanEl();
   try { a.currentTime = 0; } catch (e) { /* ignore */ }
   a.muted = false;

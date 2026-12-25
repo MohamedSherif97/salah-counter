@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=34">
+<link rel="manifest" href="manifest.webmanifest?v=35">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -5107,6 +5107,22 @@ function playAdhan(id, ar) {
   // The switch is the whole answer when it is off: the prayer still gets its
   // chime, and nothing else.
   if (!soundOn) { chime(); showNotice(`${ar}: الأذان مقفول`); return; }
+
+  /*
+   * جوه التطبيق الصوت من الخدمة بس. لو الصفحة شغّلت كمان، بيبقى فيه صوتين،
+   * وإيقاف واحد بيوقف واحد بس — وده اللي بيخلي الزرار يبان مش شغال. الشريط
+   * هنا بيعرض ويوقف، والسمع من الخدمة.
+   */
+  if (window.AndroidBridge) {
+    adhanPlaying = true;
+    el.noticeText.textContent = `أذان ${ar}. اضغط في أي مكان توقفه`;
+    el.notice.classList.add('adhan');
+    el.notice.hidden = false;
+    clearTimeout(noticeTimer);
+    setMediaSession(ar);
+    return;
+  }
+
   const a = adhanEl();
   try { a.currentTime = 0; } catch (e) { /* ignore */ }
   a.muted = false;
