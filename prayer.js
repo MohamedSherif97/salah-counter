@@ -148,10 +148,41 @@ export function prayerHours(o) {
 
   const shift = tz - lng / 15;
   const out = {};
-  for (const k of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha']) {
+  for (const k of ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha', 'sunset']) {
     out[k] = Number.isFinite(raw[k]) ? fixHour(raw[k] + shift) : NaN;
   }
   return out;
+}
+
+/**
+ * كل لحظة بيحسبها المحرك ليوم واحد، كتوقيت فعلي.
+ */
+export function dayInstants(o) {
+  const hours = prayerHours(o);
+  const tz = o.tzHours ?? tzOffsetHours(o.date);
+  const base = Date.UTC(o.date.getFullYear(), o.date.getMonth(), o.date.getDate()) - tz * 3600000;
+  const out = {};
+  for (const k of Object.keys(hours)) {
+    out[k] = Number.isFinite(hours[k]) ? base + hours[k] * 3600000 : NaN;
+  }
+  return out;
+}
+
+/**
+ * أوقات النهي عن صلاة النافلة.
+ * حدودها كلها من نفس المحرك: الفجر والشروق والظهر والعصر والغروب.
+ * طول وقت الزوال تقدير متعارف عليه (١٠ دقايق قبل الظهر)، والرقم معروض في الشاشة.
+ */
+export const ZENITH_MINUTES = 10;
+
+export function nahyWindows(o) {
+  const t = dayInstants(o);
+  const list = [
+    { key: 'fajr', ar: 'بعد الفجر', until: 'الشروق', from: t.fajr, to: t.sunrise },
+    { key: 'zenith', ar: 'قبل الظهر', until: 'الزوال', from: t.dhuhr - ZENITH_MINUTES * 60000, to: t.dhuhr },
+    { key: 'asr', ar: 'بعد العصر', until: 'الغروب', from: t.asr, to: t.sunset },
+  ];
+  return list.filter((w) => Number.isFinite(w.from) && Number.isFinite(w.to) && w.to > w.from);
 }
 
 /** The five prayers, in order, with Arabic names. */

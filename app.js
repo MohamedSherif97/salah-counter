@@ -14,8 +14,8 @@
 import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
-  monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance,
-} from './prayer.js?v=12';
+  monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
+} from './prayer.js?v=19';
 
 const params = new URLSearchParams(location.search);
 
@@ -34,7 +34,7 @@ const ADHAN_LATE_MS = 3 * 60000;      // a timer that woke up late still plays
 const PREVIEW_MS = 4000;              // how much plays when the switch is turned on
 
 const PLACE_KEY = 'salah.place.v2';
-const AREA_KEY = 'salah.area.v1';   // learned place names, by area
+const AREA_KEY = 'salah.area.v2';   // learned place names, by area (v2: district, not just city)
 const DAY_MS = 24 * 60 * 60 * 1000;
 const REFRESH_MS = DAY_MS;      // one automatic location refresh a day
 const TICK_MS = 15000;          // countdown and reminder granularity
@@ -52,6 +52,15 @@ const el = {
   nextName: document.getElementById('next-name'),
   nextTime: document.getElementById('next-time'),
   nextLeft: document.getElementById('next-left'),
+  since: document.getElementById('since'),
+  sinceText: document.getElementById('since-text'),
+  ramadan: document.getElementById('ramadan'),
+  ramadanMain: document.getElementById('ramadan-main'),
+  ramadanDate: document.getElementById('ramadan-date'),
+  nahyBtn: document.getElementById('nahy-btn'),
+  nahyBody: document.getElementById('nahy-body'),
+  nahyCap: document.getElementById('nahy-cap'),
+  nahyRows: [document.getElementById('nahy-0'), document.getElementById('nahy-1'), document.getElementById('nahy-2')],
   monthTitle: document.getElementById('month-title'),
   prevMonth: document.getElementById('prev-month'),
   nextMonth: document.getElementById('next-month'),
@@ -156,6 +165,8 @@ function paintPlace() {
   el.placeName.textContent = place.label || nearestCity(place.lat, place.lng).ar;
   renderFresh();
   paintQiblaRow();
+  renderSince();
+  renderNahy();
 }
 
 /* ---------------------------------------------------- naming a position */
@@ -200,35 +211,62 @@ function rememberArea(lat, lng, name) {
  * It is never awaited and never blocks anything: the nearest city is already
  * on screen before this starts, and if there is no network, the request fails
  * and nothing changes. No key, no account, no paid service.
+ *
+ * Zoom 16 is the district level: it names the neighbourhood or the quarter.
+ * Some areas in OpenStreetMap only carry a name one step out, at zoom 15, so
+ * a second request runs only when the first came back with nothing finer than
+ * the city. Two requests at most, then it is remembered.
  */
+const AREA_TRIED = new Set();
+
+function areaLabel(address) {
+  const area = address.neighbourhood || address.quarter || address.city_district
+    || address.borough || address.suburb || address.residential
+    || address.hamlet || address.locality || '';
+  const city = address.city || address.town || address.village || address.state || '';
+  const parts = [];
+  if (area && area !== city) parts.push(area);
+  if (city) parts.push(city);
+  return { label: parts.join('، '), hasArea: !!(area && area !== city) };
+}
+
 function refineArea(lat, lng) {
   if (typeof fetch !== 'function' || typeof AbortController !== 'function') return;
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), 6000);
-  const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=ar'
-    + `&lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`;
+  const key = areaKey(lat, lng);
+  if (AREA_TRIED.has(key)) return;
+  AREA_TRIED.add(key);
 
-  fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } })
-    .then((r) => (r.ok ? r.json() : null))
-    .then((j) => {
-      if (!j) return;
-      const a = j.address || {};
-      const area = a.suburb || a.neighbourhood || a.quarter || a.city_district
-        || a.town || a.village || a.city || '';
-      const city = a.city || a.town || a.village || a.state || '';
-      const parts = [area, city].filter((s, i, all) => s && all.indexOf(s) === i);
-      const name = parts.join('، ') || j.name || '';
-      if (!name) return;
-      rememberArea(lat, lng, name);
-      // Only repaint if the fix on screen is still this one.
-      if (place && place.source === 'gps' && Math.abs(place.lat - lat) < 0.02 && Math.abs(place.lng - lng) < 0.02) {
-        place = { ...place, label: name };
-        try { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); } catch (e) { /* ignore */ }
-        paintPlace();
-      }
-    })
-    .catch(() => {})
-    .then(() => clearTimeout(timer));
+  function attempt(zooms) {
+    if (!zooms.length) return;
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 6000);
+    const url = 'https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=' + zooms[0]
+      + '&accept-language=ar'
+      + `&lat=${lat.toFixed(4)}&lon=${lng.toFixed(4)}`;
+
+    fetch(url, { signal: ctl.signal, headers: { Accept: 'application/json' } })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((j) => {
+        if (!j) return;
+        const found = areaLabel(j.address || {});
+        if (!found.hasArea) {
+          // Nothing finer than the city: one more look, one step out.
+          if (zooms.length > 1) setTimeout(() => attempt(zooms.slice(1)), 1200);
+          return;
+        }
+        rememberArea(lat, lng, found.label);
+        // Only repaint if the fix on screen is still this one.
+        if (place && place.source === 'gps' && Math.abs(place.lat - lat) < 0.02 && Math.abs(place.lng - lng) < 0.02) {
+          place = { ...place, label: found.label };
+          try { localStorage.setItem(PLACE_KEY, JSON.stringify(place)); } catch (e) { /* ignore */ }
+          paintPlace();
+        }
+      })
+      .catch(() => {})
+      .then(() => clearTimeout(timer));
+  }
+
+  attempt([16, 15]);
 }
 
 function spec() {
@@ -297,13 +335,19 @@ function whenText(ms) {
 function renderFresh() {
   if (!el.fresh) return;
   if (!place) {
+    el.fresh.hidden = false;
     el.fresh.textContent = 'مفيش موقع لسه. اختار مدينتك من فوق.';
     el.fresh.classList.add('stale');
     return;
   }
+  // السطر ده بيقول حاجة الهيدر مش بيقولها بس لما تبقى مهمة: إن الموقع قديم.
+  // وهو محدّث، الهيدر فيه المكان والتاريخ، والسطر يبقى تكرار.
+  const stale = placeIsStale();
+  el.fresh.hidden = !stale;
+  if (!stale) return;
   const from = place.source === 'gps' ? 'موقعك' : (place.label || 'المدينة');
   el.fresh.textContent = `المواقيت من ${from} · آخر تحديث ${whenText(place.updatedAt)}`;
-  el.fresh.classList.toggle('stale', placeIsStale());
+  el.fresh.classList.add('stale');
 }
 
 function renderDates() {
@@ -339,6 +383,144 @@ function renderNext() {
   el.nextName.textContent = p.ar;
   el.nextTime.textContent = `${timeText(hours)} ${meridiem(hours)}`;
   el.nextLeft.textContent = remainingText(p.at - Date.now());
+}
+
+/* ------------------------------------------------ how long since the adhan */
+
+/* «دقيقة واحدة» / «دقيقتين» / «5 دقائق» / «40 دقيقة» */
+function arCount(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${n} ${few}`;
+  return `${n} ${many}`;
+}
+
+function elapsedText(ms) {
+  const mins = Math.floor(ms / 60000);
+  if (mins < 1) return '';
+  if (mins < 60) return arCount(mins, 'دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة');
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  const hours = arCount(h, 'ساعة', 'ساعتين', 'ساعات', 'ساعة');
+  if (!m) return hours;
+  return `${hours} و${arCount(m, 'دقيقة واحدة', 'دقيقتين', 'دقائق', 'دقيقة')}`;
+}
+
+/* آخر أذان فات، والوقت اللي عدّى عليه. قبل الفجر آخر أذان هو عشاء إمبارح،
+   وبعد العشاء آخر أذان هو عشاء النهارده — الحالتين ليهم نفس الجواب. */
+function lastAdhan(nowMs) {
+  const now = new Date(nowMs);
+  const midday = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12);
+  const today = prayerInstants({ ...spec(), date: midday(now) });
+  let last = null;
+  for (const p of today) if (p.at <= nowMs) last = p;
+  if (last) return last;
+  const y = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 12);
+  const yday = prayerInstants({ ...spec(), date: y });
+  return yday.length ? yday[yday.length - 1] : null;
+}
+
+function renderSince() {
+  if (!el.since) return;
+  if (!place) { el.since.hidden = true; return; }
+  const last = lastAdhan(Date.now());
+  if (!last) { el.since.hidden = true; return; }
+  const passed = elapsedText(Date.now() - last.at);
+  el.sinceText.textContent = '';
+  const b = document.createElement('b');
+  b.textContent = `أذان ${last.ar}`;
+  el.sinceText.appendChild(document.createTextNode(passed ? 'مضى على ' : 'دلوقتي: '));
+  el.sinceText.appendChild(b);
+  if (passed) el.sinceText.appendChild(document.createTextNode(' ' + passed));
+  el.since.hidden = false;
+}
+
+/* ------------------------------------------------------------- رمضان */
+
+/* أول يوم رمضان بيتحسب بنفس التقويم اللي التطبيق بيعرض بيه التاريخ الهجري
+   (أم القرى)، مش من جدول مكتوب بالإيد، عشان الرقمين ما يختلفوش. */
+function hijriParts(d) {
+  if (!HIJRI) return null;
+  try {
+    const out = {};
+    for (const p of HIJRI.formatToParts(d)) out[p.type] = p.value;
+    return out;
+  } catch (e) { return null; }
+}
+
+let ramadanCache = null;
+
+function ramadanInfo() {
+  if (ramadanCache && ramadanCache.dayKey === new Date().toDateString()) return ramadanCache.value;
+  const now = new Date();
+  const t = hijriParts(now);
+  let value = null;
+  if (t && t.month === 'رمضان') {
+    value = { state: 'in', day: Number(t.day) };
+  } else if (t) {
+    for (let i = 1; i <= 400; i++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
+      const p = hijriParts(d);
+      if (p && p.month === 'رمضان' && Number(p.day) === 1) {
+        value = { state: 'before', days: i, start: d, year: p.year };
+        break;
+      }
+    }
+  }
+  ramadanCache = { dayKey: now.toDateString(), value };
+  return value;
+}
+
+/* ------------------------------------------------- أوقات النهي عن النافلة */
+
+/* الوقت بصيغة زي بقية الشاشة: ٦:٥٦ ص */
+function hm(ms) {
+  const d = new Date(ms);
+  const h = d.getHours() + d.getMinutes() / 60;
+  return `${timeText(h)} ${meridiem(h)}`;
+}
+
+function renderNahy() {
+  if (!el.nahyBtn || !place) return;
+  const windows = nahyWindows({ ...spec(), date: new Date() });
+  if (!windows.length) return;
+  windows.forEach((w, i) => {
+    if (el.nahyRows[i]) el.nahyRows[i].textContent = `من ${hm(w.from)} إلى ${hm(w.to)}`;
+  });
+  const now = Date.now();
+  const inside = windows.some((w) => now >= w.from && now < w.to);
+  el.nahyBtn.classList.toggle('on', inside);
+  el.nahyCap.textContent = inside ? 'دلوقتي: نهي عن النافلة' : 'أوقات النهي عن النافلة';
+}
+
+let nahyOpen = false;
+function toggleNahy() {
+  nahyOpen = !nahyOpen;
+  el.nahyBtn.setAttribute('aria-expanded', nahyOpen ? 'true' : 'false');
+  el.nahyBody.hidden = !nahyOpen;
+}
+
+const RAMADAN_SHOW_DAYS = 90;
+
+function renderRamadan() {
+  if (!el.ramadan) return;
+  const info = ramadanInfo();
+  if (!info || (info.state === 'before' && info.days > RAMADAN_SHOW_DAYS)) {
+    el.ramadan.hidden = true;
+    return;
+  }
+  if (info.state === 'in') {
+    el.ramadanMain.textContent = 'رمضان كريم';
+    el.ramadanDate.textContent = `اليوم ${info.day} من رمضان`;
+  } else {
+    el.ramadanMain.textContent = info.days === 1
+      ? 'رمضان يبدأ بكرة'
+      : `فاضل ${arCount(info.days, 'يوم واحد', 'يومين', 'أيام', 'يوم')} على رمضان`;
+    const d = info.start;
+    el.ramadanDate.textContent =
+      `1 رمضان ${info.year} · ${d.getDate()} ${MONTHS_AR[d.getMonth()]} ${d.getFullYear()}`;
+  }
+  el.ramadan.hidden = false;
 }
 
 function renderMonth(force) {
@@ -400,6 +582,9 @@ function renderMonth(force) {
 function tick() {
   renderNext();
   renderFresh();
+  renderSince();
+  renderRamadan();
+  renderNahy();
   const now = new Date();
   if (now.getDate() !== Number(renderedKey.split('-')[2] || 0)) renderMonth(true);
   if (datesKey !== `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`) renderDates();
@@ -884,6 +1069,8 @@ function downloadCalendar() {
 
 /* ---------------------------------------------------------------- events */
 
+if (el.nahyBtn) el.nahyBtn.addEventListener('click', toggleNahy);
+
 el.refreshBtn.addEventListener('click', () => askGeo({ manual: true }));
 el.soundBtn.addEventListener('click', () => {
   // A tap that stopped a playing adhan has already done its work.
@@ -973,6 +1160,8 @@ function boot() {
 
   tick();
   if (placeIsStale()) askGeo({ silent: !!place });
+  // A fix saved by an older version carries only the city name; ask again for the district.
+  if (place && place.source === 'gps' && !knownArea(place.lat, place.lng)) refineArea(place.lat, place.lng);
 }
 
 window.__app = {
@@ -1416,3 +1605,10 @@ function paintNative() {
 }
 
 paintNative();
+
+/* يقول للتطبيق إن الصفحة فعلاً اشتغلت، مش إن الملف اتفتح وخلاص. التطبيق هو
+   اللي بيقرر على الأساس ده: صفحة اتنزّلت وما قالتش إنها عايشة بتترمي،
+   ويرجع للنسخة اللي جوه الحزمة. على المتصفح مفيش جسر، فالسطر ده بيعدّي. */
+if (window.AndroidBridge && typeof window.AndroidBridge.pageReady === 'function') {
+  try { window.AndroidBridge.pageReady(); } catch (e) { /* ignore */ }
+}
