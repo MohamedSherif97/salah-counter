@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=28';
+} from './prayer.js?v=29';
 
 const params = new URLSearchParams(location.search);
 
@@ -897,11 +897,11 @@ function paintQibla() {
   }
 
   if (headingAccuracy !== null && (headingAccuracy < 0 || headingAccuracy > 20)) {
-    el.qiblaNote.textContent = `الإشارة ضعيفة (${latin(String(Math.round(headingAccuracy)))}°). ابعد عن الحديد والموبايل، وحرّك الجهاز على شكل ٨، وبعدين جرّب تاني. المسافة للكعبة ${far}.`;
+    el.qiblaNote.textContent = `الإشارة ضعيفة (${latin(String(Math.round(headingAccuracy)))}°). ابعد عن الحديد والموبايل، وحرّك الجهاز على شكل 8، وبعدين جرّب تاني. المسافة للكعبة ${far}.`;
     return;
   }
 
-  el.qiblaNote.textContent = `لف الموبايل لحد ما العلامة الخضرا تبقى تحت السهم اللي فوق. لو العلامة بتتحرك لوحدها، حرّك الموبايل على شكل ٨. المسافة للكعبة ${far}.`;
+  el.qiblaNote.textContent = `لف الموبايل لحد ما العلامة الخضرا تبقى تحت السهم اللي فوق. لو العلامة بتتحرك لوحدها، حرّك الموبايل على شكل 8. المسافة للكعبة ${far}.`;
 }
 
 /* The native app pushes the heading here; a browser never calls it. */
@@ -1634,8 +1634,9 @@ function paintLog() {
 /* الأرقام اللي هو بيسألها: صليت قد إيه الشهر ده، وأطول تتابع، وأحسن يوم.
    كلها من السجل اللي هو بيملاه بإيده، ومفيش حاجة بتتسجّل لوحدها. */
 
-function arNum(n) {
-  return String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
+/* الأرقام في التطبيق لاتينية زي المواقيت والجدول: 5:23 و53 من 60. */
+function numText(n) {
+  return String(n);
 }
 
 /* العدد في العربي بيتغيّر معاه اسمه: واحد، اتنين، من ٣ لـ١٠ جمع، ومن ١١
@@ -1643,8 +1644,8 @@ function arNum(n) {
 function arCountAr(n, one, two, few, many) {
   if (n === 1) return one;
   if (n === 2) return two;
-  if (n >= 3 && n <= 10) return `${arNum(n)} ${few}`;
-  return `${arNum(n)} ${many}`;
+  if (n >= 3 && n <= 10) return `${numText(n)} ${few}`;
+  return `${numText(n)} ${many}`;
 }
 
 function loggedDays() {
@@ -1735,22 +1736,22 @@ function openStats() {
     bar.style.width = '0%';
     streak.textContent = 'لسه';
     best.textContent = '—';
-    days.textContent = '٠';
+    days.textContent = '0';
     note.textContent = 'لسه مفيش حاجة في السجل. علّم الصلوات تحت الشاشة، وأنا هحسبها هنا.';
   } else {
-    month.textContent = `${arNum(s.prayed)} من ${arNum(s.possible)}`;
+    month.textContent = `${numText(s.prayed)} من ${numText(s.possible)}`;
     monthLabel.textContent = (s.possible >= 3 && s.possible <= 10 ? 'فرائض' : 'فريضة') + ' الشهر ده';
     bar.style.width = (s.possible ? Math.round((s.prayed / s.possible) * 100) : 0) + '%';
     streak.textContent = s.streak === 0 ? 'لسه' : arCountAr(s.streak, 'يوم واحد', 'يومين', 'أيام', 'يوم');
     if (s.best) {
       const d = s.best.d;
-      best.textContent = `${WEEKDAYS_AR[d.getDay()]} ${arNum(d.getDate())} ${MONTHS_AR[d.getMonth()]} · ${arNum(s.best.n)} من ٥`;
+      best.textContent = `${WEEKDAYS_AR[d.getDay()]} ${numText(d.getDate())} ${MONTHS_AR[d.getMonth()]} · ${numText(s.best.n)} من 5`;
     } else {
       best.textContent = '—';
     }
     days.textContent = arCountAr(s.list.length, 'يوم واحد', 'يومين', 'أيام', 'يوم');
     const f = s.first;
-    note.textContent = `العدد من السجل اللي انت بتعلّمه، من ${arNum(f.getDate())} ${MONTHS_AR[f.getMonth()]} ${arNum(f.getFullYear())}.`;
+    note.textContent = `العدد من السجل اللي انت بتعلّمه، من ${numText(f.getDate())} ${MONTHS_AR[f.getMonth()]} ${numText(f.getFullYear())}.`;
   }
 
   document.getElementById('stats-sheet').hidden = false;
@@ -1812,7 +1813,9 @@ function readMosqueCache() {
 }
 
 function saveMosqueCache(list) {
-  try { localStorage.setItem(MOSQUE_KEY, JSON.stringify({ key: mosqueAreaKey(), list })); } catch (e) { /* ignore */ }
+  try {
+    localStorage.setItem(MOSQUE_KEY, JSON.stringify({ key: mosqueAreaKey(), list, at: Date.now(), failAt: 0 }));
+  } catch (e) { /* ignore */ }
 }
 
 function mosqueDistText(m) {
@@ -1878,17 +1881,63 @@ function paintMosques(list, note) {
   }
 }
 
+/*
+ * Overpass خدمة متطوعين: مش بنقرع عليها كل فتحة. الطلب بيروح لميرور واحد،
+ * ولو رفض بيجرّب اللي بعده، والنتيجة بتقعد أسبوع لنفس المنطقة، ولو فشل كله
+ * بنستنى نص ساعة قبل ما نحاول تاني.
+ */
+const MOSQUE_MIRRORS = [
+  'https://overpass-api.de/api/interpreter',
+  'https://overpass.kumi.systems/api/interpreter',
+  'https://overpass.private.coffee/api/interpreter',
+];
+const MOSQUE_KEEP_MS = 7 * 24 * 3600000;
+const MOSQUE_EMPTY_MS = 6 * 3600000;
+const MOSQUE_BACKOFF_MS = 30 * 60000;
+
+function mosqueCacheAge() {
+  const c = readMosqueCache();
+  if (!c || c.key !== mosqueAreaKey() || !c.at) return Infinity;
+  return Date.now() - c.at;
+}
+
+function mosqueCacheFresh() {
+  const c = readMosqueCache();
+  if (!c || c.key !== mosqueAreaKey() || !c.at) return false;
+  const age = Date.now() - c.at;
+  const keep = c.list && c.list.length ? MOSQUE_KEEP_MS : MOSQUE_EMPTY_MS;
+  if (age >= keep) return false;
+  if (c.failAt && Date.now() - c.failAt < MOSQUE_BACKOFF_MS) return false;
+  return true;
+}
+
 async function fetchMosques() {
   if (!place) return;
+  const c = readMosqueCache();
+  if (c && c.failAt && Date.now() - c.failAt < MOSQUE_BACKOFF_MS) {
+    paintMosques(c.list || [], c.list && c.list.length
+      ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
+      : 'الخريطة ماردتش آخر مرة. جرّب تاني بعد شوية، أو افتح الخرايط من الزرار تحت.');
+    return;
+  }
   const q = `[out:json][timeout:20];nwr["amenity"="place_of_worship"]["religion"="muslim"](around:${MOSQUE_RADIUS},${place.lat},${place.lng});out center tags;`;
   let data = null;
-  try {
-    const r = await fetch('https://overpass-api.de/api/interpreter?data=' + encodeURIComponent(q), { cache: 'no-store' });
-    if (r.ok) data = await r.json();
-  } catch (e) { data = null; }
+  for (const base of MOSQUE_MIRRORS) {
+    try {
+      const r = await fetch(base + '?data=' + encodeURIComponent(q), { cache: 'no-store' });
+      if (r.ok) { data = await r.json(); if (data && Array.isArray(data.elements)) break; }
+    } catch (e) { data = null; }
+  }
 
   if (!data || !Array.isArray(data.elements)) {
-    paintMosques([], 'مفيش نت دلوقتي، ومفيش قايمة محفوظة. زرار الخرايط تحت بيوصلك لأقرب مسجد من غيرنا.');
+    const old = readMosqueCache();
+    const list = old && old.key === mosqueAreaKey() && old.list ? old.list : [];
+    try {
+      localStorage.setItem(MOSQUE_KEY, JSON.stringify({ key: mosqueAreaKey(), list, at: (old && old.at) || 0, failAt: Date.now() }));
+    } catch (e) { /* ignore */ }
+    paintMosques(list, list.length
+      ? 'دي آخر قايمة محفوظة. الخريطة ماردتش دلوقتي، جرّب تاني بعد شوية.'
+      : 'الخريطة ماردتش دلوقتي، ومفيش قايمة محفوظة. زرار الخرايط تحت بيوصلك لأقرب مسجد من غيرنا.');
     return;
   }
 
@@ -1907,7 +1956,7 @@ async function fetchMosques() {
   saveMosqueCache(top);
   paintMosques(top, top.length
     ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
-    : 'الخريطة مفيهاش أسماء مساجد في ٣ كم حوالينك.');
+    : 'الخريطة مفيهاش أسماء مساجد في 3 كم حوالينك.');
 }
 
 function openMosques() {
@@ -1918,10 +1967,10 @@ function openMosques() {
     return;
   }
   const cached = readMosqueCache();
-  const fresh = cached && cached.key === mosqueAreaKey();
+  const fresh = mosqueCacheFresh();
   if (fresh) paintMosques(cached.list, cached.list.length
     ? 'الأسماء من خريطة OpenStreetMap، افتحها على الخريطة قبل ما تمشي.'
-    : 'الخريطة مفيهاش أسماء مساجد في ٣ كم حوالينك.');
+    : 'الخريطة مفيهاش أسماء مساجد في 3 كم حوالينك.');
   else paintMosques([], 'بدور على المساجد حوالينك…');
   document.getElementById('mosque-sheet').hidden = false;
   if (!fresh) fetchMosques();
