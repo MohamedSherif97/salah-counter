@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=22';
+} from './prayer.js?v=23';
 
 const params = new URLSearchParams(location.search);
 
@@ -1599,6 +1599,15 @@ function arNum(n) {
   return String(n).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[Number(d)]);
 }
 
+/* العدد في العربي بيتغيّر معاه اسمه: واحد، اتنين، من ٣ لـ١٠ جمع، ومن ١١
+   لفوق مفرد. «٢ أيام» و«١٢ أيام» غلط، الصح «يومين» و«١٢ يوم». */
+function arCountAr(n, one, two, few, many) {
+  if (n === 1) return one;
+  if (n === 2) return two;
+  if (n >= 3 && n <= 10) return `${arNum(n)} ${few}`;
+  return `${arNum(n)} ${many}`;
+}
+
 function loggedDays() {
   const out = [];
   for (const k in logDays) {
@@ -1655,7 +1664,7 @@ function buildStats() {
   wrap.innerHTML =
     '<div class="tb-sheet-card">' +
       '<p class="sheet-title">إحصائياتك</p>' +
-      '<div class="stats-big"><b id="st-month">—</b><span>فريضة الشهر ده</span></div>' +
+      '<div class="stats-big"><b id="st-month">—</b><span id="st-month-label">فريضة الشهر ده</span></div>' +
       '<div class="stats-bar"><i id="st-bar" style="width:0%"></i></div>' +
       '<div class="stats-rows">' +
         '<p class="nahy-row"><span>أطول تتابع</span><b id="st-streak">—</b></p>' +
@@ -1674,6 +1683,7 @@ function openStats() {
   buildStats();
   const s = stats();
   const month = document.getElementById('st-month');
+  const monthLabel = document.getElementById('st-month-label');
   const bar = document.getElementById('st-bar');
   const streak = document.getElementById('st-streak');
   const best = document.getElementById('st-best');
@@ -1682,6 +1692,7 @@ function openStats() {
 
   if (!s.list.length) {
     month.textContent = '—';
+    monthLabel.textContent = 'فريضة الشهر ده';
     bar.style.width = '0%';
     streak.textContent = 'لسه';
     best.textContent = '—';
@@ -1689,15 +1700,16 @@ function openStats() {
     note.textContent = 'لسه مفيش حاجة في السجل. علّم الصلوات تحت الشاشة، وأنا هحسبها هنا.';
   } else {
     month.textContent = `${arNum(s.prayed)} من ${arNum(s.possible)}`;
+    monthLabel.textContent = (s.possible >= 3 && s.possible <= 10 ? 'فرائض' : 'فريضة') + ' الشهر ده';
     bar.style.width = (s.possible ? Math.round((s.prayed / s.possible) * 100) : 0) + '%';
-    streak.textContent = s.streak === 0 ? 'لسه' : (s.streak === 1 ? 'يوم واحد' : `${arNum(s.streak)} أيام`);
+    streak.textContent = s.streak === 0 ? 'لسه' : arCountAr(s.streak, 'يوم واحد', 'يومين', 'أيام', 'يوم');
     if (s.best) {
       const d = s.best.d;
       best.textContent = `${WEEKDAYS_AR[d.getDay()]} ${arNum(d.getDate())} ${MONTHS_AR[d.getMonth()]} · ${arNum(s.best.n)} من ٥`;
     } else {
       best.textContent = '—';
     }
-    days.textContent = arNum(s.list.length);
+    days.textContent = arCountAr(s.list.length, 'يوم واحد', 'يومين', 'أيام', 'يوم');
     const f = s.first;
     note.textContent = `العدد من السجل اللي انت بتعلّمه، من ${arNum(f.getDate())} ${MONTHS_AR[f.getMonth()]} ${arNum(f.getFullYear())}.`;
   }
