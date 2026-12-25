@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=31';
+} from './prayer.js?v=32';
 
 const params = new URLSearchParams(location.search);
 
@@ -1018,6 +1018,18 @@ function closeQibla() {
  * makes the adhan sound with the app closed. In a browser there is no bridge
  * and this does nothing at all.
  */
+const TEST_ALARM_NAME = 'المنبه التجريبي';
+let testAlarmAt = 0;
+
+/* زرار واحد جوه التطبيق: منبه بعد دقيقة، ويقفل التطبيق ويستنى. لو رنّ يبقى
+   المنبه حقيقي، ولو مرّ في سكوت يبقى فيه حاجة لازم تتصلح. */
+function testAlarm() {
+  if (!window.AndroidBridge || typeof window.AndroidBridge.setSchedule !== 'function') return;
+  testAlarmAt = Date.now() + 60000;
+  pushSchedule();
+  showNotice('ظبطت منبه بعد دقيقة. اقفل التطبيق واستنى — لو رنّ يبقى المنبه شغال.', true);
+}
+
 function pushSchedule() {
   if (!window.AndroidBridge || !place) return;
   try {
@@ -1032,6 +1044,11 @@ function pushSchedule() {
         // ahead of the prayer without knowing anything about how times are made.
         if (p.at > now) out.push({ at: Math.round(p.at), name: p.ar, lead: LEAD_MINUTES });
       }
+    }
+    // منبه تجريبي بيقعد مع الجدول لحد ما يضرب، عشان يتأكد إن المنبه بيرن
+    // والتطبيق مقفول. بعد ما يعدّي بيختفي لوحده من الجدول اللي بعده.
+    if (testAlarmAt > Date.now()) {
+      out.push({ at: Math.round(testAlarmAt), name: TEST_ALARM_NAME, lead: 0 });
     }
     window.AndroidBridge.setSchedule(JSON.stringify(out));
   } catch (e) { /* a broken bridge must never break the screen */ }
@@ -2101,6 +2118,13 @@ function paintNative() {
     : 'الصفحات من النسخة المدمجة';
   line.textContent = `التطبيق ${h.versionName || ''} · ${src}`;
   wrap.appendChild(line);
+
+  const test = document.createElement('button');
+  test.type = 'button';
+  test.id = 'test-alarm';
+  test.textContent = 'جرّب المنبه';
+  test.addEventListener('click', testAlarm);
+  wrap.appendChild(test);
 
   anchor.parentNode.insertBefore(wrap, anchor.nextSibling);
 }

@@ -1997,3 +1997,15 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 /* الإبرة وهي مش بتقرا: باهتة، عشان تبان واقفة مش واثقة */
 .dial.stale #dial-qibla { opacity: 0.3; }
+/* زرار تجربة المنبه: جوه بلوك حالة التطبيق، مش في وشه كل يوم */
+#test-alarm {
+  margin: 6px 0 0;
+  padding: 8px 12px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-2);
+  font-family: inherit;
+  font-size: 12px;
+}
+#test-alarm:active { background: var(--card-2); }
