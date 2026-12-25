@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v18';
+const VERSION = 'salah-v19';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -19,19 +19,19 @@ const VERSION = 'salah-v18';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=19',
-  './app.js?v=19',
-  './prayer.js?v=19',
-  './adhkar.js?v=19',
-  './manifest.webmanifest?v=19',
-  './tasbih.js?v=19
-  ./icons/sajjada-192.png',
+  './styles.css?v=20',
+  './app.js?v=20',
+  './prayer.js?v=20',
+  './adhkar.js?v=20',
+  './manifest.webmanifest?v=20',
+  './tasbih.js?v=20',
+  './icons/sajjada-192.png',
   './icons/sajjada-512.png',
   './icons/sajjada-maskable-512.png',
   './icons/sajjada-180.png',
 ];
 
-// audio/adhan.mp3 is deliberately not in this list. It is 1.4 MB and most
+// adhan.mp3 is deliberately not in this list. It is 1.4 MB and most
 // visits never play it, so the page pulls it down quietly a couple of seconds
 // after it opens and the fetch handler below keeps the copy. The first open
 // therefore does not wait on it, and every open after that has it offline.

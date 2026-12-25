@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=19';
+} from './prayer.js?v=20';
 
 const params = new URLSearchParams(location.search);
 
@@ -29,7 +29,9 @@ const ASR = params.get('asr') === 'hanafi' ? 'hanafi' : 'shafi';
 const LEAD_MINUTES = numParam('lead', 10, 0, 120);
 
 const SOUND_KEY = 'salah.sound.v1';   // the sound switch, remembered on the phone
-const ADHAN_SRC = 'audio/adhan.mp3';
+/* التسجيل جنب الصفحة في كل مكان: في الموقع على الجذر، وجوّا الحزمة على
+   الجذر، وفي النسخة اللي اتنزّلت من النت جنب الصفحة نفسها. */
+const ADHAN_SRC = 'adhan.mp3';
 const ADHAN_LATE_MS = 3 * 60000;      // a timer that woke up late still plays
 const PREVIEW_MS = 4000;              // how much plays when the switch is turned on
 
