@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=33';
+} from './prayer.js?v=34';
 
 const params = new URLSearchParams(location.search);
 
@@ -2075,6 +2075,36 @@ function paintWebNote() {
 }
 
 paintWebNote();
+
+
+/* ------------------------------------------------------------- زر الرجوع */
+
+/*
+ * الأندرويد بيسأل الصفحة الأول: «فيه حاجة مفتوحة أقفلها؟» — لو ردّت بـtrue
+ * بيرجع خطوة جوه التطبيق، ولو false بيسيب التطبيق. لازم كل طبقة فوق الشاشة
+ * الرئيسية تتقفل هنا، وإلا الزرار بيطّلعه من التطبيق وهو لسه في نص شغله.
+ */
+window.__back = function () {
+  const ids = ['qibla', 'adhkar', 'tasbih', 'stats-sheet', 'mosque-sheet',
+               'tb-sheet', 'tb-add-sheet', 'place-sheet', 'city-sheet'];
+  for (const id of ids) {
+    const node = document.getElementById(id);
+    if (!node || node.hidden) continue;
+    const btn = node.querySelector('.sheet-close, #qibla-close, #adhkar-close, #tb-close, #st-close, #mq-close');
+    if (btn) { btn.click(); return true; }
+    node.hidden = true;
+    return true;
+  }
+  // أي طبقة تانية مفتوحة (منتقي المدينة مثلاً) بتتقفل من زرار الإغلاق بتاعها.
+  const dialogs = document.querySelectorAll('[role="dialog"], .qibla-card, .adhkar-card');
+  for (const d of dialogs) {
+    const host = d.closest('[id]') || d;
+    if (host.hidden || d.hidden) continue;
+    const close = d.querySelector('.sheet-close');
+    if (close) { close.click(); return true; }
+  }
+  return false;
+};
 
 /* ---------------------------------------------------------- app health */
 

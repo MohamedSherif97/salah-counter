@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=33">
+<link rel="manifest" href="manifest.webmanifest?v=34">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -6442,6 +6442,36 @@ function paintWebNote() {
 }
 
 paintWebNote();
+
+
+/* ------------------------------------------------------------- زر الرجوع */
+
+/*
+ * الأندرويد بيسأل الصفحة الأول: «فيه حاجة مفتوحة أقفلها؟» — لو ردّت بـtrue
+ * بيرجع خطوة جوه التطبيق، ولو false بيسيب التطبيق. لازم كل طبقة فوق الشاشة
+ * الرئيسية تتقفل هنا، وإلا الزرار بيطّلعه من التطبيق وهو لسه في نص شغله.
+ */
+window.__back = function () {
+  const ids = ['qibla', 'adhkar', 'tasbih', 'stats-sheet', 'mosque-sheet',
+               'tb-sheet', 'tb-add-sheet', 'place-sheet', 'city-sheet'];
+  for (const id of ids) {
+    const node = document.getElementById(id);
+    if (!node || node.hidden) continue;
+    const btn = node.querySelector('.sheet-close, #qibla-close, #adhkar-close, #tb-close, #st-close, #mq-close');
+    if (btn) { btn.click(); return true; }
+    node.hidden = true;
+    return true;
+  }
+  // أي طبقة تانية مفتوحة (منتقي المدينة مثلاً) بتتقفل من زرار الإغلاق بتاعها.
+  const dialogs = document.querySelectorAll('[role="dialog"], .qibla-card, .adhkar-card');
+  for (const d of dialogs) {
+    const host = d.closest('[id]') || d;
+    if (host.hidden || d.hidden) continue;
+    const close = d.querySelector('.sheet-close');
+    if (close) { close.click(); return true; }
+  }
+  return false;
+};
 
 /* ---------------------------------------------------------- app health */
 
