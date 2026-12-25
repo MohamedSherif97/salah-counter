@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=23">
+<link rel="manifest" href="manifest.webmanifest?v=24">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -404,6 +404,11 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 .log-mark:active { background: rgba(255, 255, 255, 0.04); }
+
+/* اللي لسه مجاش: مقفول بشكل واضح، ومش بيعمل حاجة غير إنه يقول السبب */
+.log-mark.closed { opacity: 0.62; }
+.log-mark.closed .log-dot { border-style: dashed; }
+.log-mark.closed:active { background: rgba(255, 255, 255, 0.02); }
 
 .log-dot {
   display: flex;
@@ -5797,6 +5802,41 @@ function saveLog() {
   try { localStorage.setItem(LOG_KEY2, JSON.stringify({ days: logDays })); } catch (e) { /* ignore */ }
 }
 
+/*
+ * مواقيت النهارده زي ما الشاشة بتعرضها بالحرف: نفس الدالة اللي بتحسب الجدول،
+ * ونفس النص اللي بيتكتب في الخانة. الفجر ما بيتفتحش قبل أذان الفجر اللي هو
+ * شايفه، مش قبل رقم محسوب بطريقة تانية.
+ */
+function todayPrayers() {
+  if (!place) return null;
+  try {
+    const now = new Date();
+    const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12);
+    const o = { ...spec(), date };
+    const hours = prayerHours(o);
+    return prayerInstants(o).map((p) => ({
+      key: p.key, ar: p.ar, at: p.at, text: clockText(hours[p.key]),
+    }));
+  } catch (e) {
+    return null;
+  }
+}
+
+/* الصلاة اللي لسه مجاتش مقفولة، واللي جات فاضلة مفتوحة لآخر اليوم — اللي
+   يصلي الفجر وينزّل يعلّمه بعد الظهر لازم يقدر. */
+function closedNow(i) {
+  if (logMarks && logMarks[i]) return false;      // متعلّمة خلاص، تتشال في أي وقت
+  const list = todayPrayers();
+  if (!list || !list[i]) return false;            // مفيش مواقيت، مفيش قفل
+  return Date.now() < list[i].at;
+}
+
+function closedReason(i) {
+  const list = todayPrayers();
+  const p = list && list[i];
+  return p ? `${p.ar} لسه مجاش. هيفتح ${p.text}` : 'لسه مجاش.';
+}
+
 function buildLog() {
   const anchor = document.getElementById('qibla-btn');
   if (!anchor || !anchor.parentNode || document.getElementById('log')) return;
@@ -5841,6 +5881,7 @@ function buildLog() {
     b.appendChild(dot);
     b.appendChild(label);
     b.addEventListener('click', () => {
+      if (closedNow(i)) { showNotice(closedReason(i)); return; }
       logMarks[i] = logMarks[i] ? 0 : 1;
       saveLog();
       paintLog();
@@ -5857,8 +5898,11 @@ function paintLog() {
   if (!logEls) return;
   for (let i = 0; i < logEls.length; i++) {
     const on = !!logMarks[i];
+    const closed = closedNow(i);
     logEls[i].classList.toggle('on', on);
+    logEls[i].classList.toggle('closed', closed);
     logEls[i].setAttribute('aria-pressed', on ? 'true' : 'false');
+    logEls[i].setAttribute('aria-disabled', closed ? 'true' : 'false');
   }
 }
 
@@ -6000,6 +6044,8 @@ function initLog() {
   buildLog();
   paintLog();
   buildStats();
+  // الصلاة بتفتح في دقيقتها من غير ما يقفل التطبيق ويفتحه.
+  setInterval(paintLog, 15000);
 }
 
 initLog();

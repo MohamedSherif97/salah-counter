@@ -390,6 +390,11 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 .log-mark:active { background: rgba(255, 255, 255, 0.04); }
 
+/* اللي لسه مجاش: مقفول بشكل واضح، ومش بيعمل حاجة غير إنه يقول السبب */
+.log-mark.closed { opacity: 0.62; }
+.log-mark.closed .log-dot { border-style: dashed; }
+.log-mark.closed:active { background: rgba(255, 255, 255, 0.02); }
+
 .log-dot {
   display: flex;
   align-items: center;
