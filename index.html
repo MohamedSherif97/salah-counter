@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=40">
-<link rel="stylesheet" href="styles.css?v=40">
+<link rel="manifest" href="manifest.webmanifest?v=43">
+<link rel="stylesheet" href="styles.css?v=43">
 </head>
 <body>
 
@@ -130,6 +130,7 @@
       <span class="log-more">›</span>
     </button>
   </section>
+
 
   <section id="nahy">
     <button id="nahy-btn" type="button" aria-expanded="false" aria-controls="nahy-body">
@@ -284,6 +285,11 @@
         <button class="adhkar-tab" type="button" data-set="morning" role="tab">الصباح</button>
         <button class="adhkar-tab" type="button" data-set="evening" role="tab">المساء</button>
         <button class="adhkar-tab" type="button" data-set="prayer" role="tab">بعد الصلاة</button>
+      </div>
+
+      <div class="adhkar-prog">
+        <span class="adhkar-prog-n" id="adhkar-prog-n"></span>
+        <div class="adhkar-prog-bar"><span id="adhkar-prog-fill"></span></div>
       </div>
       <div class="adhkar-stage" id="adhkar-stage">
         <p class="adhkar-lead" id="adhkar-lead" hidden></p>
@@ -548,8 +554,8 @@
   } catch (e) { }
 })();
 </script>
-<script src="adhkar.js?v=40"></script>
-<script src="tasbih.js?v=40"></script>
-<script type="module" src="app.js?v=40"></script>
+<script src="adhkar.js?v=43"></script>
+<script src="tasbih.js?v=43"></script>
+<script type="module" src="app.js?v=43"></script>
 </body>
 </html>

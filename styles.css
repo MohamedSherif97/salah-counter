@@ -2018,3 +2018,23 @@ body.sound-off #sound-btn { color: var(--dim); }
   line-height: 1.6;
   color: var(--gold);
 }
+
+/* شريط تقدّم المجموعة، تحت التابات */
+.adhkar-prog {
+  display: flex; align-items: center; gap: 9px;
+  margin: 0 14px 10px;
+}
+.adhkar-prog-bar {
+  flex: 1; height: 3px; border-radius: 3px;
+  background: rgba(255, 255, 255, 0.07); overflow: hidden;
+}
+.adhkar-prog-bar span {
+  display: block; height: 100%; width: 0;
+  border-radius: 3px; background: var(--gold);
+  transition: width 0.2s ease-out;
+}
+.adhkar-prog-n {
+  flex: 0 0 auto; font-size: 11.5px; color: var(--muted);
+  font-variant-numeric: tabular-nums; transition: color 0.2s;
+}
+.adhkar-prog-n.done { color: var(--gold); }

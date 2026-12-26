@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=40';
+} from './prayer.js?v=43';
 
 const params = new URLSearchParams(location.search);
 
@@ -1377,6 +1377,8 @@ const adhEl = {
   ref: document.getElementById('adhkar-ref'),
   fill: document.getElementById('adhkar-fill'),
   count: document.getElementById('adhkar-count'),
+  progFill: document.getElementById('adhkar-prog-fill'),
+  progN: document.getElementById('adhkar-prog-n'),
   prev: document.getElementById('adhkar-prev'),
   next: document.getElementById('adhkar-next'),
 };
@@ -1439,6 +1441,27 @@ function paintAdhkarRow() {
     : `${latin(String(p.i))} / ${latin(String(p.total))}`;
 }
 
+
+/* شريط المجموعة: كم ذكر خلّص من كام، فوق عدّاد الذكر الحالي. */
+function paintAdhkarProgress(s) {
+  if (!adhEl.progFill || !adhEl.progN) return;
+  const p = adhPos(s.id);
+  const total = p.total || 0;
+  const done = Math.min(p.i, total);
+  adhEl.progFill.style.width = total ? `${(done / total) * 100}%` : '0%';
+  adhEl.progN.textContent = total
+    ? (p.done ? `خلصت الـ${latin(String(total))}` : `${latin(String(done))} من ${latin(String(total))}`)
+    : '';
+  adhEl.progN.classList.toggle('done', !!p.done && total > 0);
+}
+
+/* هزة صغيرة لما الذكر يخلص وينتقل للي بعده. بتشتغل على أندرويد والصفحة
+   مفتوحة قدامه؛ لو الجهاز أو المتصفح ما بيدعمهاش، بتتخطى بهدوء. */
+function adhBuzz(ms) {
+  if (!navigator.vibrate) return;
+  try { navigator.vibrate(ms); } catch (e) { /* ignore */ }
+}
+
 function paintAdhkar() {
   const s = adhCurrent();
   if (!s || !adhEl.sheet) return;
@@ -1449,6 +1472,7 @@ function paintAdhkar() {
     tab.setAttribute('aria-selected', on ? 'true' : 'false');
   }
   adhEl.title.textContent = s.title;
+  paintAdhkarProgress(s);
 
   const p = adhPos(s.id);
 
@@ -1493,9 +1517,11 @@ function adhTap() {
   // The count is reached. Let the last tap be seen, then hand over.
   adhHandover = setTimeout(() => {
     adhHandover = 0;
+    const last = p.i + 1 >= s.items.length;
     adhWrite(s.id, p.i + 1, 0);
     paintAdhkar();
     adhEl.stage.scrollTop = 0;
+    adhBuzz(last ? 60 : 30);
   }, 420);
 }
 
@@ -2178,8 +2204,10 @@ function paintNative() {
 
   const line = document.createElement('p');
   line.className = 'native-line';
+  /* رقم نسخة الصفحات داخلي: التطبيق بيقارنه وبينزّل الجديد لوحده، ومش
+     بيتعرض على الشاشة — الرقم ده مش بيفيد المستخدم وبيشوّشه. */
   const src = h.webSource === 'downloaded'
-    ? `الصفحات محدّثة (${latin(String(h.webVersion || 0))})`
+    ? 'الصفحات محدّثة'
     : 'الصفحات من النسخة المدمجة';
   line.textContent = `التطبيق ${h.versionName || ''} · ${src}`;
   wrap.appendChild(line);
