@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=50">
+<link rel="manifest" href="manifest.webmanifest?v=51">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -5425,20 +5425,28 @@ function unit(n, one, two, few, many) {
 const HOUR = ['ساعة', 'ساعتين', 'ساعات', 'ساعة'];
 const MINUTE = ['دقيقة', 'دقيقتين', 'دقائق', 'دقيقة'];
 
-/** The clock face without the ص/م marker: "3:45". */
+/**
+ * "2:07" — the clock face only, no half of the day.
+ *
+ * الدقايق بتتقرب الأول، وبعدها الساعة تتقسم. التقريب على الدقايق لوحدها
+ * (Math.round للكسر وبعدين % 60) كان بيخلي 11:59:58 تطلع «11:00» والساعة
+ * ما تزيدش، فيبقى الوقت ساعة كاملة قبل معاده.
+ */
 export function timeText(hours) {
   if (!Number.isFinite(hours)) return '—';
-  let h = Math.floor(hours + 1e-9) % 24;
-  const m = Math.round((hours - Math.floor(hours)) * 60) % 60;
-  h = h % 12;
+  const total = Math.round(hours * 60);
+  const day = ((total % 1440) + 1440) % 1440;
+  let h = Math.floor(day / 60) % 12;
   if (h === 0) h = 12;
-  return `${h}:${String(m).padStart(2, '0')}`;
+  return `${h}:${String(day % 60).padStart(2, '0')}`;
 }
 
-/** Which half of the day: "ص" or "م". */
+/** Which half of the day: "ص" or "م". Rounded the same way as the clock. */
 export function meridiem(hours) {
   if (!Number.isFinite(hours)) return '';
-  return Math.floor(hours + 1e-9) % 24 < 12 ? 'ص' : 'م';
+  const total = Math.round(hours * 60);
+  const day = ((total % 1440) + 1440) % 1440;
+  return day < 720 ? 'ص' : 'م';
 }
 
 /** "3:45 م" */
