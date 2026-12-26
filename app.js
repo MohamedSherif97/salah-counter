@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=43';
+} from './prayer.js?v=44';
 
 const params = new URLSearchParams(location.search);
 
@@ -2127,6 +2127,8 @@ paintWebNote();
  * الرئيسية تتقفل هنا، وإلا الزرار بيطّلعه من التطبيق وهو لسه في نص شغله.
  */
 window.__back = function () {
+  // «اعرف نبيك» بتقفل نفسها: من القراية للقائمة، ومن القائمة للشاشة الرئيسية.
+  if (window.__seerahBack && window.__seerahBack()) return true;
   const ids = ['qibla', 'adhkar', 'tasbih', 'stats-sheet', 'mosque-sheet',
                'tb-sheet', 'tb-add-sheet', 'place-sheet', 'city-sheet'];
   for (const id of ids) {
