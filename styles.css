@@ -536,14 +536,18 @@ body.sound-off #sound-btn { color: var(--dim); }
   top: 0;
   z-index: 1;
   background: var(--card);
-  padding: 8px 2px 7px;
-  font-size: 11.5px;
+  padding: 8px 1px 7px;
+  font-size: 10.6px;
   font-weight: 500;
   color: var(--dim);
   border-bottom: 1px solid var(--line);
 }
 
-#times th.d { width: 46px; }
+#times th.d { width: 40px; }
+
+/* sunrise is a time to read, not a prayer to catch: same column, quieter ink */
+#times th.sr { font-weight: 400; }
+
 
 #times td {
   padding: 0;
@@ -552,7 +556,7 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 #times td.d {
-  width: 46px;
+  width: 40px;
   padding: 10px 4px;
   text-align: center;
   font-size: 14.5px;
@@ -560,7 +564,7 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 #times td.t {
-  padding: 11px 2px;
+  padding: 11px 1px;
   text-align: center;
   white-space: nowrap;
 }
@@ -570,6 +574,9 @@ body.sound-off #sound-btn { color: var(--dim); }
   color: var(--ink-2);
   letter-spacing: -0.01em;
 }
+
+#times td.sr .tm { color: var(--muted); }
+#times tr.today td.sr .tm { color: var(--ink-2); font-weight: 500; }
 
 /* the half-of-day marker rides high, like a superscript, so it never sits on
    the baseline looking like a separate line */
@@ -2156,3 +2163,18 @@ body.sound-off #sound-btn { color: var(--dim); }
   font-variant-numeric: tabular-nums; transition: color 0.2s;
 }
 .adhkar-prog-n.done { color: var(--gold); }
+
+/* ست أعمدة مواقيت + اليوم محتاجين مساحة أضيق على الموبايل الصغير.
+   القاعدة الحقيقية للحجم هي #rows td.t .tm، فالتصغير بيحصل عليها. */
+@media (max-width: 400px) {
+  #rows td.t .tm { font-size: 15px; }
+  #rows td.t .md { font-size: 9px; }
+  #times th.d, #times td.d { width: 34px; }
+}
+
+@media (max-width: 380px) {
+  #rows td.t .tm { font-size: 13.5px; }
+  #rows td.t .md { font-size: 8.5px; }
+  #times th.d, #times td.d { width: 30px; }
+  #times td.t { padding: 11px 0; }
+}

@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=52';
+} from './prayer.js?v=53';
 
 const params = new URLSearchParams(location.search);
 
@@ -41,7 +41,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const REFRESH_MS = DAY_MS;      // one automatic location refresh a day
 const TICK_MS = 15000;          // countdown and reminder granularity
 
-const PRAYER_COLUMNS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+const PRAYER_COLUMNS = ['fajr', 'sunrise', 'dhuhr', 'asr', 'maghrib', 'isha'];
 
 const el = {
   placeName: document.getElementById('place-name'),
@@ -586,7 +586,7 @@ function renderMonth(force) {
 
     for (const key of PRAYER_COLUMNS) {
       const td = document.createElement('td');
-      td.className = 't';
+      td.className = key === 'sunrise' ? 't sr' : 't';
       const h = row.hours[key];
       const t = document.createElement('span');
       t.className = 'tm';
