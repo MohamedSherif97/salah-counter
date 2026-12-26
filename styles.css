@@ -2011,3 +2011,10 @@ body.sound-off #sound-btn { color: var(--dim); }
   font-size: 12px;
 }
 #test-alarm:active { background: var(--card-2); }
+/* سطر «العدّ وقف لما الشاشة قفلت» */
+.tb-paused {
+  margin: 8px 2px 0;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--gold);
+}

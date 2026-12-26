@@ -30,6 +30,14 @@
       </span>
     </button>
     <div id="top-actions">
+      <button id="voice-btn" type="button" aria-label="أذانك المفضل" hidden>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+             stroke-width="1.7" stroke-linecap="round">
+          <path d="M5 8h14"/><path d="M5 16h14"/>
+          <circle cx="9.5" cy="8" r="2.4" fill="currentColor" stroke="none"/>
+          <circle cx="14.5" cy="16" r="2.4" fill="currentColor" stroke="none"/>
+        </svg>
+      </button>
       <button id="sound-btn" type="button" aria-label="الأذان شغال" aria-pressed="true">
         <svg class="ico-on" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
              stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -71,6 +79,8 @@
     <div id="next-left">—</div>
   </section>
 
+  <div id="since" hidden><span id="since-text">—</span></div>
+
   <div id="quick">
     <button id="adhkar-btn" type="button">
       <span class="tile-badge adhkar-ico" aria-hidden="true">
@@ -94,13 +104,62 @@
       <span class="tile-word qibla-word">القبلة</span>
       <span class="tile-value" id="qibla-deg">—</span>
     </button>
+
+    <button id="tasbih-btn" type="button">
+      <span class="tile-badge" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+             stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="7.4"/>
+          <circle cx="12" cy="4.6" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="18.2" cy="8.2" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="18.2" cy="15.8" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="12" cy="19.4" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="5.8" cy="15.8" r="1.5" fill="currentColor" stroke="none"/>
+          <circle cx="5.8" cy="8.2" r="1.5" fill="currentColor" stroke="none"/>
+        </svg>
+      </span>
+      <span class="tile-word">التسبيح</span>
+      <span class="tile-value" id="tasbih-today">0</span>
+    </button>
   </div>
+
+  <section id="nahy">
+    <button id="nahy-btn" type="button" aria-expanded="false" aria-controls="nahy-body">
+      <span id="nahy-cap">أوقات النهي عن النافلة</span>
+      <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor"
+           stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M6 9.5 12 15.5 18 9.5"/>
+      </svg>
+    </button>
+    <div id="nahy-body" hidden>
+      <p class="nahy-row"><span>بعد الفجر</span><b id="nahy-0">—</b></p>
+      <p class="nahy-row"><span>قبل الظهر</span><b id="nahy-1">—</b></p>
+      <p class="nahy-row"><span>بعد العصر</span><b id="nahy-2">—</b></p>
+      <p class="nahy-note">الزوال: آخر ١٠ دقايق قبل الظهر، تقدير متعارف عليه مش حساب فلكي.
+        النافلة اللي لها سبب (تحية المسجد، ركعتا الطواف) وقضاء الفريضة مستثنى.
+        المالكية أجازوا الصلاة وقت الزوال وخالفهم الجمهور، وفي الصلاة بعد العصر خلاف بين من منعها ومن استثناها.</p>
+    </div>
+  </section>
+
+  <section id="ramadan" hidden>
+    <p id="ramadan-cap">رمضان</p>
+    <p id="ramadan-main">—</p>
+    <p id="ramadan-date">—</p>
+  </section>
 
   <section id="month">
     <div id="month-head">
       <button id="prev-month" type="button" aria-label="الشهر السابق">›</button>
       <h2 id="month-title">—</h2>
       <button id="next-month" type="button" aria-label="الشهر التالي">‹</button>
+      <button id="make-ics" type="button" aria-label="تنزيل تقويم الشهر" title="تنزيل تقويم الشهر">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor"
+             stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <rect x="3.5" y="5" width="17" height="15.5" rx="3"/>
+          <path d="M3.5 9.6h17"/><path d="M8 3.5v3"/><path d="M16 3.5v3"/>
+          <path d="M12 12.6v5"/><path d="M9.6 15.2 12 17.6l2.4-2.4"/>
+        </svg>
+      </button>
     </div>
     <div id="table-wrap">
       <table id="times">
@@ -120,15 +179,6 @@
   </section>
 
   <footer id="bottom">
-    <button id="make-ics" type="button">
-      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
-           stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-        <rect x="3.5" y="5" width="17" height="15.5" rx="3"/>
-        <path d="M3.5 9.6h17"/><path d="M8 3.5v3"/><path d="M16 3.5v3"/>
-        <path d="M12 12.6v5"/><path d="M9.6 15.2 12 17.6l2.4-2.4"/>
-      </svg>
-      <span>تنزيل تقويم الشهر</span>
-    </button>
     <p id="credit">
       <a href="https://commons.wikimedia.org/wiki/File:Azan.ogg" target="_blank" rel="noopener">تسجيل الأذان</a>
       <span>Andrewler · CC BY-SA 4.0</span>
@@ -157,8 +207,34 @@
             <text class="dial-letter" x="180" y="115" text-anchor="middle">ق</text>
             <text class="dial-letter" x="40" y="115" text-anchor="middle">غ</text>
             <g id="dial-qibla">
-              <line class="dial-qline" x1="110" y1="110" x2="110" y2="34"/>
-              <circle class="dial-qdot" cx="110" cy="34" r="7"/>
+              <line class="dial-qline" x1="110" y1="110" x2="110" y2="53"/>
+              <!-- الكعبة في آخر الإبرة، وبتلف معاها. المثلث الأبيض فوق هو اتجاه
+                   الموبايل، وسايب زي ما هو. -->
+              <g transform="translate(110 37) scale(1.5)">
+                <defs>
+                  <linearGradient id="kbF" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#3a3a46"/><stop offset=".6" stop-color="#232330"/><stop offset="1" stop-color="#161620"/>
+                  </linearGradient>
+                  <linearGradient id="kbS" x1="0" y1="0" x2="1" y2="0">
+                    <stop offset="0" stop-color="#181822"/><stop offset="1" stop-color="#2c2c38"/>
+                  </linearGradient>
+                  <linearGradient id="kbT" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#5a5a68"/><stop offset="1" stop-color="#33333e"/>
+                  </linearGradient>
+                  <linearGradient id="kbG" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0" stop-color="#f4ddaa"/><stop offset=".5" stop-color="#d9b877"/><stop offset="1" stop-color="#a8873f"/>
+                  </linearGradient>
+                </defs>
+                <path d="M-10 -8 L0 -5 L0 12 L-10 9 Z" fill="url(#kbF)"/>
+                <path d="M0 -5 L10 -8 L10 9 L0 12 Z" fill="url(#kbS)"/>
+                <path d="M-10 -8 L0 -11 L10 -8 L0 -5 Z" fill="url(#kbT)"/>
+                <path d="M-10 -2.05 L0 0.95 L0 2.65 L-10 -0.35 Z" fill="url(#kbG)"/>
+                <path d="M0 0.95 L10 -2.05 L10 -0.35 L0 2.65 Z" fill="url(#kbG)" opacity=".72"/>
+                <path d="M-10 -1.2 L0 1.8 M-10 -0.5 L0 2.5" stroke="#8d6f30" stroke-width=".2" opacity=".55"/>
+                <path d="M-10 -8 L0 -11 L10 -8" fill="none" stroke="#8f8fa4" stroke-width=".45" opacity=".8"/>
+                <path d="M-10 -8 L-10 9" fill="none" stroke="#6d6d82" stroke-width=".4" opacity=".7"/>
+                <path d="M0 -5 L0 12" fill="none" stroke="#0c0c12" stroke-width=".35" opacity=".8"/>
+              </g>
             </g>
           </g>
           <path class="dial-top" d="M110 4 104 16h12z"/>
@@ -201,6 +277,214 @@
     </div>
   </div>
 
+  <div id="tasbih" hidden>
+    <div class="tb-card">
+      <header class="tb-head">
+        <button id="tb-close" type="button" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <h2 id="tb-title">التسبيح</h2>
+        <span id="tb-src" class="tb-src">حصن المسلم</span>
+        <button id="tb-set-btn" type="button" class="tb-gear" aria-label="الإعدادات">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+               stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="3.1"/>
+            <path d="M12 3.5v2.2M12 18.3v2.2M4.8 12H7M17 12h2.2M6.9 6.9l1.6 1.6M15.5 15.5l1.6 1.6M17.1 6.9l-1.6 1.6M8.5 15.5l-1.6 1.6"/>
+          </svg>
+        </button>
+      </header>
+
+      <button id="tb-add" type="button" class="tb-add">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+             stroke-width="2" stroke-linecap="round"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+        <span>ضيف ذكر</span>
+      </button>
+
+      <div id="tb-list" class="tb-list"></div>
+
+      <div id="tb-count" class="tb-count" hidden>
+        <p id="tb-name" class="tb-name">—</p>
+
+        <div class="tb-stats">
+          <div class="tb-stat">
+            <span class="tb-stat-l">العدد الكلي</span>
+            <span class="tb-stat-v" id="tb-total">0</span>
+          </div>
+          <div class="tb-stat">
+            <span class="tb-stat-l">عدد الدورات</span>
+            <span class="tb-stat-v" id="tb-cycles">0</span>
+          </div>
+        </div>
+
+        <button id="tb-dial" type="button" aria-label="عدّ">
+          <svg class="tb-ring-svg" viewBox="0 0 240 240" aria-hidden="true">
+            <g id="tb-beads"></g>
+          </svg>
+          <span class="tb-num" id="tb-num">0</span>
+          <span class="tb-of" id="tb-of">من 100</span>
+        </button>
+
+        <div class="tb-target">
+          <div class="tb-step">
+            <button id="tb-tminus" type="button" aria-label="تقليل الهدف">−</button>
+            <span class="tb-target-v">الهدف <b id="tb-target-v">100</b></span>
+            <button id="tb-tplus" type="button" aria-label="زيادة الهدف">+</button>
+          </div>
+          <div class="tb-chips">
+            <button type="button" class="tb-chip" data-n="10">10</button>
+            <button type="button" class="tb-chip" data-n="33">33</button>
+            <button type="button" class="tb-chip" data-n="100">100</button>
+          </div>
+        </div>
+
+        <div class="tb-controls">
+          <button id="tb-auto-btn" type="button" class="tb-auto">تلقائي</button>
+          <button id="tb-reset" type="button" class="tb-reset">تصفير</button>
+          <button id="tb-del" type="button" class="tb-reset tb-del" hidden>امسح</button>
+        </div>
+
+        <div class="tb-nav">
+          <button id="tb-prev" type="button">السابق</button>
+          <span id="tb-pos" class="tb-pos">1 / 1</span>
+          <button id="tb-next" type="button">التالي</button>
+        </div>
+      </div>
+
+      <div id="tb-settings" class="tb-settings" hidden>
+        <div class="tb-sec">
+          <p class="tb-sec-t">الاهتزاز</p>
+          <div class="tb-line">
+            <span>اهتزاز مع كل خرزة</span>
+            <button type="button" class="tb-sw" data-k="haptics"></button>
+          </div>
+          <div class="tb-line tb-line-col" data-when="haptics">
+            <span>شدة الاهتزاز</span>
+            <div class="tb-seg" data-k="strength">
+              <button type="button" data-v="low">خفيف</button>
+              <button type="button" data-v="med">متوسط</button>
+              <button type="button" data-v="high">قوي</button>
+            </div>
+          </div>
+          <div class="tb-line" data-when="haptics">
+            <span>اهتزاز لما الدورة تخلص</span>
+            <button type="button" class="tb-sw" data-k="roundBuzz"></button>
+          </div>
+        </div>
+
+        <div class="tb-sec">
+          <p class="tb-sec-t">العدّاد</p>
+          <div class="tb-line">
+            <span>بيّن الهدف بدل التاريخ</span>
+            <button type="button" class="tb-sw" data-k="goalMode"></button>
+          </div>
+          <div class="tb-line">
+            <span>اقف التلقائي لما الدورة تخلص</span>
+            <button type="button" class="tb-sw" data-k="stopAtTarget"></button>
+          </div>
+          <div class="tb-line">
+            <span>روح للذكر اللي بعده</span>
+            <button type="button" class="tb-sw" data-k="nextOnRound"></button>
+          </div>
+        </div>
+
+        <div class="tb-sec">
+          <p class="tb-sec-t">الشكل</p>
+          <div class="tb-line tb-line-col">
+            <span>حجم الخط</span>
+            <div class="tb-seg" data-k="fontScale">
+              <button type="button" data-v="1">صغير</button>
+              <button type="button" data-v="1.18">متوسط</button>
+              <button type="button" data-v="1.4">كبير</button>
+            </div>
+          </div>
+          <div class="tb-line tb-line-col">
+            <span>الخط</span>
+            <div class="tb-seg" data-k="font">
+              <button type="button" data-v="default">افتراضي</button>
+              <button type="button" data-v="naskh">نسخ</button>
+              <button type="button" data-v="kufi">كوفي</button>
+            </div>
+          </div>
+          <div class="tb-line">
+            <span>خبّي أسهم السابق/التالي</span>
+            <button type="button" class="tb-sw" data-k="hideNav"></button>
+          </div>
+        </div>
+
+        <div class="tb-sec">
+          <p class="tb-sec-t">تنبيه يومي</p>
+          <div class="tb-line">
+            <span>فعّل التنبيه</span>
+            <button type="button" class="tb-sw" data-k="remind"></button>
+          </div>
+          <div class="tb-line" data-when="remind">
+            <span>الوقت</span>
+            <input id="tb-remind-at" type="time" class="tb-time">
+          </div>
+          <p class="tb-note" id="tb-remind-note">التنبيه بيشتغل والتطبيق مفتوح. لو التطبيق مقفول، المتصفح مش بيسمح للصفحة تنبّه.</p>
+          <button id="tb-remind-fix" type="button" class="tb-btn tb-fix" hidden>افتح إعداد البطارية</button>
+          <button id="tb-remind-perm" type="button" class="tb-btn tb-fix" hidden>اسمح بالإشعارات</button>
+        </div>
+
+        <div class="tb-sec">
+          <p class="tb-sec-t">النسخة الاحتياطية</p>
+          <div class="tb-btns">
+            <button id="tb-export" type="button" class="tb-btn">صدّر نسخة</button>
+            <button id="tb-import" type="button" class="tb-btn">استرجع من ملف</button>
+          </div>
+          <p class="tb-note">الملف فيه عدّادك وذكرك اللي كتبته. احتفظ بيه بره الموبايل.</p>
+          <input id="tb-file" type="file" accept="application/json,.json" hidden>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tb-sheet" hidden>
+    <div class="tb-sheet-card">
+      <p class="sheet-title">التسبيح التلقائي</p>
+      <div class="tb-toggle" role="group" aria-label="نوع العدّاد">
+        <button id="tb-mode-auto" type="button" class="on">تلقائي</button>
+        <button id="tb-mode-manual" type="button">يدوي</button>
+      </div>
+      <div class="tb-interval">
+        <button id="tb-plus" type="button" aria-label="زيادة">+</button>
+        <div class="tb-iv">
+          <span id="tb-iv">5</span>
+          <small>ثانية</small>
+        </div>
+        <button id="tb-minus" type="button" aria-label="تقليل">−</button>
+      </div>
+      <p class="tb-hint">العدّاد بيزيد لوحده كل <span id="tb-iv2">5</span> ثانية. انت اللي بتشغله وبتوقفه.</p>
+      <button id="tb-start" type="button" class="sheet-btn">ابدأ</button>
+      <button id="tb-cancel" type="button" class="sheet-close">إلغاء</button>
+    </div>
+  </div>
+
+  <div id="tb-toast" hidden><span id="tb-toast-text"></span></div>
+
+  <div id="tb-add-sheet" hidden>
+    <div class="tb-sheet-card">
+      <p class="sheet-title">ذكر من عندك</p>
+      <p class="tb-add-note">ده ذكرك انت. مفيش عليه مصدر لأنه مكتوب بإيدك.</p>
+      <textarea id="tb-new-text" class="tb-new-text" rows="3" maxlength="240"
+                placeholder="اكتب الذكر هنا…" dir="rtl"></textarea>
+      <div class="tb-new-target">
+        <span class="tb-new-label">الهدف</span>
+        <button id="tb-new-minus" type="button" aria-label="تقليل">−</button>
+        <b id="tb-new-n">33</b>
+        <button id="tb-new-plus" type="button" aria-label="زيادة">+</button>
+        <span class="tb-chips tb-chips-inline">
+          <button type="button" class="tb-chip tb-chip-new" data-n="10">10</button>
+          <button type="button" class="tb-chip tb-chip-new" data-n="33">33</button>
+          <button type="button" class="tb-chip tb-chip-new" data-n="100">100</button>
+        </span>
+      </div>
+      <button id="tb-add-save" type="button" class="sheet-btn">ضيفه</button>
+      <button id="tb-add-cancel" type="button" class="sheet-close">إلغاء</button>
+    </div>
+  </div>
+
   <div id="sheet" hidden>
     <div class="sheet-card" role="dialog" aria-label="الموقع">
       <p class="sheet-title">الموقع</p>
@@ -215,7 +499,30 @@
 
 </main>
 
+<script>
+/* زر «أذانك المفضل» موجود في الأبلكيشن بس: في المتصفح مفيش اختيار أصوات. */
+(function () {
+  var b = document.getElementById('voice-btn');
+  var br = window.AndroidBridge;
+  if (!b || !br || typeof br.openAdhanVoices !== 'function') return;
+  b.hidden = false;
+  b.addEventListener('click', function () { try { br.openAdhanVoices(); } catch (e) { } });
+  try {
+    var credit = br.adhanVoiceCredit ? br.adhanVoiceCredit() : '';
+    if (credit) {
+      var c = document.getElementById('credit');
+      if (c) {
+        c.textContent = '';
+        var span = document.createElement('span');
+        span.textContent = 'تسجيل الأذان: ' + credit;
+        c.appendChild(span);
+      }
+    }
+  } catch (e) { }
+})();
+</script>
 <script src="adhkar.js?v=13"></script>
+<script src="tasbih.js?v=1"></script>
 <script type="module" src="app.js?v=13"></script>
 </body>
 </html>

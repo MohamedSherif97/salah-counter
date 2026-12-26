@@ -10,7 +10,7 @@
 
   var STORE = 'salah-tasbih-v1';
   var PREF = 'salah-tasbih-pref-v1';
-  var MIN_IV = 2, MAX_IV = 60;
+  var MIN_IV = 1, MAX_IV = 60;
 
   /* ---------------------------------------------------------------- items */
 
@@ -241,8 +241,8 @@
 
     $('tb-mode-auto').addEventListener('click', function () { setMode('auto'); });
     $('tb-mode-manual').addEventListener('click', function () { setMode('manual'); });
-    $('tb-minus').addEventListener('click', function () { setIv(P.interval - 1); });
-    $('tb-plus').addEventListener('click', function () { setIv(P.interval + 1); });
+    $('tb-minus').addEventListener('click', function () { stepIv(-1); });
+    $('tb-plus').addEventListener('click', function () { stepIv(1); });
     $('tb-start').addEventListener('click', function () { start(); });
     $('tb-cancel').addEventListener('click', function () { hideSheet(); });
     el.sheet.addEventListener('click', function (e) {
@@ -625,12 +625,40 @@
     paintAuto();
   }
 
+  /* الفاصل بنص ثانية تحت الـ10، وبالخمسة فوق كده. زرار واحد في كل اتجاه:
+     نص ثانية تحت الـ10، وخمسة من الـ10 لفوق. */
+  function roundIv(v) {
+    if (v < 10) return Math.round(v * 2) / 2;
+    return Math.round(v);
+  }
+
+  function fmtIv(v) {
+    return Number.isInteger(v) ? String(v) : v.toFixed(1);
+  }
+
+  /* «كل ثانية» / «كل ثانيتين» / «كل 5 ثواني» / «كل 15 ثانية» */
+  function secWord(v) {
+    if (!Number.isInteger(v)) return 'ثانية';
+    if (v === 1) return 'ثانية واحدة';
+    if (v === 2) return 'ثانيتين';
+    if (v >= 3 && v <= 10) return 'ثواني';
+    return 'ثانية';
+  }
+
   function setIv(v) {
-    P.interval = Math.max(MIN_IV, Math.min(MAX_IV, Math.round(v)));
+    P.interval = Math.max(MIN_IV, Math.min(MAX_IV, roundIv(v)));
     savePref();
-    el.iv.textContent = num(P.interval);
-    el.iv2.textContent = num(P.interval);
+    el.iv.textContent = fmtIv(P.interval);
+    el.iv2.textContent = fmtIv(P.interval);
+    var hint = document.getElementById('tb-hint-word');
+    if (hint) hint.textContent = secWord(P.interval);
     paintAuto();
+  }
+
+  function stepIv(dir) {
+    var v = P.interval;
+    var step = v < 10 ? 0.5 : 5;
+    setIv(v + dir * step);
   }
 
   function onAutoBtn() {
@@ -640,8 +668,8 @@
 
   function showSheet() {
     sheetOpenedAt = Date.now();
-    el.iv.textContent = num(P.interval);
-    el.iv2.textContent = num(P.interval);
+    el.iv.textContent = fmtIv(P.interval);
+    el.iv2.textContent = fmtIv(P.interval);
     $('tb-mode-auto').classList.toggle('on', P.mode === 'auto');
     $('tb-mode-manual').classList.toggle('on', P.mode === 'manual');
     el.sheet.hidden = false;
@@ -651,6 +679,9 @@
 
   function start() {
     hideSheet();
+    stoppedByHide = false;
+    var pz = $('tb-paused');
+    if (pz) pz.hidden = true;
     if (P.mode === 'manual') { stopTimer(); paintAuto(); return; }
     syncTimer();
     paintAuto();
@@ -659,7 +690,7 @@
   function syncTimer() {
     stopTimer();
     if (P.mode !== 'auto' || view !== 'count' || el.root.hidden) return;
-    timer = setInterval(step1, P.interval * 1000);
+    timer = setInterval(step1, Math.round(P.interval * 1000));
     paintAuto();
   }
 
@@ -667,12 +698,32 @@
     if (timer) { clearInterval(timer); timer = null; }
   }
 
+  /*
+   * الشاشة قفلت والعدّ التلقائي شغال: بنوقفه. مش بنكمّل في الخلفية ومش
+   * بنحسب الفترة اللي غاب فيها — ده ذكر هو مقالوش. ولما يرجع بنقوله إنه وقف.
+   */
+  var stoppedByHide = false;
+
+  function onVisibility() {
+    if (document.hidden) {
+      if (timer) { stopTimer(); stoppedByHide = true; }
+    } else if (stoppedByHide) {
+      var p = $('tb-paused');
+      if (p) {
+        p.textContent = 'العدّ التلقائي وقف لما الشاشة قفلت. اضغط «ابدأ» تاني لما ترجع.';
+        p.hidden = false;
+      }
+      paintAuto();
+    }
+  }
+  document.addEventListener('visibilitychange', onVisibility);
+
   function paintAuto() {
     var running = !!timer;
     el.autoBtn.classList.toggle('running', running);
     if (running) el.autoBtn.textContent = 'إيقاف التلقائي';
     else if (P.mode === 'manual') el.autoBtn.textContent = 'يدوي · عدّي بالخرز';
-    else el.autoBtn.textContent = 'تلقائي · كل ' + num(P.interval) + ' ثانية';
+    else el.autoBtn.textContent = 'تلقائي · كل ' + fmtIv(P.interval) + ' ' + secWord(P.interval);
   }
 
   /* ---------------------------------------------------------------- settings */

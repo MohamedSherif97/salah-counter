@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=36">
-<link rel="stylesheet" href="styles.css?v=36">
+<link rel="manifest" href="manifest.webmanifest?v=40">
+<link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
 
@@ -363,6 +363,8 @@
           </div>
         </div>
 
+        <p id="tb-paused" class="tb-paused" hidden></p>
+
         <div class="tb-controls">
           <button id="tb-auto-btn" type="button" class="tb-auto">تلقائي</button>
           <button id="tb-reset" type="button" class="tb-reset">تصفير</button>
@@ -480,8 +482,8 @@
         </div>
         <button id="tb-minus" type="button" aria-label="تقليل">−</button>
       </div>
-      <p class="tb-hint">العدّاد بيزيد لوحده كل <span id="tb-iv2">5</span> ثانية. انت اللي بتشغله وبتوقفه.</p>
-      <button id="tb-start" type="button" class="sheet-btn">إبدأ</button>
+      <p class="tb-hint">العدّاد بيزيد لوحده كل <span id="tb-iv2">5</span> <span id="tb-hint-word">ثواني</span>. انت اللي بتشغله وبتوقفه.</p>
+      <button id="tb-start" type="button" class="sheet-btn">ابدأ</button>
       <button id="tb-cancel" type="button" class="sheet-close">إلغاء</button>
     </div>
   </div>
@@ -546,8 +548,8 @@
   } catch (e) { }
 })();
 </script>
-<script src="adhkar.js?v=36"></script>
-<script src="tasbih.js?v=36"></script>
-<script type="module" src="app.js?v=36"></script>
+<script src="adhkar.js?v=40"></script>
+<script src="tasbih.js?v=40"></script>
+<script type="module" src="app.js?v=40"></script>
 </body>
 </html>
