@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v43';
+const VERSION = 'salah-v44';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -19,12 +19,12 @@ const VERSION = 'salah-v43';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=44',
-  './app.js?v=44',
-  './prayer.js?v=44',
-  './adhkar.js?v=44',
-  './manifest.webmanifest?v=44',
-  './tasbih.js?v=44',
+  './styles.css?v=45',
+  './app.js?v=45',
+  './prayer.js?v=45',
+  './adhkar.js?v=45',
+  './manifest.webmanifest?v=45',
+  './tasbih.js?v=45',
   './icons/sajjada-192.png',
   './icons/sajjada-512.png',
   './icons/sajjada-maskable-512.png',

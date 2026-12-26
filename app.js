@@ -1057,12 +1057,63 @@ const TEST_ALARM_NAME = 'المنبه التجريبي';
 let testAlarmAt = 0;
 
 /* زرار واحد جوه التطبيق: منبه بعد دقيقة، ويقفل التطبيق ويستنى. لو رنّ يبقى
-   المنبه حقيقي، ولو مرّ في سكوت يبقى فيه حاجة لازم تتصلح. */
+   المنبه حقيقي، ولو مرّ في سكوت يبقى فيه حاجة لازم تتصلح.
+
+   الزرار مش بيسيب المستخدم يخمّن: بيقول الميعاد بالظبط، وبيفضل يعدّ لحد ما
+   يجي، وبعدها بيقول إن ده ميعاد المنبه. التطبيق الجديد بيظبط المنبه بنفسه
+   وبيرجّع ميعاده؛ والصفحة بتحطه في الجدول اللي بتبعته لو النسخة أقدم. */
+let testAlarmTimer = 0;
+
+function testClock(at) {
+  const d = new Date(at);
+  const h = d.getHours();
+  const hh = h % 12 === 0 ? 12 : h % 12;
+  return `${latin(String(hh))}:${latin(String(d.getMinutes()).padStart(2, '0'))}`;
+}
+
+function testLeft(n) {
+  if (n <= 0) return '';
+  if (n === 1) return 'فاضل ثانية واحدة';
+  if (n === 2) return 'فاضل ثانيتين';
+  return `فاضل ${latin(String(n))} ثانية`;
+}
+
 function testAlarm() {
   if (!window.AndroidBridge || typeof window.AndroidBridge.setSchedule !== 'function') return;
-  testAlarmAt = Date.now() + 60000;
-  pushSchedule();
-  showNotice('ظبطت منبه بعد دقيقة. اقفل التطبيق واستنى — لو رنّ يبقى المنبه شغال.', true);
+
+  let at = Date.now() + 60000;
+  let native = false;
+  if (typeof window.AndroidBridge.testAlarm === 'function') {
+    try {
+      const r = JSON.parse(window.AndroidBridge.testAlarm());
+      if (r && r.at) { at = Number(r.at); native = true; }
+    } catch (e) { /* نسخة أقدم: الصفحة بتحسب الميعاد بنفسها */ }
+  }
+  testAlarmAt = at;
+  // الجدول بيتبعت بس لما نكون عارفين المدينة. لو مفيش، التطبيق الجديد لسه
+  // قادر يظبط منبه لوحده؛ لو النسخة أقدم، بنقول للمستخدم بدل ما نوعد بوعد فاضي.
+  if (place) pushSchedule();
+  else if (!native) {
+    showNotice('محتاج مدينة الأول عشان أظبط المنبه — اختار مدينتك من فوق.', false);
+    return;
+  }
+  // التطبيق ممكن يكون طلب إذن الإشعارات دلوقتي، والسطر بيتحدّث على أساسه.
+  paintNative();
+
+  clearInterval(testAlarmTimer);
+  const tick = () => {
+    const left = Math.ceil((at - Date.now()) / 1000);
+    if (left > 0) {
+      showNotice(`المنبه اتظبط على ${testClock(at)} — هيرنّ حتى لو التطبيق مقفول. ${testLeft(left)}.`, false);
+      return;
+    }
+    clearInterval(testAlarmTimer);
+    testAlarmTimer = 0;
+    showNotice('دلوقتي ميعاد المنبه — المفروض تسمع الأذان.', false);
+    setTimeout(() => { el.notice.hidden = true; }, 8000);
+  };
+  tick();
+  testAlarmTimer = setInterval(tick, 1000);
 }
 
 function pushSchedule() {
@@ -1381,6 +1432,7 @@ const adhEl = {
   progN: document.getElementById('adhkar-prog-n'),
   prev: document.getElementById('adhkar-prev'),
   next: document.getElementById('adhkar-next'),
+  done: document.getElementById('adhkar-done'),
 };
 
 const adhData = (window.ADHKAR && Array.isArray(window.ADHKAR.sets)) ? window.ADHKAR : { sets: [] };
@@ -1481,9 +1533,13 @@ function paintAdhkar() {
     adhEl.lead.hidden = true;
     adhEl.text.textContent = 'خلصت.';
     adhEl.ref.textContent = '';
-    adhEl.count.textContent = 'تم';
+    // العدّاد بيسيب مكانه لزرار «تم» الحقيقي: كلمة في نص الشريط مكانها
+    // مكنش زرار، والناس بتدوس عليه ومش بيحصل حاجة.
+    adhEl.count.hidden = true;
+    adhEl.count.textContent = '';
     adhEl.fill.style.width = '100%';
     adhEl.prev.hidden = true;
+    adhEl.done.hidden = false;
     adhEl.next.textContent = 'من الأول';
     adhEl.next.hidden = false;
     return;
@@ -1497,6 +1553,8 @@ function paintAdhkar() {
   adhEl.ref.textContent = `حصن المسلم · ${latin(String(it.no))}`;
   adhEl.count.textContent = `${latin(String(p.c))} / ${latin(String(it.n))}`;
   adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
+  adhEl.count.hidden = false;
+  adhEl.done.hidden = true;
   adhEl.prev.hidden = p.i === 0 && p.c === 0;
   adhEl.next.textContent = 'التالي';
   adhEl.next.hidden = false;
@@ -1562,6 +1620,7 @@ function initAdhkar() {
   adhEl.close.addEventListener('click', closeAdhkar);
   adhEl.stage.addEventListener('click', adhTap);
   adhEl.prev.addEventListener('click', (e) => { e.stopPropagation(); adhStep(-1); });
+  if (adhEl.done) adhEl.done.addEventListener('click', (e) => { e.stopPropagation(); closeAdhkar(); });
   adhEl.next.addEventListener('click', (e) => {
     e.stopPropagation();
     const s = adhCurrent();
@@ -2196,6 +2255,13 @@ function paintNative() {
   if (h.exact === false) {
     warn('إذن المنبهات الدقيقة مش متفعّل، والموبايل مش هيسمح للأذان يجي في وقته بالظبط.',
       'افتح إعداد المنبهات', 'openExactAlarmSettings');
+  }
+  if (h.notifications === false) {
+    warn('إشعارات التطبيق مقفولة. المنبه بيرنّ بالصوت، بس من غير إشعار مش هتعرف مين اللي بيرن.',
+      'افتح إعداد التطبيق', 'openAppSettings');
+  }
+  if (h.lastError) {
+    warn(`آخر أذان ما رِنّش: ${h.lastError}`, null, null);
   }
   if (h.missed && h.missed.name) {
     const d = new Date(Number(h.missed.at));

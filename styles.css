@@ -885,6 +885,18 @@ body.sound-off #sound-btn { color: var(--dim); }
 .adhkar-line button:active { color: var(--ink); background: var(--card-3); }
 .adhkar-line button[hidden] { display: none; }
 
+/* «تم» آخر المجموعة: زرار حقيقي، بيقفل الشاشة ويرجع. قبل كده كان كلمة
+   في نص الشريط بتشبه الزرار ومالهاش فعل. */
+#adhkar-done {
+  padding: 8px 16px;
+  border: 1px solid var(--line-2);
+  border-radius: 10px;
+  color: var(--gold);
+  font-size: 13px;
+}
+
+#adhkar-done:active { color: var(--ink); background: var(--card-3); }
+
 #adhkar-count {
   direction: ltr;
   unicode-bidi: isolate;
