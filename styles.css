@@ -1113,7 +1113,7 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 .tb-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   padding: 13px 14px;
@@ -1140,6 +1140,8 @@ body.sound-off #sound-btn { color: var(--dim); }
   font-size: var(--tb-fs, 15px);
   line-height: 1.6;
   color: var(--ink);
+  white-space: pre-line;      /* الذكر بيبان كامل بسطوره */
+  overflow-wrap: break-word;
 }
 
 .tb-row-meta {

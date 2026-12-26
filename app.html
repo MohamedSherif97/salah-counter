@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=35">
+<link rel="manifest" href="manifest.webmanifest?v=36">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -1128,7 +1128,7 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 .tb-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 10px;
   width: 100%;
   padding: 13px 14px;
@@ -1155,6 +1155,8 @@ body.sound-off #sound-btn { color: var(--dim); }
   font-size: var(--tb-fs, 15px);
   line-height: 1.6;
   color: var(--ink);
+  white-space: pre-line;      /* الذكر بيبان كامل بسطوره */
+  overflow-wrap: break-word;
 }
 
 .tb-row-meta {
@@ -2973,10 +2975,10 @@ window.ADHKAR = {
     return String(t || '').split('\n')[0].trim();
   }
 
+  /* النص كامل، مش مقطوع. الذكر اللي بيتقال كذا مرة لازم يتقرا كله قبل ما
+     هو يعدّه — القطع بـ«...» بيخلي الذكر ناقص. */
   function label(t) {
-    var s = firstLine(t);
-    if (s.length > 74) s = s.slice(0, 72).trim() + '…';
-    return s;
+    return String(t || '').trim();
   }
 
   function buildItems() {

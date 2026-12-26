@@ -18,10 +18,10 @@
     return String(t || '').split('\n')[0].trim();
   }
 
+  /* النص كامل، مش مقطوع. الذكر اللي بيتقال كذا مرة لازم يتقرا كله قبل ما
+     هو يعدّه — القطع بـ«...» بيخلي الذكر ناقص. */
   function label(t) {
-    var s = firstLine(t);
-    if (s.length > 74) s = s.slice(0, 72).trim() + '…';
-    return s;
+    return String(t || '').trim();
   }
 
   function buildItems() {
