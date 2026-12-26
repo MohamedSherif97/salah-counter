@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=44';
+} from './prayer.js?v=52';
 
 const params = new URLSearchParams(location.search);
 
