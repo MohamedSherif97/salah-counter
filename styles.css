@@ -477,6 +477,15 @@ body.sound-off #sound-btn { color: var(--dim); }
   overflow: hidden;
 }
 
+.calc-note {
+  margin: 10px 0 0;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--dim);
+  text-align: start;
+}
+
 #month-head {
   display: flex;
   align-items: center;

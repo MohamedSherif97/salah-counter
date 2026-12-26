@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=51">
+<link rel="manifest" href="manifest.webmanifest?v=52">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -490,6 +490,15 @@ body.sound-off #sound-btn { color: var(--dim); }
   border-bottom: 0;
   background: var(--card);
   overflow: hidden;
+}
+
+.calc-note {
+  margin: 10px 0 0;
+  padding: 0 4px;
+  font-size: 11px;
+  line-height: 1.7;
+  color: var(--dim);
+  text-align: start;
 }
 
 #month-head {
@@ -2359,6 +2368,7 @@ body.sound-off #sound-btn { color: var(--dim); }
         </thead>
         <tbody id="rows"></tbody>
       </table>
+      <p class="calc-note" id="calc-note"></p>
     </div>
   </section>
 
@@ -5680,6 +5690,7 @@ const el = {
   sunnahBtn: document.getElementById('sunnah-btn'),
   sunnahBody: document.getElementById('sunnah-body'),
   monthTitle: document.getElementById('month-title'),
+  calcNote: document.getElementById('calc-note'),
   prevMonth: document.getElementById('prev-month'),
   nextMonth: document.getElementById('next-month'),
   rows: document.getElementById('rows'),
@@ -6151,6 +6162,15 @@ function renderRamadan() {
   el.ramadan.hidden = false;
 }
 
+/* سطر صغير تحت الجدول: على أي طريقة الحساب ومذهب العصر، عشان الرقم اللي على
+   الشاشة يبقى معروف مصدره من غير ما حد يفتح الإعدادات. */
+function renderCalcNote() {
+  if (!el.calcNote) return;
+  const m = METHODS[METHOD] || METHODS[DEFAULT_METHOD];
+  const asr = ASR === 'hanafi' ? 'العصر على مذهب الحنفي' : 'العصر على مذهب الشافعي';
+  el.calcNote.textContent = `المواقيت على طريقة ${m.ar} · ${asr}`;
+}
+
 function renderMonth(force) {
   if (!place) return;
   const now = new Date();
@@ -6159,6 +6179,7 @@ function renderMonth(force) {
   renderedKey = key;
 
   el.monthTitle.textContent = `${MONTHS_AR[view.month]} ${view.year}`;
+  renderCalcNote();
 
   const rows = monthRows(view.year, view.month, spec());
   const todayY = now.getFullYear();

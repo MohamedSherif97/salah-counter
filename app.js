@@ -66,6 +66,7 @@ const el = {
   sunnahBtn: document.getElementById('sunnah-btn'),
   sunnahBody: document.getElementById('sunnah-body'),
   monthTitle: document.getElementById('month-title'),
+  calcNote: document.getElementById('calc-note'),
   prevMonth: document.getElementById('prev-month'),
   nextMonth: document.getElementById('next-month'),
   rows: document.getElementById('rows'),
@@ -537,6 +538,15 @@ function renderRamadan() {
   el.ramadan.hidden = false;
 }
 
+/* سطر صغير تحت الجدول: على أي طريقة الحساب ومذهب العصر، عشان الرقم اللي على
+   الشاشة يبقى معروف مصدره من غير ما حد يفتح الإعدادات. */
+function renderCalcNote() {
+  if (!el.calcNote) return;
+  const m = METHODS[METHOD] || METHODS[DEFAULT_METHOD];
+  const asr = ASR === 'hanafi' ? 'العصر على مذهب الحنفي' : 'العصر على مذهب الشافعي';
+  el.calcNote.textContent = `المواقيت على طريقة ${m.ar} · ${asr}`;
+}
+
 function renderMonth(force) {
   if (!place) return;
   const now = new Date();
@@ -545,6 +555,7 @@ function renderMonth(force) {
   renderedKey = key;
 
   el.monthTitle.textContent = `${MONTHS_AR[view.month]} ${view.year}`;
+  renderCalcNote();
 
   const rows = monthRows(view.year, view.month, spec());
   const todayY = now.getFullYear();
