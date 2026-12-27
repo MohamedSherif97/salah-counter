@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=54">
+<link rel="manifest" href="manifest.webmanifest?v=55">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -5554,6 +5554,9 @@ export class Reminder {
 
   /** @returns {{key,ar,at}|null} the prayer to announce now, if any */
   check(nowMs, upcoming) {
+    // No lead means no reminder. Without this, a lead of 0 makes the window
+    // start at the prayer time itself, and the reminder lands on top of the adhan.
+    if (!(this.leadMs > 0)) return null;
     for (const p of upcoming) {
       const id = `${p.key}@${p.at}`;
       if (this.announced.has(id)) continue;
@@ -5674,7 +5677,9 @@ function numParam(key, fallback, lo, hi) {
 
 const METHOD = METHODS[params.get('method')] ? params.get('method') : DEFAULT_METHOD;
 const ASR = params.get('asr') === 'hanafi' ? 'hanafi' : 'shafi';
-const LEAD_MINUTES = numParam('lead', 10, 0, 120);
+// صفر يعني مفيش تنبيه قبل الصلاة. الافتراضي لازم يبقى صفر: تنبيه بيشتغل من
+// نفسه وبيتكرر ما ينفعش يكون هو الحال اللي بيفتح عليه التطبيق.
+const LEAD_MINUTES = numParam('lead', 0, 0, 120);
 
 const SOUND_KEY = 'salah.sound.v1';   // the sound switch, remembered on the phone
 /* التسجيل جنب الصفحة في كل مكان: في الموقع على الجذر، وجوّا الحزمة على
@@ -6265,7 +6270,10 @@ function tick() {
   if (place) {
     const due = reminder.check(Date.now(), upcoming());
     reminder.prune(Date.now());
-    if (due) announce(due);
+    if (due) {
+      const id = prayerId(due);
+      if (!readReminded().has(id)) { rememberReminded(id); announce(due); }
+    }
     checkAdhan();
     if (placeIsStale() && !geoBusy) askGeo({ silent: true });
   }
@@ -6310,9 +6318,35 @@ function chime() {
   });
 }
 
+/* A prayer is named by the prayer and the day, never by the millisecond it was
+   computed at. A new fix moves the time by a second, and a reminder keyed to
+   the exact instant then fires a second time for the same prayer. */
+const REMINDED_KEY = 'salah.reminded.v1';
+
+function dayKeyOf(ms) {
+  const d = new Date(ms);
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+function prayerId(p) { return `${p.key}-${dayKeyOf(p.at)}`; }
+function readReminded() {
+  try {
+    const raw = localStorage.getItem(REMINDED_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return new Set(Array.isArray(list) ? list : []);
+  } catch (e) { return new Set(); }
+}
+function rememberReminded(id) {
+  try {
+    localStorage.setItem(REMINDED_KEY, JSON.stringify([...readReminded(), id].slice(-40)));
+  } catch (e) { /* ignore */ }
+}
+
 function announce(prayer) {
-  chime();
   showNotice(`${prayer.ar} بعد ${remainingText(prayer.at - Date.now())}`);
+  // The switch covers every sound, the reminder included. The line on the
+  // screen is not a sound, so it stays.
+  if (!soundOn) return;
+  chime();
   if (navigator.vibrate) { try { navigator.vibrate([180, 120, 180]); } catch (e) { /* ignore */ } }
 }
 
@@ -6357,6 +6391,8 @@ function writeSound(on) {
   soundOn = on;
   try { localStorage.setItem(SOUND_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
   paintSound();
+  // The native side has to hear about the switch too, or it keeps the adhan armed.
+  pushSchedule();
 }
 
 function paintSound() {
@@ -6461,20 +6497,11 @@ function stopAdhan() {
 /* A few seconds of the recording when the switch is turned on, so he can hear
    that the phone will actually play it before the first prayer arrives. */
 function previewAdhan() {
-  const a = adhanEl();
-  try { a.currentTime = 0; } catch (e) { /* ignore */ }
-  a.muted = false;
-  a.volume = 1;
-  const started = () => {
-    adhanPlaying = true;
-    el.noticeText.textContent = 'الصوت شغال. دي أول ثواني من الأذان كتجربة';
-    el.notice.hidden = false;
-    clearTimeout(noticeTimer);
-    previewTimer = setTimeout(stopAdhan, PREVIEW_MS);
-  };
-  const p = a.play();
-  if (p && p.then) p.then(started).catch(() => { chime(); showNotice('المتصفح منع الصوت. اضغط على الشاشة تاني.'); });
-  else started();
+  // النغمة بس. تشغيل جزء من الأذان هنا بيخلّي «جرّب الصوت» يبان أذان، وده
+  // اللي بيخلي الواحد يسمع صوتين ويحسب إن الزرار مش شغال.
+  initAudio();
+  chime();
+  showNotice('الصوت شغال. دي نغمة التنبيه، والأذان نفسه بيجي في وقته', true);
 }
 
 function setMediaSession(ar) {
@@ -6780,20 +6807,27 @@ function pushSchedule() {
   try {
     const out = [];
     const now = Date.now();
-    for (let d = 0; d < 32; d++) {
-      const day = new Date(now);
-      day.setDate(day.getDate() + d);
-      day.setHours(12, 0, 0, 0);
-      for (const p of prayerInstants({ ...spec(), date: day })) {
-        // The lead goes with each time so the app can put a quiet reminder
-        // ahead of the prayer without knowing anything about how times are made.
-        if (p.at > now) out.push({ at: Math.round(p.at), name: p.ar, lead: LEAD_MINUTES });
+    // Switched off means switched off: an empty list, and the app cancels what
+    // it had armed. Otherwise the switch only silences the screen.
+    if (soundOn) {
+      for (let d = 0; d < 32; d++) {
+        const day = new Date(now);
+        day.setDate(day.getDate() + d);
+        day.setHours(12, 0, 0, 0);
+        for (const p of prayerInstants({ ...spec(), date: day })) {
+          // The lead goes with each time so the app can put a quiet reminder
+          // ahead of the prayer without knowing anything about how times are made.
+          // The id names the prayer and the day, so a recomputed time is the
+          // same prayer and not a second alarm.
+          if (p.at > now) out.push({ at: Math.round(p.at), name: p.ar, lead: LEAD_MINUTES, id: prayerId(p) });
+        }
       }
     }
     // منبه تجريبي بيقعد مع الجدول لحد ما يضرب، عشان يتأكد إن المنبه بيرن
-    // والتطبيق مقفول. بعد ما يعدّي بيختفي لوحده من الجدول اللي بعده.
+    // والتطبيق مقفول. بعد ما يعدّي بيختفي لوحده من الجدول اللي بعده. بيفضل
+    // في الجدول حتى لو الأذان مقفول: ده زرار بيطلبه هو بنفسه عشان يتأكد.
     if (testAlarmAt > Date.now()) {
-      out.push({ at: Math.round(testAlarmAt), name: TEST_ALARM_NAME, lead: 0 });
+      out.push({ at: Math.round(testAlarmAt), name: TEST_ALARM_NAME, lead: 0, id: `test-${Math.round(testAlarmAt)}` });
     }
     window.AndroidBridge.setSchedule(JSON.stringify(out));
   } catch (e) { /* a broken bridge must never break the screen */ }

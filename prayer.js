@@ -377,6 +377,9 @@ export class Reminder {
 
   /** @returns {{key,ar,at}|null} the prayer to announce now, if any */
   check(nowMs, upcoming) {
+    // No lead means no reminder. Without this, a lead of 0 makes the window
+    // start at the prayer time itself, and the reminder lands on top of the adhan.
+    if (!(this.leadMs > 0)) return null;
     for (const p of upcoming) {
       const id = `${p.key}@${p.at}`;
       if (this.announced.has(id)) continue;
