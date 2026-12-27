@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=55">
-<link rel="stylesheet" href="styles.css?v=55">
+<link rel="manifest" href="manifest.webmanifest?v=57">
+<link rel="stylesheet" href="styles.css?v=57">
 </head>
 <body>
 
@@ -307,6 +307,19 @@
       </div>
       <footer class="adhkar-foot">
         <div class="adhkar-bar"><span id="adhkar-fill"></span></div>
+        <!-- العدّ التلقائي: نفس فكرة التسبيح — بتشغله وبتوقفه، وبيزيد لوحده. -->
+        <div class="adhkar-auto" id="adhkar-auto" hidden>
+          <button id="adhkar-auto-btn" type="button" aria-pressed="false">
+            <span class="aa-dot" aria-hidden="true"></span>تلقائي
+          </button>
+          <div class="adhkar-auto-ctl" id="adhkar-auto-ctl" hidden>
+            <button id="adhkar-iv-minus" type="button" aria-label="أقل">−</button>
+            <span id="adhkar-iv-v">٥ ث</span>
+            <button id="adhkar-iv-plus" type="button" aria-label="أكتر">+</button>
+            <button id="adhkar-auto-go" type="button" class="aa-go">ابدأ</button>
+          </div>
+          <p id="adhkar-auto-note" hidden></p>
+        </div>
         <div class="adhkar-line">
           <button id="adhkar-prev" type="button">السابق</button>
           <span id="adhkar-count">—</span>
@@ -597,10 +610,11 @@
   } catch (e) { }
 })();
 </script>
-<script src="adhkar.js?v=55"></script>
-<script src="tasbih.js?v=55"></script>
-<script src="seerah-data.js?v=55"></script>
-<script src="seerah.js?v=55"></script>
-<script type="module" src="app.js?v=55"></script>
+<script src="adhkar.js?v=57"></script>
+<script src="counter.js?v=57"></script>
+<script src="tasbih.js?v=57"></script>
+<script src="seerah-data.js?v=57"></script>
+<script src="seerah.js?v=57"></script>
+<script type="module" src="app.js?v=57"></script>
 </body>
 </html>

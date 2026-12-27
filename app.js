@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=55';
+} from './prayer.js?v=57';
 
 const params = new URLSearchParams(location.search);
 
@@ -1475,6 +1475,14 @@ const adhEl = {
   prev: document.getElementById('adhkar-prev'),
   next: document.getElementById('adhkar-next'),
   done: document.getElementById('adhkar-done'),
+  auto: document.getElementById('adhkar-auto'),
+  autoBtn: document.getElementById('adhkar-auto-btn'),
+  autoCtl: document.getElementById('adhkar-auto-ctl'),
+  ivMinus: document.getElementById('adhkar-iv-minus'),
+  ivPlus: document.getElementById('adhkar-iv-plus'),
+  ivV: document.getElementById('adhkar-iv-v'),
+  autoGo: document.getElementById('adhkar-auto-go'),
+  autoNote: document.getElementById('adhkar-auto-note'),
 };
 
 const adhData = (window.ADHKAR && Array.isArray(window.ADHKAR.sets)) ? window.ADHKAR : { sets: [] };
@@ -1556,6 +1564,98 @@ function adhBuzz(ms) {
   try { navigator.vibrate(ms); } catch (e) { /* ignore */ }
 }
 
+/* ------------------------------------------------------------------ auto --- */
+
+/*
+ * العدّ التلقائي: نفس فكرة التسبيح — مؤقّت بيزيد واحد كل فترة، هو اللي يشغّله
+ * وهو اللي يوقفه. بيقف لوحده عند الهدف، ولو الشاشة قفلت أو خرج من الأذكار،
+ * وبعدها بيقول له إنه وقف. الرقم بيتحفظ مع كل زيادة (adhWrite).
+ */
+const ADH_AUTO_KEY = 'salah.adhkar.auto.v1';
+
+let adhAuto = readAdhAuto();
+let adhAutoTimer = null;
+
+function readAdhAuto() {
+  try {
+    const o = JSON.parse(localStorage.getItem(ADH_AUTO_KEY) || 'null');
+    if (o && typeof o === 'object' && o.iv > 0) return { iv: o.iv };
+  } catch (e) { /* ignore */ }
+  return { iv: 5 };
+}
+
+function saveAdhAuto() {
+  try { localStorage.setItem(ADH_AUTO_KEY, JSON.stringify(adhAuto)); } catch (e) { /* ignore */ }
+}
+
+/* نص الفترة: نص ثانية تحت العشرة، والدرجة كلها فوق كده — زي التسبيح. */
+function adhIvText(v) {
+  return v < 10 ? `${latin(v.toFixed(1).replace('.0', ''))} ث` : `${latin(String(v))} ث`;
+}
+
+function paintAdhAuto(running) {
+  if (!adhEl.autoBtn) return;
+  const on = !!running;
+  adhEl.autoBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+  adhEl.autoBtn.lastChild.textContent = on ? 'شغال' : 'تلقائي';
+  adhEl.autoCtl.hidden = on ? true : adhEl.autoCtl.hidden;
+  if (adhEl.ivV) adhEl.ivV.textContent = adhIvText(adhAuto.iv);
+  if (adhEl.autoGo) {
+    adhEl.autoGo.textContent = on ? 'إيقاف' : 'ابدأ';
+    adhEl.autoGo.dataset.running = on ? '1' : '0';
+  }
+}
+
+function adhAutoNote(text) {
+  if (!adhEl.autoNote) return;
+  adhEl.autoNote.textContent = text || '';
+  adhEl.autoNote.hidden = !text;
+}
+
+function adhAutoStop(note) {
+  if (adhAutoTimer) { clearInterval(adhAutoTimer); adhAutoTimer = null; }
+  paintAdhAuto(false);
+  if (note) adhAutoNote(note);
+}
+
+function adhAutoTick() {
+  const s = adhCurrent();
+  if (!s) { adhAutoStop(); return; }
+  const p = adhPos(s.id);
+  if (p.done) { adhAutoStop(); return; }
+  const it = s.items[p.i];
+  // عند الهدف: زوّد آخر واحدة واقف.
+  if (p.c + 1 >= it.n) {
+    adhAutoStop('وصل للعدد. وقف لوحده.');
+    adhTap();
+    return;
+  }
+  adhTap();
+}
+
+function adhAutoStart() {
+  const s = adhCurrent();
+  if (!s) return;
+  const p = adhPos(s.id);
+  if (p.done) return;
+  adhAutoNote('');
+  if (adhAutoTimer) { adhAutoStop(); return; }
+  adhAutoTimer = setInterval(adhAutoTick, Math.round(adhAuto.iv * 1000));
+  paintAdhAuto(true);
+  paintAdhkar();
+}
+
+function adhAutoStep(d) {
+  const v = adhAuto.iv + d;
+  adhAuto.iv = v < 10 ? Math.max(0.5, Math.round(v * 2) / 2) : Math.min(120, Math.round(v));
+  saveAdhAuto();
+  paintAdhAuto(!!adhAutoTimer);
+  if (adhAutoTimer) {
+    clearInterval(adhAutoTimer);
+    adhAutoTimer = setInterval(adhAutoTick, Math.round(adhAuto.iv * 1000));
+  }
+}
+
 function paintAdhkar() {
   const s = adhCurrent();
   if (!s || !adhEl.sheet) return;
@@ -1579,6 +1679,7 @@ function paintAdhkar() {
     // مكنش زرار، والناس بتدوس عليه ومش بيحصل حاجة.
     adhEl.count.hidden = true;
     adhEl.count.textContent = '';
+    if (adhEl.auto) { adhEl.auto.hidden = true; adhAutoStop(); }
     adhEl.fill.style.width = '100%';
     adhEl.prev.hidden = true;
     adhEl.done.hidden = false;
@@ -1594,6 +1695,12 @@ function paintAdhkar() {
   adhEl.text.textContent = it.t;
   adhEl.ref.textContent = `حصن المسلم · ${latin(String(it.no))}`;
   adhEl.count.textContent = `${latin(String(p.c))} / ${latin(String(it.n))}`;
+  // العدّ التلقائي بيبان بس للذكر اللي بيتكرر — الذكر مرة واحدة مش محتاج مؤقّت.
+  if (adhEl.auto) {
+    adhEl.auto.hidden = !(it.n > 1);
+    if (adhEl.auto.hidden) adhAutoStop();
+    else paintAdhAuto(!!adhAutoTimer);
+  }
   adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
   adhEl.count.hidden = false;
   adhEl.done.hidden = true;
@@ -1647,12 +1754,14 @@ function adhRestart() {
 function openAdhkar() {
   if (!adhEl.sheet) return;
   adhEl.sheet.hidden = false;
+  adhAutoNote('');
   paintAdhkar();
   adhEl.stage.scrollTop = 0;
 }
 
 function closeAdhkar() {
   if (!adhEl.sheet) return;
+  adhAutoStop();
   adhEl.sheet.hidden = true;
 }
 
@@ -1661,6 +1770,22 @@ function initAdhkar() {
   adhEl.btn.addEventListener('click', openAdhkar);
   adhEl.close.addEventListener('click', closeAdhkar);
   adhEl.stage.addEventListener('click', adhTap);
+  if (adhEl.autoBtn) {
+    adhEl.autoBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (adhAutoTimer) { adhAutoStop('وقفت العدّ.'); return; }
+      adhEl.autoCtl.hidden = !adhEl.autoCtl.hidden;
+      paintAdhAuto(false);
+    });
+    adhEl.autoCtl.addEventListener('click', (e) => e.stopPropagation());
+    adhEl.ivMinus.addEventListener('click', (e) => { e.stopPropagation(); adhAutoStep(-0.5); });
+    adhEl.ivPlus.addEventListener('click', (e) => { e.stopPropagation(); adhAutoStep(0.5); });
+    adhEl.autoGo.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (adhAutoTimer) { adhAutoStop('وقفت العدّ.'); return; }
+      adhAutoStart();
+    });
+  }
   adhEl.prev.addEventListener('click', (e) => { e.stopPropagation(); adhStep(-1); });
   if (adhEl.done) adhEl.done.addEventListener('click', (e) => { e.stopPropagation(); closeAdhkar(); });
   adhEl.next.addEventListener('click', (e) => {
@@ -1678,6 +1803,11 @@ function initAdhkar() {
     adhEl.stage.scrollTop = 0;
   });
   paintAdhkarRow();
+
+  // الشاشة قفلت أو التطبيق راح للخلفية: العدّ بيقف، ومابيكمّلش وهو مش قدامه.
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden && adhAutoTimer) adhAutoStop('العدّ وقف لما الشاشة قفلت.');
+  });
 }
 
 initAdhkar();
