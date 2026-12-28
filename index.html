@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=58">
-<link rel="stylesheet" href="styles.css?v=58">
+<link rel="manifest" href="manifest.webmanifest?v=59">
+<link rel="stylesheet" href="styles.css?v=59">
 </head>
 <body>
 
@@ -58,13 +58,6 @@
              stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M20 11a8 8 0 1 0-2.3 5.7"/>
           <path d="M20 5v6h-6"/>
-        </svg>
-      </button>
-      <button id="set-btn" type="button" aria-label="الإعدادات">
-        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
-             stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-          <circle cx="12" cy="12" r="3"/>
-          <path d="M19.4 15a1.7 1.7 0 0 0 .34 1.88l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.88-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09A1.7 1.7 0 0 0 8.94 19.3a1.7 1.7 0 0 0-1.88.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.7 1.7 0 0 0 .34-1.88 1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.7 8.94a1.7 1.7 0 0 0-.34-1.88l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.88.34H9a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56 1.7 1.7 0 0 0 1.88-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.88V9a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.56 1.03z"/>
         </svg>
       </button>
     </div>
@@ -224,6 +217,10 @@
     <p id="credit">
       <a href="https://commons.wikimedia.org/wiki/File:Azan.ogg" target="_blank" rel="noopener">تسجيل الأذان</a>
       <span>Andrewler · CC BY-SA 4.0</span>
+    </p>
+    <p id="credit-fajr">
+      <a href="https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm" target="_blank" rel="noopener">أذان الفجر</a>
+      <span>Islamic Center Malmö · CC BY 3.0</span>
     </p>
   </footer>
 
@@ -593,22 +590,6 @@
     </div>
   </div>
 
-  <div id="fajr-sheet" hidden>
-    <div class="sheet-card" role="dialog" aria-label="الأذان">
-      <p class="sheet-title">الأذان</p>
-      <button id="fajr-row" type="button" class="set-row" aria-pressed="true">
-        <span class="set-text">
-          <span class="set-name">أذان الفجر</span>
-          <span class="set-sub">«الصلاة خير من النوم»</span>
-        </span>
-        <span class="set-switch" aria-hidden="true"><span class="set-knob"></span></span>
-      </button>
-      <p class="set-note">باقي الصلوات على أذانها زي ما هي. لو قفلت الاختيار ده، الفجر يبقى زي باقي الصلوات.</p>
-      <p class="set-credit">تسجيل أذان الفجر: <a href="https://commons.wikimedia.org/wiki/File:Eid_al-Fitr_Fajr_azan_at_Malm%C3%B6_Mosque_-_19_August_2012.webm" target="_blank" rel="noopener">Islamic Center Malmö</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a></p>
-      <button id="fajr-close" type="button" class="sheet-close">إغلاق</button>
-    </div>
-  </div>
-
 </main>
 
 <script>
@@ -633,11 +614,11 @@
   } catch (e) { }
 })();
 </script>
-<script src="adhkar.js?v=58"></script>
-<script src="counter.js?v=58"></script>
-<script src="tasbih.js?v=58"></script>
-<script src="seerah-data.js?v=58"></script>
-<script src="seerah.js?v=58"></script>
-<script type="module" src="app.js?v=58"></script>
+<script src="adhkar.js?v=59"></script>
+<script src="counter.js?v=59"></script>
+<script src="tasbih.js?v=59"></script>
+<script src="seerah-data.js?v=59"></script>
+<script src="seerah.js?v=59"></script>
+<script type="module" src="app.js?v=59"></script>
 </body>
 </html>
