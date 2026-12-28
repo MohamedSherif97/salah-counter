@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=57';
+} from './prayer.js?v=58';
 
 const params = new URLSearchParams(location.search);
 
@@ -31,9 +31,12 @@ const ASR = params.get('asr') === 'hanafi' ? 'hanafi' : 'shafi';
 const LEAD_MINUTES = numParam('lead', 0, 0, 120);
 
 const SOUND_KEY = 'salah.sound.v1';   // the sound switch, remembered on the phone
+const FAJR_KEY = 'salah.fajr.v1';     // أذان الفجر لوحده: فيه «الصلاة خير من النوم»
 /* التسجيل جنب الصفحة في كل مكان: في الموقع على الجذر، وجوّا الحزمة على
    الجذر، وفي النسخة اللي اتنزّلت من النت جنب الصفحة نفسها. */
 const ADHAN_SRC = 'adhan.mp3';
+/* أذان الفجر غير أذان باقي الصلوات: فيه «الصلاة خير من النوم». */
+const ADHAN_FAJR_SRC = 'adhan-fajr.mp3';
 const ADHAN_LATE_MS = 3 * 60000;      // a timer that woke up late still plays
 const PREVIEW_MS = 4000;              // how much plays when the switch is turned on
 
@@ -121,6 +124,7 @@ let tickTimer = 0;
 let noticeTimer = 0;
 let geoBusy = false;
 let soundOn = readSound();
+let fajrAdhan = readFajrAdhan();
 let adhan = null;                   // the recording, made on first use
 let adhanPlaying = false;
 let adhanTimer = 0;
@@ -750,9 +754,79 @@ function paintSound() {
   el.soundBtn.setAttribute('aria-label', soundOn ? 'الأذان شغال. اضغط لتقفله' : 'الأذان مقفول. اضغط تشغله');
 }
 
-function adhanEl() {
+/* الفجر هو الصلاة الجاية؟ التسجيل بيتنزّل بدري في الحالة دي بس. */
+function nextIsFajr() {
+  if (!place) return false;
+  const next = nextPrayer(spec(), Date.now());
+  return !!next && next.key === 'fajr';
+}
+
+/* ------------------------------------------------- أذان الفجر في الإعدادات */
+(function fajrSettings() {
+  const open = document.getElementById('set-btn');
+  const sheet = document.getElementById('fajr-sheet');
+  const row = document.getElementById('fajr-row');
+  const close = document.getElementById('fajr-close');
+  if (!open || !sheet || !row || !close) return;
+
+  const paint = () => {
+    row.setAttribute('aria-pressed', fajrAdhan ? 'true' : 'false');
+  };
+  const shut = () => { sheet.hidden = true; };
+
+  paint();
+  open.addEventListener('click', () => { paint(); sheet.hidden = false; });
+  close.addEventListener('click', shut);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) shut(); });
+  row.addEventListener('click', () => {
+    writeFajrAdhan(!fajrAdhan);
+    paint();
+    showNotice(fajrAdhan
+      ? 'أذان الفجر بقى «الصلاة خير من النوم». باقي الصلوات زي ما هي'
+      : 'أذان الفجر رجع زي باقي الصلوات', true);
+  });
+})();
+
+/* أذان الفجر لوحده، وباقي الصلوات على أذانها. الاختيار محفوظ على التلفون،
+   والافتراضي إنه شغال: هو اللي طلبه. */
+function readFajrAdhan() {
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.fajrAdhan === 'function') {
+      const native = window.AndroidBridge.fajrAdhan();
+      if (native === '0' || native === '1') return native === '1';
+    }
+  } catch (e) { /* a broken bridge falls through to the stored choice */ }
+  try { return localStorage.getItem(FAJR_KEY) !== '0'; } catch (e) { return true; }
+}
+
+function writeFajrAdhan(on) {
+  fajrAdhan = on;
+  try { localStorage.setItem(FAJR_KEY, on ? '1' : '0'); } catch (e) { /* ignore */ }
+  // جوه التطبيق الصوت من الخدمة، فلازم هي كمان تعرف الاختيار.
+  try {
+    if (window.AndroidBridge && typeof window.AndroidBridge.setFajrAdhan === 'function') {
+      window.AndroidBridge.setFajrAdhan(on);
+    }
+  } catch (e) { /* ignore */ }
+  // التسجيل مش بينزل غير لما يختاره، عشان ما ياخدش داتا من غير سبب.
+  if (on) setTimeout(() => { fetch(ADHAN_FAJR_SRC).catch(() => {}); }, 1200);
+}
+
+/* مين اللي هيضرب: الفجر له تسجيله، وباقي الصلوات ليها التسجيل القديم. */
+function adhanSrcFor(id) {
+  const name = String(id || '');
+  return (fajrAdhan && name.indexOf('fajr') === 0) ? ADHAN_FAJR_SRC : ADHAN_SRC;
+}
+
+function adhanEl(id) {
+  const src = adhanSrcFor(id);
+  if (adhan && adhan.dataset.src !== src) {
+    try { adhan.pause(); } catch (e) { /* ignore */ }
+    adhan = null;
+  }
   if (adhan) return adhan;
-  adhan = new Audio(ADHAN_SRC);
+  adhan = new Audio(src);
+  adhan.dataset.src = src;
   adhan.preload = 'auto';
   adhan.addEventListener('ended', () => stopAdhan());
   return adhan;
@@ -800,7 +874,7 @@ function playAdhan(id, ar) {
     return;
   }
 
-  const a = adhanEl();
+  const a = adhanEl(id);
   try { a.currentTime = 0; } catch (e) { /* ignore */ }
   a.muted = false;
   a.volume = 1;
@@ -1361,7 +1435,11 @@ function boot() {
 
   // Pull the recording down once, quietly, so the first adhan is not waiting
   // on the network. The worker keeps the copy, so it plays offline after this.
-  if (soundOn) setTimeout(() => { fetch(ADHAN_SRC).catch(() => {}); }, 2500);
+  if (soundOn) setTimeout(() => {
+    fetch(ADHAN_SRC).catch(() => {});
+    // تسجيل الفجر بيتنزّل بدري لو الفجر هو الصلاة الجاية، مش مع كل فتحة.
+    if (fajrAdhan && nextIsFajr()) fetch(ADHAN_FAJR_SRC).catch(() => {});
+  }, 2500);
 
   tick();
   if (placeIsStale()) askGeo({ silent: !!place });

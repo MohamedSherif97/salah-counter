@@ -136,6 +136,7 @@ button {
 
 #sound-btn,
 #voice-btn,
+#set-btn,
 #refresh-btn {
   display: flex;
   align-items: center;
@@ -151,6 +152,7 @@ button {
 
 #sound-btn:active,
 #voice-btn:active,
+#set-btn:active,
 #refresh-btn:active { background: var(--card-3); color: var(--ink); transform: scale(0.94); }
 
 /* One icon or the other, never both: the switch is the state. */
@@ -932,7 +934,8 @@ body.sound-off #sound-btn { color: var(--dim); }
 
 /* ----------------------------------------------------------------- sheet */
 
-#sheet {
+#sheet,
+#fajr-sheet {
   position: fixed;
   inset: 0;
   z-index: 40;
@@ -945,7 +948,8 @@ body.sound-off #sound-btn { color: var(--dim); }
   backdrop-filter: blur(3px);
 }
 
-#sheet[hidden] { display: none; }
+#sheet[hidden],
+#fajr-sheet[hidden] { display: none; }
 
 .sheet-card {
   position: relative;
@@ -1049,6 +1053,80 @@ body.sound-off #sound-btn { color: var(--dim); }
 }
 
 .sheet-close:active { background: var(--card); color: var(--ink); }
+
+/* ------------------------------------------- أذان الفجر، في الإعدادات */
+.set-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 58px;
+  margin: 10px 0 6px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--card);
+  color: var(--ink);
+  font-family: inherit;
+  text-align: start;
+  transition: background 0.15s;
+}
+
+.set-row:active { background: var(--card-3); }
+
+.set-text {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-inline-end: auto;
+}
+
+.set-name { font-size: 15.5px; font-weight: 600; }
+.set-sub { font-size: 12px; color: var(--gold); }
+
+.set-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 46px;
+  height: 27px;
+  border-radius: 999px;
+  border: 1px solid var(--line-2);
+  background: var(--card-3);
+  transition: background 0.18s, border-color 0.18s;
+}
+
+.set-knob {
+  position: absolute;
+  top: 3px;
+  inset-inline-start: 3px;
+  width: 19px;
+  height: 19px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: inset-inline-start 0.18s, background 0.18s;
+}
+
+.set-row[aria-pressed="true"] .set-switch { background: var(--gold-soft); border-color: var(--gold); }
+.set-row[aria-pressed="true"] .set-knob { inset-inline-start: 22px; background: var(--gold); }
+
+.set-note {
+  margin: 6px 2px 14px;
+  font-size: 11.5px;
+  line-height: 1.7;
+  color: var(--dim);
+}
+
+/* الرخصة بتطلب ذكر المصدر، فمكانه هنا جنب الاختيار نفسه. */
+.set-credit {
+  margin: -6px 2px 14px;
+  font-size: 10.5px;
+  line-height: 1.6;
+  color: var(--dim);
+  text-align: start;
+}
+
+.set-credit a { color: var(--muted); text-decoration: none; border-bottom: 1px dotted var(--line-2); }
+.set-credit a:active { color: var(--gold); }
 
 @media (prefers-reduced-motion: reduce) {
   #refresh-btn.busy svg { animation: none; }
