@@ -15,7 +15,7 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=58';
+} from './prayer.js?v=60';
 
 const params = new URLSearchParams(location.search);
 
@@ -34,6 +34,8 @@ const SOUND_KEY = 'salah.sound.v1';   // the sound switch, remembered on the pho
 /* التسجيل جنب الصفحة في كل مكان: في الموقع على الجذر، وجوّا الحزمة على
    الجذر، وفي النسخة اللي اتنزّلت من النت جنب الصفحة نفسها. */
 const ADHAN_SRC = 'adhan.mp3';
+/* أذان الفجر غير أذان باقي الصلوات: فيه «الصلاة خير من النوم». */
+const ADHAN_FAJR_SRC = 'adhan-fajr.mp3';
 const ADHAN_LATE_MS = 3 * 60000;      // a timer that woke up late still plays
 const PREVIEW_MS = 4000;              // how much plays when the switch is turned on
 
@@ -750,9 +752,28 @@ function paintSound() {
   el.soundBtn.setAttribute('aria-label', soundOn ? 'الأذان شغال. اضغط لتقفله' : 'الأذان مقفول. اضغط تشغله');
 }
 
-function adhanEl() {
+/* الفجر هو الصلاة الجاية؟ تسجيله بيتنزّل بدري في الحالة دي بس. */
+function nextIsFajr() {
+  if (!place) return false;
+  const next = nextPrayer(spec(), Date.now());
+  return !!next && next.key === 'fajr';
+}
+
+/* مين اللي هيضرب: الفجر له تسجيله، وباقي الصلوات ليها التسجيل القديم.
+   مفيش اختيار ومفيش زرار: الفجر دايمًا بأذان الفجر. */
+function adhanSrcFor(id) {
+  return String(id || '').indexOf('fajr') === 0 ? ADHAN_FAJR_SRC : ADHAN_SRC;
+}
+
+function adhanEl(id) {
+  const src = adhanSrcFor(id);
+  if (adhan && adhan.dataset.src !== src) {
+    try { adhan.pause(); } catch (e) { /* ignore */ }
+    adhan = null;
+  }
   if (adhan) return adhan;
-  adhan = new Audio(ADHAN_SRC);
+  adhan = new Audio(src);
+  adhan.dataset.src = src;
   adhan.preload = 'auto';
   adhan.addEventListener('ended', () => stopAdhan());
   return adhan;
@@ -800,7 +821,7 @@ function playAdhan(id, ar) {
     return;
   }
 
-  const a = adhanEl();
+  const a = adhanEl(id);
   try { a.currentTime = 0; } catch (e) { /* ignore */ }
   a.muted = false;
   a.volume = 1;
@@ -1361,7 +1382,11 @@ function boot() {
 
   // Pull the recording down once, quietly, so the first adhan is not waiting
   // on the network. The worker keeps the copy, so it plays offline after this.
-  if (soundOn) setTimeout(() => { fetch(ADHAN_SRC).catch(() => {}); }, 2500);
+  if (soundOn) setTimeout(() => {
+    fetch(ADHAN_SRC).catch(() => {});
+    // تسجيل الفجر بيتنزّل بدري لو الفجر هو الصلاة الجاية، مش مع كل فتحة.
+    if (nextIsFajr()) fetch(ADHAN_FAJR_SRC).catch(() => {});
+  }, 2500);
 
   tick();
   if (placeIsStale()) askGeo({ silent: !!place });
