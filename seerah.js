@@ -6,6 +6,10 @@
   var data = window.SEERAH;
   if (!data || !Array.isArray(data.episodes) || !data.episodes.length) return;
 
+  // الوصف بيتكتب من مكان واحد: بيانات السيرة. السطر في HTML بيفضل فاضي.
+  var subEl = document.querySelector('.sr-sub');
+  if (subEl && data.subtitle) subEl.textContent = data.subtitle;
+
   var KEY = 'seerah-v1';
   var el = {
     btn: document.getElementById('seerah-btn'),

@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=63">
+<link rel="manifest" href="manifest.webmanifest?v=64">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -2605,7 +2605,7 @@ body.sound-off #sound-btn { color: var(--dim); }
       </header>
 
       <div id="sr-list-view">
-        <p class="sr-sub">السيرة من المولد لحد قصيدة أبي قيس في المدينة، من سيرة ابن هشام.</p>
+        <p class="sr-sub"></p>
         <button id="sr-resume" type="button" hidden></button>
         <div id="sr-list" class="sr-list"></div>
         <p class="sr-foot">كل حلقة مصدرها مكتوب في آخرها، والوقائع زي ما النص رواها. السلسلة بتكمل.</p>
@@ -4331,7 +4331,7 @@ window.ADHKAR = {
    شلبي، الطبعة الثانية 1375هـ. أرقام الصفحات من المجلد الأول.
    مفيش تفصيلة ولا جملة حوار مش موجودة في النص. */
 window.SEERAH = {
-  subtitle: 'السيرة من المولد لحد قصيدة أبي قيس في المدينة',
+  subtitle: 'السيرة من المولد لحد قصيدة أبي قيس في المدينة، من سيرة ابن هشام',
   source: 'سيرة ابن هشام — تحقيق مصطفى السقا وإبراهيم الأبياري وعبد الحفيظ شلبي، ط2 1375هـ',
   episodes: [
     {
@@ -5355,6 +5355,10 @@ window.SEERAH = {
 
   var data = window.SEERAH;
   if (!data || !Array.isArray(data.episodes) || !data.episodes.length) return;
+
+  // الوصف بيتكتب من مكان واحد: بيانات السيرة. السطر في HTML بيفضل فاضي.
+  var subEl = document.querySelector('.sr-sub');
+  if (subEl && data.subtitle) subEl.textContent = data.subtitle;
 
   var KEY = 'seerah-v1';
   var el = {
