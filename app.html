@@ -11,7 +11,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=67">
+<link rel="manifest" href="manifest.webmanifest?v=84">
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -649,15 +649,18 @@ body.sound-off #sound-btn { color: var(--dim); }
 #make-ics svg { color: var(--gold); }
 #make-ics:active { background: var(--card-3); transform: scale(0.99); }
 
-#credit {
+#credit,
+#credit-fajr {
   margin: 9px 0 0;
   text-align: center;
   font-size: 10px;
   color: var(--dim);
 }
 
-#credit a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
-#credit span { margin-inline-start: 5px; }
+#credit a,
+#credit-fajr a { color: var(--dim); text-decoration: none; border-bottom: 1px solid rgba(255, 255, 255, 0.1); }
+#credit span,
+#credit-fajr span { margin-inline-start: 5px; }
 
 /* --------------------------------------------------------------- notices */
 
@@ -2270,6 +2273,265 @@ body.sound-off #sound-btn { color: var(--dim); }
   color: var(--gold);
 }
 
+/* ── اقرأ القرآن ───────────────────────────────────────────── */
+#quran-row { flex: 0 0 auto; margin: 8px 14px 0; }
+#quran-btn {
+  display: flex; align-items: center; gap: 8px; width: 100%;
+  padding: 11px 12px; border: 1px solid var(--line); border-radius: 12px;
+  background: var(--card); color: var(--ink-2);
+  font-family: inherit; font-size: 13.5px; text-align: start;
+}
+#quran-btn:active { background: var(--card-2); }
+#quran-btn .log-more { margin-inline-start: auto; color: var(--muted); }
+
+#quran {
+  position: fixed; inset: 0; z-index: 50;
+  display: flex; justify-content: center;
+  background: rgba(4, 4, 6, 0.97);
+  padding: max(10px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+}
+#quran[hidden] { display: none; }
+.qn-card {
+  width: min(430px, 100%); height: 100%;
+  display: flex; flex-direction: column;
+  background: var(--bg); border: 1px solid var(--line);
+  border-radius: var(--r-lg); overflow: hidden;
+}
+.qn-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 13px 14px 11px; border-bottom: 1px solid var(--line);
+}
+.qn-head h2 { margin: 0; font-size: 15px; font-weight: 600; color: var(--ink); }
+.qn-head button {
+  width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 9px; background: transparent; color: var(--muted);
+}
+.qn-meta { margin-inline-start: auto; font-size: 11.5px; color: var(--muted); }
+
+.qn-scroll { flex: 1; min-height: 0; overflow-y: auto; padding: 12px 14px 22px; -webkit-overflow-scrolling: touch; }
+.qn-hint { margin: 0 0 12px; font-size: 11.5px; line-height: 1.7; color: var(--dim); }
+
+.qn-v {
+  margin: 0 0 12px; padding: 12px 12px 8px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--card);
+}
+.qn-ayah { font-size: 21px; line-height: 2.15; color: var(--ink); text-align: start; }
+.qn-wd {
+  border: 0; background: transparent; color: inherit; font: inherit;
+  padding: 0 1px; border-radius: 6px; cursor: pointer;
+}
+.qn-wd:active { background: var(--card-3); }
+.qn-wd.on { background: var(--gold-soft); color: var(--gold); }
+.qn-wd-bare { /* من غير خط تحت الكلمة: الوسم بيتشال عشان الشاشة تفضل نضيفة */ }
+.qn-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 22px; height: 22px; margin-inline-start: 4px; padding: 0 5px;
+  border-radius: 999px; border: 1px solid var(--line-2);
+  font-size: 11px; color: var(--muted); font-variant-numeric: tabular-nums;
+  vertical-align: middle;
+  font-family: inherit;
+  border: 0;
+  cursor: pointer;
+}
+
+.qn-tabs { display: flex; gap: 6px; margin: 10px 0 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+.qn-tabs button {
+  flex: 1; padding: 7px 4px; border-radius: 9px;
+  border: 1px solid var(--line); background: transparent;
+  color: var(--muted); font-family: inherit; font-size: 12px;
+}
+.qn-tabs button.on { background: var(--card-3); border-color: transparent; color: var(--gold); }
+.qn-tabs button:active { background: var(--card-2); }
+
+.qn-panel { padding: 2px 0 2px; }
+.qn-tx p { margin: 0 0 8px; font-size: 14px; line-height: 1.95; color: var(--ink-2); text-align: start; }
+.qn-tx-p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.85; color: var(--ink-2); text-align: start; }
+.qn-src-line { margin: 6px 0 0; font-size: 10.5px; line-height: 1.65; color: var(--dim); }
+.qn-note { margin: 0 0 9px; font-size: 11.5px; line-height: 1.75; color: var(--muted); }
+.qn-sabab-t { margin: 12px 0 6px; font-size: 11.5px; color: var(--gold); }
+.qn-empty { margin: 0 0 10px; font-size: 12px; color: var(--dim); }
+.qn-wip { border: 1px solid var(--line); border-radius: 12px; background: var(--card-2); padding: 12px 13px 4px; }
+.qn-wip b { display: block; margin-bottom: 6px; font-size: 13px; color: var(--gold); }
+.qn-wip p { margin: 0 0 8px; font-size: 12.5px; line-height: 1.85; color: var(--ink-2); text-align: start; }
+.qn-ijaz-k { margin: 10px 0 4px; font-size: 11.5px; color: var(--muted); }
+
+.qn-word { border-top: 1px solid var(--line); background: var(--card-2); padding: 10px 14px 12px; }
+.qn-word[hidden] { display: none; }
+.qn-word-top { display: flex; align-items: center; gap: 8px; }
+.qn-word-top b { font-size: 18px; color: var(--gold); }
+.qn-word-top button {
+  margin-inline-start: auto; width: 26px; height: 26px;
+  display: flex; align-items: center; justify-content: center;
+  border: 0; border-radius: 8px; background: transparent; color: var(--muted);
+}
+.qn-w-m { margin: 6px 0 0; font-size: 14.5px; line-height: 1.85; color: var(--ink); }
+.qn-w-s { margin: 6px 0 0; font-size: 10.5px; line-height: 1.65; color: var(--dim); }
+
+.qn-src { margin: 16px 0 0; font-size: 10.5px; line-height: 1.85; color: var(--dim); }
+.qn-intro {
+  margin: 0 0 12px; padding: 12px;
+  border: 1px solid var(--line-2); border-radius: 14px;
+  background: linear-gradient(180deg, rgba(212,175,110,0.07), transparent);
+}
+.qn-intro-t { margin: 0 0 6px; font-size: 11.5px; color: var(--gold); }
+
+/* سور القرآن — شرايط اختيار السورة */
+.qn-surahs { display: flex; gap: 6px; margin: 0 0 10px; }
+.qn-surahs button {
+  flex: 1;
+  padding: 9px 10px;
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--muted);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.qn-surahs button.on { background: var(--gold-soft); border-color: transparent; color: var(--gold); }
+.qn-surahs button:active { background: var(--card-3); }
+
+/* سطر المفردات تحت الآية */
+.qn-muf {
+  margin: 8px 0 0;
+  padding: 8px 10px;
+  font-size: 11.5px;
+  line-height: 1.85;
+  color: var(--muted);
+  background: var(--card-2);
+  border-radius: 10px;
+  text-align: start;
+}
+.qn-muf b { color: var(--gold); font-weight: 600; }
+
+/* زرار كمّل القراية */
+.qn-more {
+  width: 100%;
+  margin: 14px 0 6px;
+  padding: 12px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--gold);
+  background: var(--card-2);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  cursor: pointer;
+}
+.qn-more:active { background: var(--card-3); }
+.qn-muf-src { color: var(--dim); font-size: 10.5px; }
+.qn-wt { /* كلمة من غير معنى في المعجم: نص عادي، مش زرار */ }
+
+/* مشغل الصوت */
+.qn-player {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--line);
+  background: var(--card-2);
+}
+.qn-player button {
+  font: inherit;
+  font-size: 12.5px;
+  color: var(--ink);
+  background: var(--card-3);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.qn-player button:active { background: var(--card-2); }
+.qn-player button.on { background: var(--gold-soft); border-color: transparent; color: var(--gold); }
+.qn-player #qn-dl { margin-inline-start: auto; font-size: 11.5px; color: var(--muted); }
+.qn-now { font-size: 11.5px; color: var(--gold); }
+.qn-now[hidden] { display: none; }
+
+/* الآية اللي بتتلا */
+.qn-v.playing { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold-soft); }
+.qn-play {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 30px; height: 30px; margin-inline-end: 6px;
+  font-size: 12px; line-height: 1;
+  color: var(--muted); background: transparent;
+  border: 1px solid var(--line); border-radius: 50%;
+  vertical-align: middle;
+  position: relative;
+}
+.qn-play::after { content: ''; position: absolute; inset: -7px; }  /* مساحة دوس أوسع من غير ما الشكل يكبر */
+.qn-play.on { color: var(--gold); border-color: var(--gold); }
+.qn-play:active { background: var(--card-3); }
+
+/* ===== صفحة السورة المتصلة ===== */
+.qn-card { position: relative; }
+.qn-page {
+  direction: rtl;
+  text-align: justify;
+  font-size: 23px;
+  line-height: 2.35;
+  color: var(--ink);
+  padding: 2px 2px 14px;
+  word-spacing: 2px;
+}
+.qn-ayah { cursor: pointer; border-radius: 8px; padding: 2px 2px; transition: background .12s; }
+.qn-ayah:active { background: var(--card-2); }
+.qn-ayah.playing { background: var(--gold-soft); box-shadow: 0 0 0 3px var(--gold-soft); }
+.qn-w { }
+.qn-page .qn-num {
+  display: inline-flex; align-items: center; justify-content: center;
+  min-width: 26px; height: 26px; margin: 0 5px; padding: 0 6px;
+  border-radius: 999px; border: 1px solid var(--line-2);
+  background: var(--card-2);
+  font-family: inherit; font-size: 11.5px; line-height: 1;
+  color: var(--muted); font-variant-numeric: tabular-nums;
+  vertical-align: middle; cursor: pointer;
+}
+.qn-page .qn-num.on { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
+.qn-page .qn-num:active { background: var(--card-3); }
+
+/* ===== كارت الآية ===== */
+.qn-detail {
+  position: absolute; inset: 0; z-index: 6;
+  background: rgba(0, 0, 0, .5);
+  display: flex; align-items: flex-end;
+}
+.qn-detail[hidden] { display: none; }
+.qn-detail-card {
+  width: 100%; max-height: 84%;
+  display: flex; flex-direction: column;
+  background: var(--card);
+  border-top: 1px solid var(--line);
+  border-radius: 18px 18px 0 0;
+  overflow: hidden;
+}
+.qn-detail-head {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 14px; border-bottom: 1px solid var(--line);
+  background: var(--card-2);
+}
+.qn-detail-head b { font-size: 13.5px; color: var(--gold); }
+.qn-detail-head button {
+  font: inherit; font-size: 12px; color: var(--muted);
+  background: transparent; border: 1px solid var(--line);
+  border-radius: 9px; padding: 6px 10px; cursor: pointer;
+}
+.qn-detail-head #qn-d-play { margin-inline-start: auto; color: var(--ink); }
+.qn-detail-head button:active { background: var(--card-3); }
+.qn-detail-scroll { overflow-y: auto; padding: 12px 14px 22px; -webkit-overflow-scrolling: touch; }
+.qn-d-ayah { font-size: 22px; line-height: 2.1; color: var(--ink); text-align: start; margin-bottom: 10px; }
+.qn-d-ayah .qn-wd {
+  font: inherit; color: var(--ink);
+  background: var(--card-2); border: 1px solid var(--line);
+  border-radius: 8px; padding: 1px 6px; margin: 2px 1px; cursor: pointer;
+}
+.qn-d-ayah .qn-wd:focus { outline: none; }
+.qn-d-ayah .qn-wd:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+.qn-d-ayah .qn-wd.on { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
+.qn-d-ayah .qn-wd:active { background: var(--card-3); }
+.qn-d-ayah .qn-wt { color: var(--ink); }
+
 </style>
 </head>
 <body>
@@ -2393,6 +2655,13 @@ body.sound-off #sound-btn { color: var(--dim); }
     <button id="seerah-btn" type="button" aria-haspopup="dialog">
       <span class="sr-row-t">اعرف نبيك</span>
       <span class="sr-row-v" id="seerah-meta">السيرة</span>
+      <span class="log-more">›</span>
+    </button>
+  </section>
+  <section id="quran-row">
+    <button id="quran-btn" type="button" aria-haspopup="dialog">
+      <span class="sr-row-t">اقرأ القرآن</span>
+      <span class="sr-row-v" id="quran-meta">الفاتحة</span>
       <span class="log-more">›</span>
     </button>
   </section>
@@ -2621,6 +2890,67 @@ body.sound-off #sound-btn { color: var(--dim); }
           <div class="sr-take" id="sr-take"></div>
           <p class="sr-src" id="sr-src"></p>
           <button id="sr-next" type="button" class="sr-next"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="quran" hidden>
+    <div class="qn-card" role="dialog" aria-label="اقرأ القرآن">
+      <header class="qn-head">
+        <button id="qn-close" type="button" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <h2 id="qn-title">الفاتحة</h2>
+        <span class="qn-meta" id="qn-meta"></span>
+      </header>
+
+      <div class="qn-player" id="qn-player">
+        <button id="qn-play-all" type="button">
+          <span id="qn-play-ico">▶</span><span id="qn-play-lbl">اسمع السورة</span>
+        </button>
+        <span class="qn-now" id="qn-now" hidden></span>
+        <button id="qn-dl" type="button" title="نزّل صوت السورة للاستماع أوفلاين">نزّل السورة</button>
+      </div>
+
+      <div class="qn-scroll" id="qn-scroll">
+        <div class="qn-surahs" id="qn-surahs">
+          <button type="button" data-s="1" class="on">الفاتحة</button>
+          <button type="button" data-s="2">البقرة</button>
+        </div>
+        <p class="qn-hint">دوس على أي آية يفتح كارت تفسيرها ومفرداتها. والزرار اللي جنب رقم الآية بيشغّل تلاوتها.</p>
+        <div class="qn-page" id="qn-page"></div>
+        <p class="qn-src" id="qn-src"></p>
+      </div>
+
+      <div class="qn-detail" id="qn-detail" hidden>
+        <div class="qn-detail-card" role="dialog" aria-label="تفاصيل الآية">
+          <header class="qn-detail-head">
+            <button id="qn-d-close" type="button" aria-label="إغلاق">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <b id="qn-d-title">الآية</b>
+            <button id="qn-d-play" type="button"><span id="qn-d-ico">▶</span> اسمع</button>
+          </header>
+          <div class="qn-detail-scroll" id="qn-d-scroll">
+            <div class="qn-d-ayah" id="qn-d-ayah"></div>
+            <p class="qn-muf" id="qn-d-muf"></p>
+            <div class="qn-tabs" id="qn-d-tabs"></div>
+            <div class="qn-panel" id="qn-d-panel"></div>
+          </div>
+          <div class="qn-word" id="qn-word" hidden>
+            <div class="qn-word-top">
+              <b id="qn-w">—</b>
+              <button id="qn-w-close" type="button" aria-label="إغلاق المعنى">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+            <p class="qn-w-m" id="qn-w-m"></p>
+            <p class="qn-w-s" id="qn-w-s"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -3513,7 +3843,6 @@ window.ADHKAR = {
   var timer = null;
   var P = pref();
   var beadsFor = 0;
-  var dialCounter = null;   // ربط القرص من counter.js
   var beadEls = [];
   var drag = null;
   var sheetOpenedAt = 0;
@@ -3804,15 +4133,59 @@ window.ADHKAR = {
   }
 
   /* The string is the surface: a finger passing along it lights one bead at a
-     time, and a plain tap is one bead. Counting never goes backwards.
-     التفاعل نفسه (دوسة/لفّة/هزة) بقى في counter.js عشان الأذكار تستخدمه زي ما هو. */
+     time, and a plain tap is one bead. Counting never goes backwards. */
   function bindBeads() {
-    // الهزة في step1 (بتحترم إعداد الهزّاز وقوته)، فالمكوّن مابيهزّش هنا.
-    if (dialCounter) dialCounter.destroy();
-    dialCounter = SalahCounter.bind(el.dial, {
-      stepAngle: function () { return 360 / targetOf(cur(), rec(cur().key)); },
-      onStep: step1,
+    var stepA = function () { return 360 / targetOf(cur(), rec(cur().key)); };
+
+    function angleAt(e) {
+      var rect = el.dial.getBoundingClientRect();
+      var x = e.clientX - (rect.left + rect.width / 2);
+      var y = e.clientY - (rect.top + rect.height / 2);
+      return Math.atan2(y, x) * 180 / Math.PI;
+    }
+
+    el.dial.addEventListener('pointerdown', function (e) {
+      // The beads answer a finger in both modes: the automatic timer is the
+      // optional part, not the counting.
+      drag = { last: angleAt(e), acc: 0, moved: 0, dir: 0 };
+      try { el.dial.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      e.preventDefault();
     });
+
+    el.dial.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var a = angleAt(e);
+      var d = a - drag.last;
+      while (d > 180) d -= 360;
+      while (d < -180) d += 360;
+      drag.last = a;
+      if (!drag.dir) {
+        if (Math.abs(d) > 1.2) drag.dir = d > 0 ? 1 : -1;
+        else return;
+      }
+      if (d * drag.dir <= 0) return;
+      drag.moved += Math.abs(d);
+      drag.acc += Math.abs(d);
+      var step = stepA();
+      while (drag.acc >= step) {
+        drag.acc -= step;
+        step1();
+      }
+      e.preventDefault();
+    });
+
+    function endDrag(e) {
+      if (!drag) return;
+      var wasTap = drag.moved < 8;
+      drag = null;
+      if (wasTap) step1();
+      if (e && e.pointerId != null) {
+        try { el.dial.releasePointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+      }
+    }
+
+    el.dial.addEventListener('pointerup', endDrag);
+    el.dial.addEventListener('pointercancel', endDrag);
   }
 
   /* ---------------------------------------------------------------- counting */
@@ -5493,6 +5866,55 @@ window.SEERAH = {
     },
     {
       id: 42,
+      title: 'تلات إجابات',
+      pages: 'ج1 ص303–313',
+      body: [
+        'قريش سألت تلات أسئلة، والنبي ﷺ قال «غدًا» وما استثناش، والوحي اتأخر خمسة عشر ليلة، وبعدها جاله جبريل بسورة الكهف — ده اللي حكيناه في حلقة ٤١. النهارده الإجابات نفسها، واحدة واحدة.',
+        'وبعدها قصة الفتية، وهي مش بداية السورة — السورة بدأت بالحمد، والقصة بدأت بسؤال راجع: «أم حسبت أن أصحاب الكهف والرقيم كانوا من آياتنا عجبًا» — الكهف ١٨: ٩. وابن إسحاق بيشرحها: «أي قد كان من آياتي فيما وضعت على العباد من حججي ما هو أعجب من ذلك». يعني مش دي أعجب حاجة عند الله.',
+        'وبعدها الحكاية زي ما القرآن حكاها: «إذ أوى الفتية إلى الكهف فقالوا ربنا آتنا من لدنك رحمة وهيئ لنا من أمرنا رشدًا. فضربنا على آذانهم في الكهف سنين عددًا. ثم بعثناهم لنعلم أي الحزبين أحصى لما لبثوا أمدًا» — ١٨: ١٠–١٢.',
+        'ومين هما الفتية؟ «إنهم فتية آمنوا بربهم وزدناهم هدى، وربطنا على قلوبهم إذ قاموا فقالوا ربنا رب السماوات والأرض لن ندعوا من دونه إلهًا لقد قلنا إذًا شططًا» — ١٨: ١٣–١٤. وابن إسحاق بيشرح ختام الآية: «أي لم يشركوا بي كما أشركتم بي ما ليس لكم به علم». يعني الكلام موجّه لقريش، مش للفتية بس.',
+        'والآية اللي بعدها على لسان الفتية عن قومهم: «هؤلاء قومنا اتخذوا من دونه آلهة لولا يأتون عليهم بسلطان بين» — ١٨: ١٥. وابن إسحاق بيشرح «سلطان بين»: «أي بحجة بالغة». وبعدها قرارهم: «وإذ اعتزلتموهم وما يعبدون إلا الله فأووا إلى الكهف ينشر لكم ربكم من رحمته، ويهيئ لكم من أمركم مرفقًا» — ١٨: ١٦.',
+        'وبعدها صورة المكان: «وترى الشمس إذا طلعت تتزاور عن كهفهم ذات اليمين، وإذا غربت تقرضهم ذات الشمال، وهم في فجوة منه» — ١٨: ١٧. وفي نفس الآية المفتاح: «ذلك من آيات الله، من يهد الله فهو المهتد، ومن يضلل فلن تجد له وليًا مرشدًا».',
+        'وابن إسحاق بيربطها بالسؤال: «أي في الحجة على من عرف ذلك من أمورهم من أهل الكتاب، ممن أمر هؤلاء بمسألتك عنهم في صدق نبوتك بتحقيق الخبر عنهم». يعني اللي بعتكم تسألوا عنه، ربنا عارفه أصلًا.',
+        'وبعدها الرهبة: «لو اطلعت عليهم لوليت منهم فرارًا ولملئت منهم رعبًا» — ١٨: ١٨.',
+        'وأما العدد، فالسورة ما جزمتش بيه: «سيقولون ثلاثة رابعهم كلبهم، ويقولون خمسة سادسهم كلبهم، رجمًا بالغيب» — ١٨: ٢٢ — وابن إسحاق بيقول عن «رجمًا بالغيب»: «أي لا علم لهم». وبعدها: «ويقولون سبعة وثامنهم كلبهم، قل ربي أعلم بعدتهم ما يعلمهم إلا قليل» — ١٨: ٢٢. وبعدها الأمر للنبي ﷺ: «فلا تمار فيهم إلا مراءً ظاهرًا» — وابن إسحاق بيقول: «أي لا تكابرهم» — «ولا تستفت فيهم منهم أحدًا» — وابن إسحاق بيكمل: «فإنهم لا علم لهم بهم».',
+        'وفي وسط الحكاية خبر المسجد: «قال الذين غلبوا على أمرهم لنتخذن عليهم مسجدًا» — ١٨: ٢١ — وابن إسحاق بيقول: «أهل السلطان والملك منهم».',
+        'وبعد كل ده، الدرس اللي الحكاية اتبعتت عشانه، وهو نفس الغلطة اللي حصلت قبل خمسة عشر ليلة: «ولا تقولن لشيء إني فاعل ذلك غدًا إلا أن يشاء الله، واذكر ربك إذا نسيت، وقل عسى أن يهدين ربي لأقرب من هذا رشدًا» — ١٨: ٢٣–٢٤. وابن إسحاق بيشرحها: «أي ولا تقولن لشيء سألوك عنه كما قلت في هذا: إني مخبركم غدًا»، وأمره أن يستثني مشيئة الله.',
+        'والمدة: «ولبثوا في كهفهم ثلاث مائة سنين وازدادوا تسعًا» — ١٨: ٢٥ — وابن إسحاق بيقول إن دي حكاية عن قولهم: «أي سيقولون ذلك». وبعدها الحسم: «قل الله أعلم بما لبثوا، له غيب السماوات والأرض، أبصر به وأسمع، ما لهم من دونه من ولي ولا يشرك في حكمه أحدًا» — ١٨: ٢٦ — وابن إسحاق: «أي لم يخف عليه شيء مما سألوك عنه».',
+        'السؤال التاني كان عن «رجل طواف قد بلغ مشارق الأرض ومغاربها». والجواب: «ويسألونك عن ذي القرنين، قل سأتلو عليكم منه ذكرًا. إنا مكنا له في الأرض وآتيناه من كل شيء سببًا فأتبع سببًا» — ١٨: ٨٣–٨٥ — وابن إسحاق بيقول: «حتى انتهى إلى آخر قصة خبره».',
+        'وابن إسحاق بعد كده بيحكي خبر ذي القرنين، وفي آخر الفصل بيوقف ويقول رأيه في سنده وفي نسبته. بيقول: «وكان من خبر ذي القرنين أنه أوتي ما لم يؤت أحد غيره، فمدت له الأسباب حتى انتهى من البلاد إلى مشارق الأرض ومغاربها، لا يطأ أرضًا إلا سلط على أهلها، حتى انتهى من المشرق والمغرب إلى ما ليس وراءه شيء من الخلق».',
+        'ومين كان؟ مفيش جواب قاطع في الكتاب. اللي عند ابن إسحاق رواية عن كتب الأعاجم: «فحَدَّثني من يسوق الأحاديث عن الأعاجم فيما توارثوا من علمه: أن ذا القرنين كان رجلًا من أهل مصر، اسمه مرزبان بن مرذبة اليوناني، من ولد يونان بن يافث بن نوح». وابن هشام بيضيف رواية تانية: «واسمه الإسكندر، وهو الذي بنى الإسكندرية فنسبت إليه». الاتنين روايات، مش تعريف مؤكد.',
+        'وبعدها حديث في الكتاب: «وقد حدثني ثور بن يزيد عن خالد بن معدان الكلاعي، وكان رجلًا قد أدرك: أن رسول الله ﷺ سئل عن ذي القرنين فقال: ملك مسح الأرض من تحتها بالأسباب». وخالد بن معدان تابعي، يعني السند ما بيوصلش لصحابي، فما ينفعش يتقال إن ده حديث متصل بالنبي ﷺ. وخالد بيحكي كمان: «سمع عمر بن الخطاب رجلًا يقول: يا ذا القرنين، فقال عمر: اللهم غفرًا، أما رضيتم أن تسمّوا بالأنبياء حتى تسميتم بالملائكة».',
+        'وبعد ما حكى كل ده، ابن إسحاق نفسه وقف وقال: «الله أعلم أي ذلك كان، أقال ذلك رسول الله ﷺ أم لا؟ فإن كان قاله، فالحق ما قال». يعني ابن إسحاق أورده بإسناد غير متصل، وما جزمش إن النبي ﷺ قاله.',
+        'السؤال التالت كان الروح، وأقصر إجابة في التلاتة: «ويسألونك عن الروح، قل الروح من أمر ربي، وما أوتيتم من العلم إلا قليلًا» — الإسراء ١٧: ٨٥.',
+        'والآية دي عملت مشكلة تانية في المدينة. ابن عباس بيحكي: «لما قدم رسول الله ﷺ المدينة، قالت أحبار يهود: يا محمد، أرأيت قولك: وما أوتيتم من العلم إلا قليلًا — إيانا تريد أم قومك؟ قال: كلًّا. قالوا: فإنك تتلو فيما جاءك: أنا قد أوتينا التوراة فيها بيان كل شيء. فقال رسول الله ﷺ: إنها في علم الله قليل، وعندكم في ذلك ما يكفيكم لو أقمتموه». فأنزل الله: «ولو أن ما في الأرض من شجرة أقلام والبحر يمده من بعده سبعة أبحر ما نفدت كلمات الله، إن الله عزيز حكيم» — لقمان ٣١: ٢٧ — وابن إسحاق بيقول: «أي أن التوراة في هذا من علم الله قليل».',
+        'وبعد كده، الصفحات دي فيها ردود نزلت على طلبات قريش. على الجبال والأرض والموتى: «ولو أن قرآنًا سيرت به الجبال، أو قطعت به الأرض، أو كلم به الموتى، بل لله الأمر جميعًا» — الرعد ١٣: ٣١ — وابن إسحاق: «أي لا أصنع من ذلك إلا ما شئت».',
+        'وعلى «خُذ لنفسك» — الملك والكنز والجنة: «وقالوا مال هذا الرسول يأكل الطعام ويمشي في الأسواق، لولا أنزل إليه ملك فيكون معه نذيرًا، أو يلقى إليه كنز أو تكون له جنة يأكل منها … تبارك الذي إن شاء جعل لك خيرًا من ذلك جنات تجري من تحتها الأنهار ويجعل لك قصورًا» — الفرقان ٢٥: ٧–١٠. وبعدها: «وما أرسلنا قبلك من المرسلين إلا إنهم ليأكلون الطعام ويمشون في الأسواق، وجعلنا بعضكم لبعض فتنة أتصبرون وكان ربك بصيرًا» — ٢٥: ٢٠ — وابن إسحاق: «أي جعلت بعضكم لبعض بلاء لتصبروا، ولو شئت أن أجعل الدنيا مع رسلي فلا يخالفوا لفعلت».',
+        'وعلى كلام عبد الله بن أبي أمية — السلم والسماء كسفًا والملائكة: «وقالوا لن نؤمن لك حتى تفجر لنا من الأرض ينبوعًا … قل سبحان ربي هل كنت إلا بشرًا رسولًا» — الإسراء ١٧: ٩٠–٩٣. وعلى قولهم «رجل باليمامة يقال له الرحمن»: «كذلك أرسلناك في أمة قد خلت من قبلها أمم لتتلوا عليهم الذي أوحينا إليك وهم يكفرون بالرحمن، قل هو ربي لا إله إلا هو عليه توكلت وإليه متاب» — الرعد ١٣: ٣٠. وعلى أبي جهل: «أرأيت الذي ينهى عبدًا إذا صلى … كلا لا تطعه واسجد واقترب» — العلق ٩٦: ٩–١٩. وعلى الأموال اللي عرضوها: «قل ما سألتكم من أجر فهو لكم، إن أجري إلا على الله، وهو على كل شيء شهيد» — سبأ ٣٤: ٤٧.',
+        'وأما سبب الرفض كله، فالكتاب بيقوله صريح: «فلما جاءهم رسول الله ﷺ بما عرفوا من الحق، وعرفوا صدقه فيما حدث، وموقع نبوته فيما جاءهم به من علم الغيوب حين سألوه عما سألوا عنه، حال الحسد منهم له بينهم وبين اتباعه وتصديقه، فعَتَوا على الله وتركوا أمره عيانًا». وقال قائلهم: «لا تسمعوا لهذا القرآن والغوا فيه لعلكم تغلبون» — فصلت ٤١: ٢٦ — وابن إسحاق: «أي اجعلوه لغوًا وباطلًا، واتخذوه هزوًا».',
+        'وفي الآخر، أبو جهل وقف يهزأ ويقول لقريش: «يزعم محمد أنما جنود الله الذين يعذبونكم في النار ويحبسونكم فيها تسعة عشر، وأنتم أكثر الناس عددًا وكثرة، أفيَعجز كل مائة رجل منكم عن رجل منهم؟» فأنزل الله: «وما جعلنا أصحاب النار إلا ملائكة، وما جعلنا عدتهم إلا فتنة للذين كفروا» — المدثر ٧٤: ٣١. و«اللغو» اللي قالوه ما فضلش كلام، بقى سلوك: «فكان الرجل منهم إذا أراد أن يستمع من رسول الله ﷺ بعض ما يتلو من القرآن وهو يصلي، استرق السمع دونهم فرقًا منهم» — يعني بيتسللوا يسمعوا في السر، وهما اللي قالوا «لا تسمعوا».',
+      ],
+      noteTitle: 'ملاحظة على النص',
+      notes: [
+        'المصدر: سيرة ابن هشام، ج1 ص303–313 — قسم «ما أنزله الله تعالى في قصة أصحاب الكهف»، وبعده «ما أنزل الله تعالى في خبر الرجل الطواف»، وبعده «ما أنزل الله تعالى في أمر الروح» والردود اللي بعدها.',
+        '«الرقيم» في الآية: ابن هشام بيقول «الكتاب الذي رُقم فيه بخبرهم».',
+        'حكاية أحبار يهود عن ابن عباس جاية في الكتاب بـ«وحُدِّثت عن ابن عباس» — بلاغ، مش سند موصول.',
+        'خبر ذي القرنين جاي في الكتاب بـ«فحَدَّثني من يسوق الأحاديث عن الأعاجم» — فيه راوٍ مبهم، وابن إسحاق نفسه ما جزمش: «الله أعلم أي ذلك كان، أقال ذلك رسول الله ﷺ أم لا؟».',
+        'حديث «ملك مسح الأرض من تحتها بالأسباب» سنده في الكتاب: «حدثني ثور بن يزيد عن خالد بن معدان الكلاعي، وكان رجلًا قد أدرك» — خالد بن معدان تابعي، فالإسناد ما فيه صحابي.',
+        'عدد أصحاب الكهف: القرآن نقل التلات أقوال وما جزمش بواحد منهم، وردّ العدة لعلم الله: «قل ربي أعلم بعدتهم».',
+        'أسماء ذي القرنين (مرزبان بن مرذبة، والإسكندر) رواية ابن إسحاق عن كتب الأعاجم، مش من القرآن.',
+        'ابن هشام في الصفحات دي بيشرح كلمات كتير (الصعيد، الجرز، الشطط، تزاور، الفجوة، الوصيد، الناد، القبيل، الزخرف) وشواهد شعرية عليها — الحلقة دي سابت الشرح اللغوي والشواهد، وخدت الحكاية والمعنى.',
+        'قاعدة الرسم: الاقتباسات مكتوبة برسم المطبوع زي ما هو — بما فيها الكهف ١٨:١٤ («لن ندعوا»)، والكهف ١٨:١٧ («تتزاور»)، والرعد ١٣:٣٠ («لتتلوا»). الاستثناء الوحيد المقصود: السؤال «ويسئلونك» في المطبوع (الموضعين) كتبته بالرسم القرآني المتداول «ويسألونك» — تغيير موضعي محدود، ومذكور في الجدول.',
+      ],
+      take: [
+        'التلات إجابات: الفتية والرجل الطواف في الكهف، والروح في الإسراء — واللي جامعهم إن العلم قليل.',
+        'القرآن حكى قصة الفتية وما جزمش بعددهم، وابن إسحاق حكى مين ذو القرنين وما جزمش برضه.',
+        'والدرس اللي رجع تاني في السورة هو نفس غلطة «غدًا»: «إلا أن يشاء الله».',
+        'وقريش ما قعدتش تسمع: «لا تسمعوا لهذا القرآن والغوا فيه» — وفي السر كانوا بيتسللوا يسمعوا.'
+      ]
+    },
+    {
+      id: 43,
       title: 'أول من جهر',
       pages: 'ج1 ص314–316',
       body: [
@@ -5749,6 +6171,526 @@ window.SEERAH = {
   };
 
   paintList();
+})();
+
+</script>
+<script>
+/* نص السور — بيتولّد من quran/<n>.json بـtools/quran-text.py. مفيش تعديل يدوي هنا. */
+window.QURAN_TEXT = {"1":{"surah":1,"name":"الفاتحة","revelation":"مكية","ayahCount":7,"textSrc":"النص: النص العثماني من «تنزيل» (tanzil.net) — نسخة رقمية مسمّاة لمصحف المدينة النبوية، طوبقت مع صورة المطبوع (مجمع الملك فهد، ١٤٤١هـ)","wordSrc":"معاني الكلمات: السراج في بيان غريب القرآن — د. محمد الخضيري، ط1 1429هـ، ص 7 (المصدر الوحيد)","tafsirSrc":"التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف","asbabSrc":"أسباب نزول القرآن — أبو الحسن الواحدي، ص 2 (كما في الموسوعة القرآنية)","verses":[{"n":1,"text":"بِسْمِ ٱللَّهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"},{"n":2,"text":"ٱلْحَمْدُ لِلَّهِ رَبِّ ٱلْعَٰلَمِينَ"},{"n":3,"text":"ٱلرَّحْمَٰنِ ٱلرَّحِيمِ"},{"n":4,"text":"مَٰلِكِ يَوْمِ ٱلدِّينِ"},{"n":5,"text":"إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ"},{"n":6,"text":"ٱهْدِنَا ٱلصِّرَٰطَ ٱلْمُسْتَقِيمَ"},{"n":7,"text":"صِرَٰطَ ٱلَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ ٱلْمَغْضُوبِ عَلَيْهِمْ وَلَا ٱلضَّآلِّينَ"}]},"2":{"surah":2,"name":"البقرة","revelation":"مدنية","ayahCount":286,"textSrc":"النص: النص العثماني من «تنزيل» (tanzil.net) — نسخة رقمية مسمّاة لمصحف المدينة النبوية، طوبقت مع صورة المطبوع (مجمع الملك فهد، ١٤٤١هـ)","wordSrc":"معاني الكلمات: السراج في بيان غريب القرآن — د. محمد الخضيري، ط1 1429هـ، ص 8–21 (المصدر الوحيد)","tafsirSrc":"التفسير الميسر — مجمع الملك فهد لطباعة المصحف الشريف","asbabSrc":"أسباب نزول القرآن — أبو الحسن الواحدي — 30 آية ليها سبب مروي، ص 3–32 في النسخة الرقمية (الترقيم الورقي لسه متحققش)","verses":[{"n":1,"text":"الٓمٓ"},{"n":2,"text":"ذَٰلِكَ ٱلْكِتَٰبُ لَا رَيْبَۛ فِيهِۛ هُدًى لِّلْمُتَّقِينَ"},{"n":3,"text":"ٱلَّذِينَ يُؤْمِنُونَ بِٱلْغَيْبِ وَيُقِيمُونَ ٱلصَّلَوٰةَ وَمِمَّا رَزَقْنَٰهُمْ يُنفِقُونَ"},{"n":4,"text":"وَٱلَّذِينَ يُؤْمِنُونَ بِمَآ أُنزِلَ إِلَيْكَ وَمَآ أُنزِلَ مِن قَبْلِكَ وَبِٱلْـَٔاخِرَةِ هُمْ يُوقِنُونَ"},{"n":5,"text":"أُو۟لَٰٓئِكَ عَلَىٰ هُدًى مِّن رَّبِّهِمْۖ وَأُو۟لَٰٓئِكَ هُمُ ٱلْمُفْلِحُونَ"},{"n":6,"text":"إِنَّ ٱلَّذِينَ كَفَرُوا۟ سَوَآءٌ عَلَيْهِمْ ءَأَنذَرْتَهُمْ أَمْ لَمْ تُنذِرْهُمْ لَا يُؤْمِنُونَ"},{"n":7,"text":"خَتَمَ ٱللَّهُ عَلَىٰ قُلُوبِهِمْ وَعَلَىٰ سَمْعِهِمْۖ وَعَلَىٰٓ أَبْصَٰرِهِمْ غِشَٰوَةٌۖ وَلَهُمْ عَذَابٌ عَظِيمٌ"},{"n":8,"text":"وَمِنَ ٱلنَّاسِ مَن يَقُولُ ءَامَنَّا بِٱللَّهِ وَبِٱلْيَوْمِ ٱلْـَٔاخِرِ وَمَا هُم بِمُؤْمِنِينَ"},{"n":9,"text":"يُخَٰدِعُونَ ٱللَّهَ وَٱلَّذِينَ ءَامَنُوا۟ وَمَا يَخْدَعُونَ إِلَّآ أَنفُسَهُمْ وَمَا يَشْعُرُونَ"},{"n":10,"text":"فِى قُلُوبِهِم مَّرَضٌ فَزَادَهُمُ ٱللَّهُ مَرَضًاۖ وَلَهُمْ عَذَابٌ أَلِيمٌۢ بِمَا كَانُوا۟ يَكْذِبُونَ"},{"n":11,"text":"وَإِذَا قِيلَ لَهُمْ لَا تُفْسِدُوا۟ فِى ٱلْأَرْضِ قَالُوٓا۟ إِنَّمَا نَحْنُ مُصْلِحُونَ"},{"n":12,"text":"أَلَآ إِنَّهُمْ هُمُ ٱلْمُفْسِدُونَ وَلَٰكِن لَّا يَشْعُرُونَ"},{"n":13,"text":"وَإِذَا قِيلَ لَهُمْ ءَامِنُوا۟ كَمَآ ءَامَنَ ٱلنَّاسُ قَالُوٓا۟ أَنُؤْمِنُ كَمَآ ءَامَنَ ٱلسُّفَهَآءُۗ أَلَآ إِنَّهُمْ هُمُ ٱلسُّفَهَآءُ وَلَٰكِن لَّا يَعْلَمُونَ"},{"n":14,"text":"وَإِذَا لَقُوا۟ ٱلَّذِينَ ءَامَنُوا۟ قَالُوٓا۟ ءَامَنَّا وَإِذَا خَلَوْا۟ إِلَىٰ شَيَٰطِينِهِمْ قَالُوٓا۟ إِنَّا مَعَكُمْ إِنَّمَا نَحْنُ مُسْتَهْزِءُونَ"},{"n":15,"text":"ٱللَّهُ يَسْتَهْزِئُ بِهِمْ وَيَمُدُّهُمْ فِى طُغْيَٰنِهِمْ يَعْمَهُونَ"},{"n":16,"text":"أُو۟لَٰٓئِكَ ٱلَّذِينَ ٱشْتَرَوُا۟ ٱلضَّلَٰلَةَ بِٱلْهُدَىٰ فَمَا رَبِحَت تِّجَٰرَتُهُمْ وَمَا كَانُوا۟ مُهْتَدِينَ"},{"n":17,"text":"مَثَلُهُمْ كَمَثَلِ ٱلَّذِى ٱسْتَوْقَدَ نَارًا فَلَمَّآ أَضَآءَتْ مَا حَوْلَهُۥ ذَهَبَ ٱللَّهُ بِنُورِهِمْ وَتَرَكَهُمْ فِى ظُلُمَٰتٍ لَّا يُبْصِرُونَ"},{"n":18,"text":"صُمٌّۢ بُكْمٌ عُمْىٌ فَهُمْ لَا يَرْجِعُونَ"},{"n":19,"text":"أَوْ كَصَيِّبٍ مِّنَ ٱلسَّمَآءِ فِيهِ ظُلُمَٰتٌ وَرَعْدٌ وَبَرْقٌ يَجْعَلُونَ أَصَٰبِعَهُمْ فِىٓ ءَاذَانِهِم مِّنَ ٱلصَّوَٰعِقِ حَذَرَ ٱلْمَوْتِۚ وَٱللَّهُ مُحِيطٌۢ بِٱلْكَٰفِرِينَ"},{"n":20,"text":"يَكَادُ ٱلْبَرْقُ يَخْطَفُ أَبْصَٰرَهُمْۖ كُلَّمَآ أَضَآءَ لَهُم مَّشَوْا۟ فِيهِ وَإِذَآ أَظْلَمَ عَلَيْهِمْ قَامُوا۟ۚ وَلَوْ شَآءَ ٱللَّهُ لَذَهَبَ بِسَمْعِهِمْ وَأَبْصَٰرِهِمْۚ إِنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ"},{"n":21,"text":"يَٰٓأَيُّهَا ٱلنَّاسُ ٱعْبُدُوا۟ رَبَّكُمُ ٱلَّذِى خَلَقَكُمْ وَٱلَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ"},{"n":22,"text":"ٱلَّذِى جَعَلَ لَكُمُ ٱلْأَرْضَ فِرَٰشًا وَٱلسَّمَآءَ بِنَآءً وَأَنزَلَ مِنَ ٱلسَّمَآءِ مَآءً فَأَخْرَجَ بِهِۦ مِنَ ٱلثَّمَرَٰتِ رِزْقًا لَّكُمْۖ فَلَا تَجْعَلُوا۟ لِلَّهِ أَندَادًا وَأَنتُمْ تَعْلَمُونَ"},{"n":23,"text":"وَإِن كُنتُمْ فِى رَيْبٍ مِّمَّا نَزَّلْنَا عَلَىٰ عَبْدِنَا فَأْتُوا۟ بِسُورَةٍ مِّن مِّثْلِهِۦ وَٱدْعُوا۟ شُهَدَآءَكُم مِّن دُونِ ٱللَّهِ إِن كُنتُمْ صَٰدِقِينَ"},{"n":24,"text":"فَإِن لَّمْ تَفْعَلُوا۟ وَلَن تَفْعَلُوا۟ فَٱتَّقُوا۟ ٱلنَّارَ ٱلَّتِى وَقُودُهَا ٱلنَّاسُ وَٱلْحِجَارَةُۖ أُعِدَّتْ لِلْكَٰفِرِينَ"},{"n":25,"text":"وَبَشِّرِ ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ أَنَّ لَهُمْ جَنَّٰتٍ تَجْرِى مِن تَحْتِهَا ٱلْأَنْهَٰرُۖ كُلَّمَا رُزِقُوا۟ مِنْهَا مِن ثَمَرَةٍ رِّزْقًاۙ قَالُوا۟ هَٰذَا ٱلَّذِى رُزِقْنَا مِن قَبْلُۖ وَأُتُوا۟ بِهِۦ مُتَشَٰبِهًاۖ وَلَهُمْ فِيهَآ أَزْوَٰجٌ مُّطَهَّرَةٌۖ وَهُمْ فِيهَا خَٰلِدُونَ"},{"n":26,"text":"إِنَّ ٱللَّهَ لَا يَسْتَحْىِۦٓ أَن يَضْرِبَ مَثَلًا مَّا بَعُوضَةً فَمَا فَوْقَهَاۚ فَأَمَّا ٱلَّذِينَ ءَامَنُوا۟ فَيَعْلَمُونَ أَنَّهُ ٱلْحَقُّ مِن رَّبِّهِمْۖ وَأَمَّا ٱلَّذِينَ كَفَرُوا۟ فَيَقُولُونَ مَاذَآ أَرَادَ ٱللَّهُ بِهَٰذَا مَثَلًاۘ يُضِلُّ بِهِۦ كَثِيرًا وَيَهْدِى بِهِۦ كَثِيرًاۚ وَمَا يُضِلُّ بِهِۦٓ إِلَّا ٱلْفَٰسِقِينَ"},{"n":27,"text":"ٱلَّذِينَ يَنقُضُونَ عَهْدَ ٱللَّهِ مِنۢ بَعْدِ مِيثَٰقِهِۦ وَيَقْطَعُونَ مَآ أَمَرَ ٱللَّهُ بِهِۦٓ أَن يُوصَلَ وَيُفْسِدُونَ فِى ٱلْأَرْضِۚ أُو۟لَٰٓئِكَ هُمُ ٱلْخَٰسِرُونَ"},{"n":28,"text":"كَيْفَ تَكْفُرُونَ بِٱللَّهِ وَكُنتُمْ أَمْوَٰتًا فَأَحْيَٰكُمْۖ ثُمَّ يُمِيتُكُمْ ثُمَّ يُحْيِيكُمْ ثُمَّ إِلَيْهِ تُرْجَعُونَ"},{"n":29,"text":"هُوَ ٱلَّذِى خَلَقَ لَكُم مَّا فِى ٱلْأَرْضِ جَمِيعًا ثُمَّ ٱسْتَوَىٰٓ إِلَى ٱلسَّمَآءِ فَسَوَّىٰهُنَّ سَبْعَ سَمَٰوَٰتٍۚ وَهُوَ بِكُلِّ شَىْءٍ عَلِيمٌ"},{"n":30,"text":"وَإِذْ قَالَ رَبُّكَ لِلْمَلَٰٓئِكَةِ إِنِّى جَاعِلٌ فِى ٱلْأَرْضِ خَلِيفَةًۖ قَالُوٓا۟ أَتَجْعَلُ فِيهَا مَن يُفْسِدُ فِيهَا وَيَسْفِكُ ٱلدِّمَآءَ وَنَحْنُ نُسَبِّحُ بِحَمْدِكَ وَنُقَدِّسُ لَكَۖ قَالَ إِنِّىٓ أَعْلَمُ مَا لَا تَعْلَمُونَ"},{"n":31,"text":"وَعَلَّمَ ءَادَمَ ٱلْأَسْمَآءَ كُلَّهَا ثُمَّ عَرَضَهُمْ عَلَى ٱلْمَلَٰٓئِكَةِ فَقَالَ أَنۢبِـُٔونِى بِأَسْمَآءِ هَٰٓؤُلَآءِ إِن كُنتُمْ صَٰدِقِينَ"},{"n":32,"text":"قَالُوا۟ سُبْحَٰنَكَ لَا عِلْمَ لَنَآ إِلَّا مَا عَلَّمْتَنَآۖ إِنَّكَ أَنتَ ٱلْعَلِيمُ ٱلْحَكِيمُ"},{"n":33,"text":"قَالَ يَٰٓـَٔادَمُ أَنۢبِئْهُم بِأَسْمَآئِهِمْۖ فَلَمَّآ أَنۢبَأَهُم بِأَسْمَآئِهِمْ قَالَ أَلَمْ أَقُل لَّكُمْ إِنِّىٓ أَعْلَمُ غَيْبَ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَأَعْلَمُ مَا تُبْدُونَ وَمَا كُنتُمْ تَكْتُمُونَ"},{"n":34,"text":"وَإِذْ قُلْنَا لِلْمَلَٰٓئِكَةِ ٱسْجُدُوا۟ لِـَٔادَمَ فَسَجَدُوٓا۟ إِلَّآ إِبْلِيسَ أَبَىٰ وَٱسْتَكْبَرَ وَكَانَ مِنَ ٱلْكَٰفِرِينَ"},{"n":35,"text":"وَقُلْنَا يَٰٓـَٔادَمُ ٱسْكُنْ أَنتَ وَزَوْجُكَ ٱلْجَنَّةَ وَكُلَا مِنْهَا رَغَدًا حَيْثُ شِئْتُمَا وَلَا تَقْرَبَا هَٰذِهِ ٱلشَّجَرَةَ فَتَكُونَا مِنَ ٱلظَّٰلِمِينَ"},{"n":36,"text":"فَأَزَلَّهُمَا ٱلشَّيْطَٰنُ عَنْهَا فَأَخْرَجَهُمَا مِمَّا كَانَا فِيهِۖ وَقُلْنَا ٱهْبِطُوا۟ بَعْضُكُمْ لِبَعْضٍ عَدُوٌّۖ وَلَكُمْ فِى ٱلْأَرْضِ مُسْتَقَرٌّ وَمَتَٰعٌ إِلَىٰ حِينٍ"},{"n":37,"text":"فَتَلَقَّىٰٓ ءَادَمُ مِن رَّبِّهِۦ كَلِمَٰتٍ فَتَابَ عَلَيْهِۚ إِنَّهُۥ هُوَ ٱلتَّوَّابُ ٱلرَّحِيمُ"},{"n":38,"text":"قُلْنَا ٱهْبِطُوا۟ مِنْهَا جَمِيعًاۖ فَإِمَّا يَأْتِيَنَّكُم مِّنِّى هُدًى فَمَن تَبِعَ هُدَاىَ فَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ"},{"n":39,"text":"وَٱلَّذِينَ كَفَرُوا۟ وَكَذَّبُوا۟ بِـَٔايَٰتِنَآ أُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِۖ هُمْ فِيهَا خَٰلِدُونَ"},{"n":40,"text":"يَٰبَنِىٓ إِسْرَٰٓءِيلَ ٱذْكُرُوا۟ نِعْمَتِىَ ٱلَّتِىٓ أَنْعَمْتُ عَلَيْكُمْ وَأَوْفُوا۟ بِعَهْدِىٓ أُوفِ بِعَهْدِكُمْ وَإِيَّٰىَ فَٱرْهَبُونِ"},{"n":41,"text":"وَءَامِنُوا۟ بِمَآ أَنزَلْتُ مُصَدِّقًا لِّمَا مَعَكُمْ وَلَا تَكُونُوٓا۟ أَوَّلَ كَافِرٍۭ بِهِۦۖ وَلَا تَشْتَرُوا۟ بِـَٔايَٰتِى ثَمَنًا قَلِيلًا وَإِيَّٰىَ فَٱتَّقُونِ"},{"n":42,"text":"وَلَا تَلْبِسُوا۟ ٱلْحَقَّ بِٱلْبَٰطِلِ وَتَكْتُمُوا۟ ٱلْحَقَّ وَأَنتُمْ تَعْلَمُونَ"},{"n":43,"text":"وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ وَٱرْكَعُوا۟ مَعَ ٱلرَّٰكِعِينَ"},{"n":44,"text":"أَتَأْمُرُونَ ٱلنَّاسَ بِٱلْبِرِّ وَتَنسَوْنَ أَنفُسَكُمْ وَأَنتُمْ تَتْلُونَ ٱلْكِتَٰبَۚ أَفَلَا تَعْقِلُونَ"},{"n":45,"text":"وَٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِۚ وَإِنَّهَا لَكَبِيرَةٌ إِلَّا عَلَى ٱلْخَٰشِعِينَ"},{"n":46,"text":"ٱلَّذِينَ يَظُنُّونَ أَنَّهُم مُّلَٰقُوا۟ رَبِّهِمْ وَأَنَّهُمْ إِلَيْهِ رَٰجِعُونَ"},{"n":47,"text":"يَٰبَنِىٓ إِسْرَٰٓءِيلَ ٱذْكُرُوا۟ نِعْمَتِىَ ٱلَّتِىٓ أَنْعَمْتُ عَلَيْكُمْ وَأَنِّى فَضَّلْتُكُمْ عَلَى ٱلْعَٰلَمِينَ"},{"n":48,"text":"وَٱتَّقُوا۟ يَوْمًا لَّا تَجْزِى نَفْسٌ عَن نَّفْسٍ شَيْـًٔا وَلَا يُقْبَلُ مِنْهَا شَفَٰعَةٌ وَلَا يُؤْخَذُ مِنْهَا عَدْلٌ وَلَا هُمْ يُنصَرُونَ"},{"n":49,"text":"وَإِذْ نَجَّيْنَٰكُم مِّنْ ءَالِ فِرْعَوْنَ يَسُومُونَكُمْ سُوٓءَ ٱلْعَذَابِ يُذَبِّحُونَ أَبْنَآءَكُمْ وَيَسْتَحْيُونَ نِسَآءَكُمْۚ وَفِى ذَٰلِكُم بَلَآءٌ مِّن رَّبِّكُمْ عَظِيمٌ"},{"n":50,"text":"وَإِذْ فَرَقْنَا بِكُمُ ٱلْبَحْرَ فَأَنجَيْنَٰكُمْ وَأَغْرَقْنَآ ءَالَ فِرْعَوْنَ وَأَنتُمْ تَنظُرُونَ"},{"n":51,"text":"وَإِذْ وَٰعَدْنَا مُوسَىٰٓ أَرْبَعِينَ لَيْلَةً ثُمَّ ٱتَّخَذْتُمُ ٱلْعِجْلَ مِنۢ بَعْدِهِۦ وَأَنتُمْ ظَٰلِمُونَ"},{"n":52,"text":"ثُمَّ عَفَوْنَا عَنكُم مِّنۢ بَعْدِ ذَٰلِكَ لَعَلَّكُمْ تَشْكُرُونَ"},{"n":53,"text":"وَإِذْ ءَاتَيْنَا مُوسَى ٱلْكِتَٰبَ وَٱلْفُرْقَانَ لَعَلَّكُمْ تَهْتَدُونَ"},{"n":54,"text":"وَإِذْ قَالَ مُوسَىٰ لِقَوْمِهِۦ يَٰقَوْمِ إِنَّكُمْ ظَلَمْتُمْ أَنفُسَكُم بِٱتِّخَاذِكُمُ ٱلْعِجْلَ فَتُوبُوٓا۟ إِلَىٰ بَارِئِكُمْ فَٱقْتُلُوٓا۟ أَنفُسَكُمْ ذَٰلِكُمْ خَيْرٌ لَّكُمْ عِندَ بَارِئِكُمْ فَتَابَ عَلَيْكُمْۚ إِنَّهُۥ هُوَ ٱلتَّوَّابُ ٱلرَّحِيمُ"},{"n":55,"text":"وَإِذْ قُلْتُمْ يَٰمُوسَىٰ لَن نُّؤْمِنَ لَكَ حَتَّىٰ نَرَى ٱللَّهَ جَهْرَةً فَأَخَذَتْكُمُ ٱلصَّٰعِقَةُ وَأَنتُمْ تَنظُرُونَ"},{"n":56,"text":"ثُمَّ بَعَثْنَٰكُم مِّنۢ بَعْدِ مَوْتِكُمْ لَعَلَّكُمْ تَشْكُرُونَ"},{"n":57,"text":"وَظَلَّلْنَا عَلَيْكُمُ ٱلْغَمَامَ وَأَنزَلْنَا عَلَيْكُمُ ٱلْمَنَّ وَٱلسَّلْوَىٰۖ كُلُوا۟ مِن طَيِّبَٰتِ مَا رَزَقْنَٰكُمْۖ وَمَا ظَلَمُونَا وَلَٰكِن كَانُوٓا۟ أَنفُسَهُمْ يَظْلِمُونَ"},{"n":58,"text":"وَإِذْ قُلْنَا ٱدْخُلُوا۟ هَٰذِهِ ٱلْقَرْيَةَ فَكُلُوا۟ مِنْهَا حَيْثُ شِئْتُمْ رَغَدًا وَٱدْخُلُوا۟ ٱلْبَابَ سُجَّدًا وَقُولُوا۟ حِطَّةٌ نَّغْفِرْ لَكُمْ خَطَٰيَٰكُمْۚ وَسَنَزِيدُ ٱلْمُحْسِنِينَ"},{"n":59,"text":"فَبَدَّلَ ٱلَّذِينَ ظَلَمُوا۟ قَوْلًا غَيْرَ ٱلَّذِى قِيلَ لَهُمْ فَأَنزَلْنَا عَلَى ٱلَّذِينَ ظَلَمُوا۟ رِجْزًا مِّنَ ٱلسَّمَآءِ بِمَا كَانُوا۟ يَفْسُقُونَ"},{"n":60,"text":"وَإِذِ ٱسْتَسْقَىٰ مُوسَىٰ لِقَوْمِهِۦ فَقُلْنَا ٱضْرِب بِّعَصَاكَ ٱلْحَجَرَۖ فَٱنفَجَرَتْ مِنْهُ ٱثْنَتَا عَشْرَةَ عَيْنًاۖ قَدْ عَلِمَ كُلُّ أُنَاسٍ مَّشْرَبَهُمْۖ كُلُوا۟ وَٱشْرَبُوا۟ مِن رِّزْقِ ٱللَّهِ وَلَا تَعْثَوْا۟ فِى ٱلْأَرْضِ مُفْسِدِينَ"},{"n":61,"text":"وَإِذْ قُلْتُمْ يَٰمُوسَىٰ لَن نَّصْبِرَ عَلَىٰ طَعَامٍ وَٰحِدٍ فَٱدْعُ لَنَا رَبَّكَ يُخْرِجْ لَنَا مِمَّا تُنۢبِتُ ٱلْأَرْضُ مِنۢ بَقْلِهَا وَقِثَّآئِهَا وَفُومِهَا وَعَدَسِهَا وَبَصَلِهَاۖ قَالَ أَتَسْتَبْدِلُونَ ٱلَّذِى هُوَ أَدْنَىٰ بِٱلَّذِى هُوَ خَيْرٌۚ ٱهْبِطُوا۟ مِصْرًا فَإِنَّ لَكُم مَّا سَأَلْتُمْۗ وَضُرِبَتْ عَلَيْهِمُ ٱلذِّلَّةُ وَٱلْمَسْكَنَةُ وَبَآءُو بِغَضَبٍ مِّنَ ٱللَّهِۗ ذَٰلِكَ بِأَنَّهُمْ كَانُوا۟ يَكْفُرُونَ بِـَٔايَٰتِ ٱللَّهِ وَيَقْتُلُونَ ٱلنَّبِيِّـۧنَ بِغَيْرِ ٱلْحَقِّۗ ذَٰلِكَ بِمَا عَصَوا۟ وَّكَانُوا۟ يَعْتَدُونَ"},{"n":62,"text":"إِنَّ ٱلَّذِينَ ءَامَنُوا۟ وَٱلَّذِينَ هَادُوا۟ وَٱلنَّصَٰرَىٰ وَٱلصَّٰبِـِٔينَ مَنْ ءَامَنَ بِٱللَّهِ وَٱلْيَوْمِ ٱلْـَٔاخِرِ وَعَمِلَ صَٰلِحًا فَلَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ"},{"n":63,"text":"وَإِذْ أَخَذْنَا مِيثَٰقَكُمْ وَرَفَعْنَا فَوْقَكُمُ ٱلطُّورَ خُذُوا۟ مَآ ءَاتَيْنَٰكُم بِقُوَّةٍ وَٱذْكُرُوا۟ مَا فِيهِ لَعَلَّكُمْ تَتَّقُونَ"},{"n":64,"text":"ثُمَّ تَوَلَّيْتُم مِّنۢ بَعْدِ ذَٰلِكَۖ فَلَوْلَا فَضْلُ ٱللَّهِ عَلَيْكُمْ وَرَحْمَتُهُۥ لَكُنتُم مِّنَ ٱلْخَٰسِرِينَ"},{"n":65,"text":"وَلَقَدْ عَلِمْتُمُ ٱلَّذِينَ ٱعْتَدَوْا۟ مِنكُمْ فِى ٱلسَّبْتِ فَقُلْنَا لَهُمْ كُونُوا۟ قِرَدَةً خَٰسِـِٔينَ"},{"n":66,"text":"فَجَعَلْنَٰهَا نَكَٰلًا لِّمَا بَيْنَ يَدَيْهَا وَمَا خَلْفَهَا وَمَوْعِظَةً لِّلْمُتَّقِينَ"},{"n":67,"text":"وَإِذْ قَالَ مُوسَىٰ لِقَوْمِهِۦٓ إِنَّ ٱللَّهَ يَأْمُرُكُمْ أَن تَذْبَحُوا۟ بَقَرَةًۖ قَالُوٓا۟ أَتَتَّخِذُنَا هُزُوًاۖ قَالَ أَعُوذُ بِٱللَّهِ أَنْ أَكُونَ مِنَ ٱلْجَٰهِلِينَ"},{"n":68,"text":"قَالُوا۟ ٱدْعُ لَنَا رَبَّكَ يُبَيِّن لَّنَا مَا هِىَۚ قَالَ إِنَّهُۥ يَقُولُ إِنَّهَا بَقَرَةٌ لَّا فَارِضٌ وَلَا بِكْرٌ عَوَانٌۢ بَيْنَ ذَٰلِكَۖ فَٱفْعَلُوا۟ مَا تُؤْمَرُونَ"},{"n":69,"text":"قَالُوا۟ ٱدْعُ لَنَا رَبَّكَ يُبَيِّن لَّنَا مَا لَوْنُهَاۚ قَالَ إِنَّهُۥ يَقُولُ إِنَّهَا بَقَرَةٌ صَفْرَآءُ فَاقِعٌ لَّوْنُهَا تَسُرُّ ٱلنَّٰظِرِينَ"},{"n":70,"text":"قَالُوا۟ ٱدْعُ لَنَا رَبَّكَ يُبَيِّن لَّنَا مَا هِىَ إِنَّ ٱلْبَقَرَ تَشَٰبَهَ عَلَيْنَا وَإِنَّآ إِن شَآءَ ٱللَّهُ لَمُهْتَدُونَ"},{"n":71,"text":"قَالَ إِنَّهُۥ يَقُولُ إِنَّهَا بَقَرَةٌ لَّا ذَلُولٌ تُثِيرُ ٱلْأَرْضَ وَلَا تَسْقِى ٱلْحَرْثَ مُسَلَّمَةٌ لَّا شِيَةَ فِيهَاۚ قَالُوا۟ ٱلْـَٰٔنَ جِئْتَ بِٱلْحَقِّۚ فَذَبَحُوهَا وَمَا كَادُوا۟ يَفْعَلُونَ"},{"n":72,"text":"وَإِذْ قَتَلْتُمْ نَفْسًا فَٱدَّٰرَْٰٔتُمْ فِيهَاۖ وَٱللَّهُ مُخْرِجٌ مَّا كُنتُمْ تَكْتُمُونَ"},{"n":73,"text":"فَقُلْنَا ٱضْرِبُوهُ بِبَعْضِهَاۚ كَذَٰلِكَ يُحْىِ ٱللَّهُ ٱلْمَوْتَىٰ وَيُرِيكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَعْقِلُونَ"},{"n":74,"text":"ثُمَّ قَسَتْ قُلُوبُكُم مِّنۢ بَعْدِ ذَٰلِكَ فَهِىَ كَٱلْحِجَارَةِ أَوْ أَشَدُّ قَسْوَةًۚ وَإِنَّ مِنَ ٱلْحِجَارَةِ لَمَا يَتَفَجَّرُ مِنْهُ ٱلْأَنْهَٰرُۚ وَإِنَّ مِنْهَا لَمَا يَشَّقَّقُ فَيَخْرُجُ مِنْهُ ٱلْمَآءُۚ وَإِنَّ مِنْهَا لَمَا يَهْبِطُ مِنْ خَشْيَةِ ٱللَّهِۗ وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا تَعْمَلُونَ"},{"n":75,"text":"أَفَتَطْمَعُونَ أَن يُؤْمِنُوا۟ لَكُمْ وَقَدْ كَانَ فَرِيقٌ مِّنْهُمْ يَسْمَعُونَ كَلَٰمَ ٱللَّهِ ثُمَّ يُحَرِّفُونَهُۥ مِنۢ بَعْدِ مَا عَقَلُوهُ وَهُمْ يَعْلَمُونَ"},{"n":76,"text":"وَإِذَا لَقُوا۟ ٱلَّذِينَ ءَامَنُوا۟ قَالُوٓا۟ ءَامَنَّا وَإِذَا خَلَا بَعْضُهُمْ إِلَىٰ بَعْضٍ قَالُوٓا۟ أَتُحَدِّثُونَهُم بِمَا فَتَحَ ٱللَّهُ عَلَيْكُمْ لِيُحَآجُّوكُم بِهِۦ عِندَ رَبِّكُمْۚ أَفَلَا تَعْقِلُونَ"},{"n":77,"text":"أَوَلَا يَعْلَمُونَ أَنَّ ٱللَّهَ يَعْلَمُ مَا يُسِرُّونَ وَمَا يُعْلِنُونَ"},{"n":78,"text":"وَمِنْهُمْ أُمِّيُّونَ لَا يَعْلَمُونَ ٱلْكِتَٰبَ إِلَّآ أَمَانِىَّ وَإِنْ هُمْ إِلَّا يَظُنُّونَ"},{"n":79,"text":"فَوَيْلٌ لِّلَّذِينَ يَكْتُبُونَ ٱلْكِتَٰبَ بِأَيْدِيهِمْ ثُمَّ يَقُولُونَ هَٰذَا مِنْ عِندِ ٱللَّهِ لِيَشْتَرُوا۟ بِهِۦ ثَمَنًا قَلِيلًاۖ فَوَيْلٌ لَّهُم مِّمَّا كَتَبَتْ أَيْدِيهِمْ وَوَيْلٌ لَّهُم مِّمَّا يَكْسِبُونَ"},{"n":80,"text":"وَقَالُوا۟ لَن تَمَسَّنَا ٱلنَّارُ إِلَّآ أَيَّامًا مَّعْدُودَةًۚ قُلْ أَتَّخَذْتُمْ عِندَ ٱللَّهِ عَهْدًا فَلَن يُخْلِفَ ٱللَّهُ عَهْدَهُۥٓۖ أَمْ تَقُولُونَ عَلَى ٱللَّهِ مَا لَا تَعْلَمُونَ"},{"n":81,"text":"بَلَىٰ مَن كَسَبَ سَيِّئَةً وَأَحَٰطَتْ بِهِۦ خَطِيٓـَٔتُهُۥ فَأُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِۖ هُمْ فِيهَا خَٰلِدُونَ"},{"n":82,"text":"وَٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ أُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلْجَنَّةِۖ هُمْ فِيهَا خَٰلِدُونَ"},{"n":83,"text":"وَإِذْ أَخَذْنَا مِيثَٰقَ بَنِىٓ إِسْرَٰٓءِيلَ لَا تَعْبُدُونَ إِلَّا ٱللَّهَ وَبِٱلْوَٰلِدَيْنِ إِحْسَانًا وَذِى ٱلْقُرْبَىٰ وَٱلْيَتَٰمَىٰ وَٱلْمَسَٰكِينِ وَقُولُوا۟ لِلنَّاسِ حُسْنًا وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَ ثُمَّ تَوَلَّيْتُمْ إِلَّا قَلِيلًا مِّنكُمْ وَأَنتُم مُّعْرِضُونَ"},{"n":84,"text":"وَإِذْ أَخَذْنَا مِيثَٰقَكُمْ لَا تَسْفِكُونَ دِمَآءَكُمْ وَلَا تُخْرِجُونَ أَنفُسَكُم مِّن دِيَٰرِكُمْ ثُمَّ أَقْرَرْتُمْ وَأَنتُمْ تَشْهَدُونَ"},{"n":85,"text":"ثُمَّ أَنتُمْ هَٰٓؤُلَآءِ تَقْتُلُونَ أَنفُسَكُمْ وَتُخْرِجُونَ فَرِيقًا مِّنكُم مِّن دِيَٰرِهِمْ تَظَٰهَرُونَ عَلَيْهِم بِٱلْإِثْمِ وَٱلْعُدْوَٰنِ وَإِن يَأْتُوكُمْ أُسَٰرَىٰ تُفَٰدُوهُمْ وَهُوَ مُحَرَّمٌ عَلَيْكُمْ إِخْرَاجُهُمْۚ أَفَتُؤْمِنُونَ بِبَعْضِ ٱلْكِتَٰبِ وَتَكْفُرُونَ بِبَعْضٍۚ فَمَا جَزَآءُ مَن يَفْعَلُ ذَٰلِكَ مِنكُمْ إِلَّا خِزْىٌ فِى ٱلْحَيَوٰةِ ٱلدُّنْيَاۖ وَيَوْمَ ٱلْقِيَٰمَةِ يُرَدُّونَ إِلَىٰٓ أَشَدِّ ٱلْعَذَابِۗ وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا تَعْمَلُونَ"},{"n":86,"text":"أُو۟لَٰٓئِكَ ٱلَّذِينَ ٱشْتَرَوُا۟ ٱلْحَيَوٰةَ ٱلدُّنْيَا بِٱلْـَٔاخِرَةِۖ فَلَا يُخَفَّفُ عَنْهُمُ ٱلْعَذَابُ وَلَا هُمْ يُنصَرُونَ"},{"n":87,"text":"وَلَقَدْ ءَاتَيْنَا مُوسَى ٱلْكِتَٰبَ وَقَفَّيْنَا مِنۢ بَعْدِهِۦ بِٱلرُّسُلِۖ وَءَاتَيْنَا عِيسَى ٱبْنَ مَرْيَمَ ٱلْبَيِّنَٰتِ وَأَيَّدْنَٰهُ بِرُوحِ ٱلْقُدُسِۗ أَفَكُلَّمَا جَآءَكُمْ رَسُولٌۢ بِمَا لَا تَهْوَىٰٓ أَنفُسُكُمُ ٱسْتَكْبَرْتُمْ فَفَرِيقًا كَذَّبْتُمْ وَفَرِيقًا تَقْتُلُونَ"},{"n":88,"text":"وَقَالُوا۟ قُلُوبُنَا غُلْفٌۢۚ بَل لَّعَنَهُمُ ٱللَّهُ بِكُفْرِهِمْ فَقَلِيلًا مَّا يُؤْمِنُونَ"},{"n":89,"text":"وَلَمَّا جَآءَهُمْ كِتَٰبٌ مِّنْ عِندِ ٱللَّهِ مُصَدِّقٌ لِّمَا مَعَهُمْ وَكَانُوا۟ مِن قَبْلُ يَسْتَفْتِحُونَ عَلَى ٱلَّذِينَ كَفَرُوا۟ فَلَمَّا جَآءَهُم مَّا عَرَفُوا۟ كَفَرُوا۟ بِهِۦۚ فَلَعْنَةُ ٱللَّهِ عَلَى ٱلْكَٰفِرِينَ"},{"n":90,"text":"بِئْسَمَا ٱشْتَرَوْا۟ بِهِۦٓ أَنفُسَهُمْ أَن يَكْفُرُوا۟ بِمَآ أَنزَلَ ٱللَّهُ بَغْيًا أَن يُنَزِّلَ ٱللَّهُ مِن فَضْلِهِۦ عَلَىٰ مَن يَشَآءُ مِنْ عِبَادِهِۦۖ فَبَآءُو بِغَضَبٍ عَلَىٰ غَضَبٍۚ وَلِلْكَٰفِرِينَ عَذَابٌ مُّهِينٌ"},{"n":91,"text":"وَإِذَا قِيلَ لَهُمْ ءَامِنُوا۟ بِمَآ أَنزَلَ ٱللَّهُ قَالُوا۟ نُؤْمِنُ بِمَآ أُنزِلَ عَلَيْنَا وَيَكْفُرُونَ بِمَا وَرَآءَهُۥ وَهُوَ ٱلْحَقُّ مُصَدِّقًا لِّمَا مَعَهُمْۗ قُلْ فَلِمَ تَقْتُلُونَ أَنۢبِيَآءَ ٱللَّهِ مِن قَبْلُ إِن كُنتُم مُّؤْمِنِينَ"},{"n":92,"text":"وَلَقَدْ جَآءَكُم مُّوسَىٰ بِٱلْبَيِّنَٰتِ ثُمَّ ٱتَّخَذْتُمُ ٱلْعِجْلَ مِنۢ بَعْدِهِۦ وَأَنتُمْ ظَٰلِمُونَ"},{"n":93,"text":"وَإِذْ أَخَذْنَا مِيثَٰقَكُمْ وَرَفَعْنَا فَوْقَكُمُ ٱلطُّورَ خُذُوا۟ مَآ ءَاتَيْنَٰكُم بِقُوَّةٍ وَٱسْمَعُوا۟ۖ قَالُوا۟ سَمِعْنَا وَعَصَيْنَا وَأُشْرِبُوا۟ فِى قُلُوبِهِمُ ٱلْعِجْلَ بِكُفْرِهِمْۚ قُلْ بِئْسَمَا يَأْمُرُكُم بِهِۦٓ إِيمَٰنُكُمْ إِن كُنتُم مُّؤْمِنِينَ"},{"n":94,"text":"قُلْ إِن كَانَتْ لَكُمُ ٱلدَّارُ ٱلْـَٔاخِرَةُ عِندَ ٱللَّهِ خَالِصَةً مِّن دُونِ ٱلنَّاسِ فَتَمَنَّوُا۟ ٱلْمَوْتَ إِن كُنتُمْ صَٰدِقِينَ"},{"n":95,"text":"وَلَن يَتَمَنَّوْهُ أَبَدًۢا بِمَا قَدَّمَتْ أَيْدِيهِمْۗ وَٱللَّهُ عَلِيمٌۢ بِٱلظَّٰلِمِينَ"},{"n":96,"text":"وَلَتَجِدَنَّهُمْ أَحْرَصَ ٱلنَّاسِ عَلَىٰ حَيَوٰةٍ وَمِنَ ٱلَّذِينَ أَشْرَكُوا۟ۚ يَوَدُّ أَحَدُهُمْ لَوْ يُعَمَّرُ أَلْفَ سَنَةٍ وَمَا هُوَ بِمُزَحْزِحِهِۦ مِنَ ٱلْعَذَابِ أَن يُعَمَّرَۗ وَٱللَّهُ بَصِيرٌۢ بِمَا يَعْمَلُونَ"},{"n":97,"text":"قُلْ مَن كَانَ عَدُوًّا لِّجِبْرِيلَ فَإِنَّهُۥ نَزَّلَهُۥ عَلَىٰ قَلْبِكَ بِإِذْنِ ٱللَّهِ مُصَدِّقًا لِّمَا بَيْنَ يَدَيْهِ وَهُدًى وَبُشْرَىٰ لِلْمُؤْمِنِينَ"},{"n":98,"text":"مَن كَانَ عَدُوًّا لِّلَّهِ وَمَلَٰٓئِكَتِهِۦ وَرُسُلِهِۦ وَجِبْرِيلَ وَمِيكَىٰلَ فَإِنَّ ٱللَّهَ عَدُوٌّ لِّلْكَٰفِرِينَ"},{"n":99,"text":"وَلَقَدْ أَنزَلْنَآ إِلَيْكَ ءَايَٰتٍۭ بَيِّنَٰتٍۖ وَمَا يَكْفُرُ بِهَآ إِلَّا ٱلْفَٰسِقُونَ"},{"n":100,"text":"أَوَكُلَّمَا عَٰهَدُوا۟ عَهْدًا نَّبَذَهُۥ فَرِيقٌ مِّنْهُمۚ بَلْ أَكْثَرُهُمْ لَا يُؤْمِنُونَ"},{"n":101,"text":"وَلَمَّا جَآءَهُمْ رَسُولٌ مِّنْ عِندِ ٱللَّهِ مُصَدِّقٌ لِّمَا مَعَهُمْ نَبَذَ فَرِيقٌ مِّنَ ٱلَّذِينَ أُوتُوا۟ ٱلْكِتَٰبَ كِتَٰبَ ٱللَّهِ وَرَآءَ ظُهُورِهِمْ كَأَنَّهُمْ لَا يَعْلَمُونَ"},{"n":102,"text":"وَٱتَّبَعُوا۟ مَا تَتْلُوا۟ ٱلشَّيَٰطِينُ عَلَىٰ مُلْكِ سُلَيْمَٰنَۖ وَمَا كَفَرَ سُلَيْمَٰنُ وَلَٰكِنَّ ٱلشَّيَٰطِينَ كَفَرُوا۟ يُعَلِّمُونَ ٱلنَّاسَ ٱلسِّحْرَ وَمَآ أُنزِلَ عَلَى ٱلْمَلَكَيْنِ بِبَابِلَ هَٰرُوتَ وَمَٰرُوتَۚ وَمَا يُعَلِّمَانِ مِنْ أَحَدٍ حَتَّىٰ يَقُولَآ إِنَّمَا نَحْنُ فِتْنَةٌ فَلَا تَكْفُرْۖ فَيَتَعَلَّمُونَ مِنْهُمَا مَا يُفَرِّقُونَ بِهِۦ بَيْنَ ٱلْمَرْءِ وَزَوْجِهِۦۚ وَمَا هُم بِضَآرِّينَ بِهِۦ مِنْ أَحَدٍ إِلَّا بِإِذْنِ ٱللَّهِۚ وَيَتَعَلَّمُونَ مَا يَضُرُّهُمْ وَلَا يَنفَعُهُمْۚ وَلَقَدْ عَلِمُوا۟ لَمَنِ ٱشْتَرَىٰهُ مَا لَهُۥ فِى ٱلْـَٔاخِرَةِ مِنْ خَلَٰقٍۚ وَلَبِئْسَ مَا شَرَوْا۟ بِهِۦٓ أَنفُسَهُمْۚ لَوْ كَانُوا۟ يَعْلَمُونَ"},{"n":103,"text":"وَلَوْ أَنَّهُمْ ءَامَنُوا۟ وَٱتَّقَوْا۟ لَمَثُوبَةٌ مِّنْ عِندِ ٱللَّهِ خَيْرٌۖ لَّوْ كَانُوا۟ يَعْلَمُونَ"},{"n":104,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ لَا تَقُولُوا۟ رَٰعِنَا وَقُولُوا۟ ٱنظُرْنَا وَٱسْمَعُوا۟ۗ وَلِلْكَٰفِرِينَ عَذَابٌ أَلِيمٌ"},{"n":105,"text":"مَّا يَوَدُّ ٱلَّذِينَ كَفَرُوا۟ مِنْ أَهْلِ ٱلْكِتَٰبِ وَلَا ٱلْمُشْرِكِينَ أَن يُنَزَّلَ عَلَيْكُم مِّنْ خَيْرٍ مِّن رَّبِّكُمْۗ وَٱللَّهُ يَخْتَصُّ بِرَحْمَتِهِۦ مَن يَشَآءُۚ وَٱللَّهُ ذُو ٱلْفَضْلِ ٱلْعَظِيمِ"},{"n":106,"text":"مَا نَنسَخْ مِنْ ءَايَةٍ أَوْ نُنسِهَا نَأْتِ بِخَيْرٍ مِّنْهَآ أَوْ مِثْلِهَآۗ أَلَمْ تَعْلَمْ أَنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ"},{"n":107,"text":"أَلَمْ تَعْلَمْ أَنَّ ٱللَّهَ لَهُۥ مُلْكُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِۗ وَمَا لَكُم مِّن دُونِ ٱللَّهِ مِن وَلِىٍّ وَلَا نَصِيرٍ"},{"n":108,"text":"أَمْ تُرِيدُونَ أَن تَسْـَٔلُوا۟ رَسُولَكُمْ كَمَا سُئِلَ مُوسَىٰ مِن قَبْلُۗ وَمَن يَتَبَدَّلِ ٱلْكُفْرَ بِٱلْإِيمَٰنِ فَقَدْ ضَلَّ سَوَآءَ ٱلسَّبِيلِ"},{"n":109,"text":"وَدَّ كَثِيرٌ مِّنْ أَهْلِ ٱلْكِتَٰبِ لَوْ يَرُدُّونَكُم مِّنۢ بَعْدِ إِيمَٰنِكُمْ كُفَّارًا حَسَدًا مِّنْ عِندِ أَنفُسِهِم مِّنۢ بَعْدِ مَا تَبَيَّنَ لَهُمُ ٱلْحَقُّۖ فَٱعْفُوا۟ وَٱصْفَحُوا۟ حَتَّىٰ يَأْتِىَ ٱللَّهُ بِأَمْرِهِۦٓۗ إِنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ"},{"n":110,"text":"وَأَقِيمُوا۟ ٱلصَّلَوٰةَ وَءَاتُوا۟ ٱلزَّكَوٰةَۚ وَمَا تُقَدِّمُوا۟ لِأَنفُسِكُم مِّنْ خَيْرٍ تَجِدُوهُ عِندَ ٱللَّهِۗ إِنَّ ٱللَّهَ بِمَا تَعْمَلُونَ بَصِيرٌ"},{"n":111,"text":"وَقَالُوا۟ لَن يَدْخُلَ ٱلْجَنَّةَ إِلَّا مَن كَانَ هُودًا أَوْ نَصَٰرَىٰۗ تِلْكَ أَمَانِيُّهُمْۗ قُلْ هَاتُوا۟ بُرْهَٰنَكُمْ إِن كُنتُمْ صَٰدِقِينَ"},{"n":112,"text":"بَلَىٰ مَنْ أَسْلَمَ وَجْهَهُۥ لِلَّهِ وَهُوَ مُحْسِنٌ فَلَهُۥٓ أَجْرُهُۥ عِندَ رَبِّهِۦ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ"},{"n":113,"text":"وَقَالَتِ ٱلْيَهُودُ لَيْسَتِ ٱلنَّصَٰرَىٰ عَلَىٰ شَىْءٍ وَقَالَتِ ٱلنَّصَٰرَىٰ لَيْسَتِ ٱلْيَهُودُ عَلَىٰ شَىْءٍ وَهُمْ يَتْلُونَ ٱلْكِتَٰبَۗ كَذَٰلِكَ قَالَ ٱلَّذِينَ لَا يَعْلَمُونَ مِثْلَ قَوْلِهِمْۚ فَٱللَّهُ يَحْكُمُ بَيْنَهُمْ يَوْمَ ٱلْقِيَٰمَةِ فِيمَا كَانُوا۟ فِيهِ يَخْتَلِفُونَ"},{"n":114,"text":"وَمَنْ أَظْلَمُ مِمَّن مَّنَعَ مَسَٰجِدَ ٱللَّهِ أَن يُذْكَرَ فِيهَا ٱسْمُهُۥ وَسَعَىٰ فِى خَرَابِهَآۚ أُو۟لَٰٓئِكَ مَا كَانَ لَهُمْ أَن يَدْخُلُوهَآ إِلَّا خَآئِفِينَۚ لَهُمْ فِى ٱلدُّنْيَا خِزْىٌ وَلَهُمْ فِى ٱلْـَٔاخِرَةِ عَذَابٌ عَظِيمٌ"},{"n":115,"text":"وَلِلَّهِ ٱلْمَشْرِقُ وَٱلْمَغْرِبُۚ فَأَيْنَمَا تُوَلُّوا۟ فَثَمَّ وَجْهُ ٱللَّهِۚ إِنَّ ٱللَّهَ وَٰسِعٌ عَلِيمٌ"},{"n":116,"text":"وَقَالُوا۟ ٱتَّخَذَ ٱللَّهُ وَلَدًاۗ سُبْحَٰنَهُۥۖ بَل لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِۖ كُلٌّ لَّهُۥ قَٰنِتُونَ"},{"n":117,"text":"بَدِيعُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِۖ وَإِذَا قَضَىٰٓ أَمْرًا فَإِنَّمَا يَقُولُ لَهُۥ كُن فَيَكُونُ"},{"n":118,"text":"وَقَالَ ٱلَّذِينَ لَا يَعْلَمُونَ لَوْلَا يُكَلِّمُنَا ٱللَّهُ أَوْ تَأْتِينَآ ءَايَةٌۗ كَذَٰلِكَ قَالَ ٱلَّذِينَ مِن قَبْلِهِم مِّثْلَ قَوْلِهِمْۘ تَشَٰبَهَتْ قُلُوبُهُمْۗ قَدْ بَيَّنَّا ٱلْـَٔايَٰتِ لِقَوْمٍ يُوقِنُونَ"},{"n":119,"text":"إِنَّآ أَرْسَلْنَٰكَ بِٱلْحَقِّ بَشِيرًا وَنَذِيرًاۖ وَلَا تُسْـَٔلُ عَنْ أَصْحَٰبِ ٱلْجَحِيمِ"},{"n":120,"text":"وَلَن تَرْضَىٰ عَنكَ ٱلْيَهُودُ وَلَا ٱلنَّصَٰرَىٰ حَتَّىٰ تَتَّبِعَ مِلَّتَهُمْۗ قُلْ إِنَّ هُدَى ٱللَّهِ هُوَ ٱلْهُدَىٰۗ وَلَئِنِ ٱتَّبَعْتَ أَهْوَآءَهُم بَعْدَ ٱلَّذِى جَآءَكَ مِنَ ٱلْعِلْمِۙ مَا لَكَ مِنَ ٱللَّهِ مِن وَلِىٍّ وَلَا نَصِيرٍ"},{"n":121,"text":"ٱلَّذِينَ ءَاتَيْنَٰهُمُ ٱلْكِتَٰبَ يَتْلُونَهُۥ حَقَّ تِلَاوَتِهِۦٓ أُو۟لَٰٓئِكَ يُؤْمِنُونَ بِهِۦۗ وَمَن يَكْفُرْ بِهِۦ فَأُو۟لَٰٓئِكَ هُمُ ٱلْخَٰسِرُونَ"},{"n":122,"text":"يَٰبَنِىٓ إِسْرَٰٓءِيلَ ٱذْكُرُوا۟ نِعْمَتِىَ ٱلَّتِىٓ أَنْعَمْتُ عَلَيْكُمْ وَأَنِّى فَضَّلْتُكُمْ عَلَى ٱلْعَٰلَمِينَ"},{"n":123,"text":"وَٱتَّقُوا۟ يَوْمًا لَّا تَجْزِى نَفْسٌ عَن نَّفْسٍ شَيْـًٔا وَلَا يُقْبَلُ مِنْهَا عَدْلٌ وَلَا تَنفَعُهَا شَفَٰعَةٌ وَلَا هُمْ يُنصَرُونَ"},{"n":124,"text":"وَإِذِ ٱبْتَلَىٰٓ إِبْرَٰهِـۧمَ رَبُّهُۥ بِكَلِمَٰتٍ فَأَتَمَّهُنَّۖ قَالَ إِنِّى جَاعِلُكَ لِلنَّاسِ إِمَامًاۖ قَالَ وَمِن ذُرِّيَّتِىۖ قَالَ لَا يَنَالُ عَهْدِى ٱلظَّٰلِمِينَ"},{"n":125,"text":"وَإِذْ جَعَلْنَا ٱلْبَيْتَ مَثَابَةً لِّلنَّاسِ وَأَمْنًا وَٱتَّخِذُوا۟ مِن مَّقَامِ إِبْرَٰهِـۧمَ مُصَلًّىۖ وَعَهِدْنَآ إِلَىٰٓ إِبْرَٰهِـۧمَ وَإِسْمَٰعِيلَ أَن طَهِّرَا بَيْتِىَ لِلطَّآئِفِينَ وَٱلْعَٰكِفِينَ وَٱلرُّكَّعِ ٱلسُّجُودِ"},{"n":126,"text":"وَإِذْ قَالَ إِبْرَٰهِـۧمُ رَبِّ ٱجْعَلْ هَٰذَا بَلَدًا ءَامِنًا وَٱرْزُقْ أَهْلَهُۥ مِنَ ٱلثَّمَرَٰتِ مَنْ ءَامَنَ مِنْهُم بِٱللَّهِ وَٱلْيَوْمِ ٱلْـَٔاخِرِۖ قَالَ وَمَن كَفَرَ فَأُمَتِّعُهُۥ قَلِيلًا ثُمَّ أَضْطَرُّهُۥٓ إِلَىٰ عَذَابِ ٱلنَّارِۖ وَبِئْسَ ٱلْمَصِيرُ"},{"n":127,"text":"وَإِذْ يَرْفَعُ إِبْرَٰهِـۧمُ ٱلْقَوَاعِدَ مِنَ ٱلْبَيْتِ وَإِسْمَٰعِيلُ رَبَّنَا تَقَبَّلْ مِنَّآۖ إِنَّكَ أَنتَ ٱلسَّمِيعُ ٱلْعَلِيمُ"},{"n":128,"text":"رَبَّنَا وَٱجْعَلْنَا مُسْلِمَيْنِ لَكَ وَمِن ذُرِّيَّتِنَآ أُمَّةً مُّسْلِمَةً لَّكَ وَأَرِنَا مَنَاسِكَنَا وَتُبْ عَلَيْنَآۖ إِنَّكَ أَنتَ ٱلتَّوَّابُ ٱلرَّحِيمُ"},{"n":129,"text":"رَبَّنَا وَٱبْعَثْ فِيهِمْ رَسُولًا مِّنْهُمْ يَتْلُوا۟ عَلَيْهِمْ ءَايَٰتِكَ وَيُعَلِّمُهُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ وَيُزَكِّيهِمْۚ إِنَّكَ أَنتَ ٱلْعَزِيزُ ٱلْحَكِيمُ"},{"n":130,"text":"وَمَن يَرْغَبُ عَن مِّلَّةِ إِبْرَٰهِـۧمَ إِلَّا مَن سَفِهَ نَفْسَهُۥۚ وَلَقَدِ ٱصْطَفَيْنَٰهُ فِى ٱلدُّنْيَاۖ وَإِنَّهُۥ فِى ٱلْـَٔاخِرَةِ لَمِنَ ٱلصَّٰلِحِينَ"},{"n":131,"text":"إِذْ قَالَ لَهُۥ رَبُّهُۥٓ أَسْلِمْۖ قَالَ أَسْلَمْتُ لِرَبِّ ٱلْعَٰلَمِينَ"},{"n":132,"text":"وَوَصَّىٰ بِهَآ إِبْرَٰهِـۧمُ بَنِيهِ وَيَعْقُوبُ يَٰبَنِىَّ إِنَّ ٱللَّهَ ٱصْطَفَىٰ لَكُمُ ٱلدِّينَ فَلَا تَمُوتُنَّ إِلَّا وَأَنتُم مُّسْلِمُونَ"},{"n":133,"text":"أَمْ كُنتُمْ شُهَدَآءَ إِذْ حَضَرَ يَعْقُوبَ ٱلْمَوْتُ إِذْ قَالَ لِبَنِيهِ مَا تَعْبُدُونَ مِنۢ بَعْدِى قَالُوا۟ نَعْبُدُ إِلَٰهَكَ وَإِلَٰهَ ءَابَآئِكَ إِبْرَٰهِـۧمَ وَإِسْمَٰعِيلَ وَإِسْحَٰقَ إِلَٰهًا وَٰحِدًا وَنَحْنُ لَهُۥ مُسْلِمُونَ"},{"n":134,"text":"تِلْكَ أُمَّةٌ قَدْ خَلَتْۖ لَهَا مَا كَسَبَتْ وَلَكُم مَّا كَسَبْتُمْۖ وَلَا تُسْـَٔلُونَ عَمَّا كَانُوا۟ يَعْمَلُونَ"},{"n":135,"text":"وَقَالُوا۟ كُونُوا۟ هُودًا أَوْ نَصَٰرَىٰ تَهْتَدُوا۟ۗ قُلْ بَلْ مِلَّةَ إِبْرَٰهِـۧمَ حَنِيفًاۖ وَمَا كَانَ مِنَ ٱلْمُشْرِكِينَ"},{"n":136,"text":"قُولُوٓا۟ ءَامَنَّا بِٱللَّهِ وَمَآ أُنزِلَ إِلَيْنَا وَمَآ أُنزِلَ إِلَىٰٓ إِبْرَٰهِـۧمَ وَإِسْمَٰعِيلَ وَإِسْحَٰقَ وَيَعْقُوبَ وَٱلْأَسْبَاطِ وَمَآ أُوتِىَ مُوسَىٰ وَعِيسَىٰ وَمَآ أُوتِىَ ٱلنَّبِيُّونَ مِن رَّبِّهِمْ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّنْهُمْ وَنَحْنُ لَهُۥ مُسْلِمُونَ"},{"n":137,"text":"فَإِنْ ءَامَنُوا۟ بِمِثْلِ مَآ ءَامَنتُم بِهِۦ فَقَدِ ٱهْتَدَوا۟ۖ وَّإِن تَوَلَّوْا۟ فَإِنَّمَا هُمْ فِى شِقَاقٍۖ فَسَيَكْفِيكَهُمُ ٱللَّهُۚ وَهُوَ ٱلسَّمِيعُ ٱلْعَلِيمُ"},{"n":138,"text":"صِبْغَةَ ٱللَّهِۖ وَمَنْ أَحْسَنُ مِنَ ٱللَّهِ صِبْغَةًۖ وَنَحْنُ لَهُۥ عَٰبِدُونَ"},{"n":139,"text":"قُلْ أَتُحَآجُّونَنَا فِى ٱللَّهِ وَهُوَ رَبُّنَا وَرَبُّكُمْ وَلَنَآ أَعْمَٰلُنَا وَلَكُمْ أَعْمَٰلُكُمْ وَنَحْنُ لَهُۥ مُخْلِصُونَ"},{"n":140,"text":"أَمْ تَقُولُونَ إِنَّ إِبْرَٰهِـۧمَ وَإِسْمَٰعِيلَ وَإِسْحَٰقَ وَيَعْقُوبَ وَٱلْأَسْبَاطَ كَانُوا۟ هُودًا أَوْ نَصَٰرَىٰۗ قُلْ ءَأَنتُمْ أَعْلَمُ أَمِ ٱللَّهُۗ وَمَنْ أَظْلَمُ مِمَّن كَتَمَ شَهَٰدَةً عِندَهُۥ مِنَ ٱللَّهِۗ وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا تَعْمَلُونَ"},{"n":141,"text":"تِلْكَ أُمَّةٌ قَدْ خَلَتْۖ لَهَا مَا كَسَبَتْ وَلَكُم مَّا كَسَبْتُمْۖ وَلَا تُسْـَٔلُونَ عَمَّا كَانُوا۟ يَعْمَلُونَ"},{"n":142,"text":"سَيَقُولُ ٱلسُّفَهَآءُ مِنَ ٱلنَّاسِ مَا وَلَّىٰهُمْ عَن قِبْلَتِهِمُ ٱلَّتِى كَانُوا۟ عَلَيْهَاۚ قُل لِّلَّهِ ٱلْمَشْرِقُ وَٱلْمَغْرِبُۚ يَهْدِى مَن يَشَآءُ إِلَىٰ صِرَٰطٍ مُّسْتَقِيمٍ"},{"n":143,"text":"وَكَذَٰلِكَ جَعَلْنَٰكُمْ أُمَّةً وَسَطًا لِّتَكُونُوا۟ شُهَدَآءَ عَلَى ٱلنَّاسِ وَيَكُونَ ٱلرَّسُولُ عَلَيْكُمْ شَهِيدًاۗ وَمَا جَعَلْنَا ٱلْقِبْلَةَ ٱلَّتِى كُنتَ عَلَيْهَآ إِلَّا لِنَعْلَمَ مَن يَتَّبِعُ ٱلرَّسُولَ مِمَّن يَنقَلِبُ عَلَىٰ عَقِبَيْهِۚ وَإِن كَانَتْ لَكَبِيرَةً إِلَّا عَلَى ٱلَّذِينَ هَدَى ٱللَّهُۗ وَمَا كَانَ ٱللَّهُ لِيُضِيعَ إِيمَٰنَكُمْۚ إِنَّ ٱللَّهَ بِٱلنَّاسِ لَرَءُوفٌ رَّحِيمٌ"},{"n":144,"text":"قَدْ نَرَىٰ تَقَلُّبَ وَجْهِكَ فِى ٱلسَّمَآءِۖ فَلَنُوَلِّيَنَّكَ قِبْلَةً تَرْضَىٰهَاۚ فَوَلِّ وَجْهَكَ شَطْرَ ٱلْمَسْجِدِ ٱلْحَرَامِۚ وَحَيْثُ مَا كُنتُمْ فَوَلُّوا۟ وُجُوهَكُمْ شَطْرَهُۥۗ وَإِنَّ ٱلَّذِينَ أُوتُوا۟ ٱلْكِتَٰبَ لَيَعْلَمُونَ أَنَّهُ ٱلْحَقُّ مِن رَّبِّهِمْۗ وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا يَعْمَلُونَ"},{"n":145,"text":"وَلَئِنْ أَتَيْتَ ٱلَّذِينَ أُوتُوا۟ ٱلْكِتَٰبَ بِكُلِّ ءَايَةٍ مَّا تَبِعُوا۟ قِبْلَتَكَۚ وَمَآ أَنتَ بِتَابِعٍ قِبْلَتَهُمْۚ وَمَا بَعْضُهُم بِتَابِعٍ قِبْلَةَ بَعْضٍۚ وَلَئِنِ ٱتَّبَعْتَ أَهْوَآءَهُم مِّنۢ بَعْدِ مَا جَآءَكَ مِنَ ٱلْعِلْمِۙ إِنَّكَ إِذًا لَّمِنَ ٱلظَّٰلِمِينَ"},{"n":146,"text":"ٱلَّذِينَ ءَاتَيْنَٰهُمُ ٱلْكِتَٰبَ يَعْرِفُونَهُۥ كَمَا يَعْرِفُونَ أَبْنَآءَهُمْۖ وَإِنَّ فَرِيقًا مِّنْهُمْ لَيَكْتُمُونَ ٱلْحَقَّ وَهُمْ يَعْلَمُونَ"},{"n":147,"text":"ٱلْحَقُّ مِن رَّبِّكَۖ فَلَا تَكُونَنَّ مِنَ ٱلْمُمْتَرِينَ"},{"n":148,"text":"وَلِكُلٍّ وِجْهَةٌ هُوَ مُوَلِّيهَاۖ فَٱسْتَبِقُوا۟ ٱلْخَيْرَٰتِۚ أَيْنَ مَا تَكُونُوا۟ يَأْتِ بِكُمُ ٱللَّهُ جَمِيعًاۚ إِنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ"},{"n":149,"text":"وَمِنْ حَيْثُ خَرَجْتَ فَوَلِّ وَجْهَكَ شَطْرَ ٱلْمَسْجِدِ ٱلْحَرَامِۖ وَإِنَّهُۥ لَلْحَقُّ مِن رَّبِّكَۗ وَمَا ٱللَّهُ بِغَٰفِلٍ عَمَّا تَعْمَلُونَ"},{"n":150,"text":"وَمِنْ حَيْثُ خَرَجْتَ فَوَلِّ وَجْهَكَ شَطْرَ ٱلْمَسْجِدِ ٱلْحَرَامِۚ وَحَيْثُ مَا كُنتُمْ فَوَلُّوا۟ وُجُوهَكُمْ شَطْرَهُۥ لِئَلَّا يَكُونَ لِلنَّاسِ عَلَيْكُمْ حُجَّةٌ إِلَّا ٱلَّذِينَ ظَلَمُوا۟ مِنْهُمْ فَلَا تَخْشَوْهُمْ وَٱخْشَوْنِى وَلِأُتِمَّ نِعْمَتِى عَلَيْكُمْ وَلَعَلَّكُمْ تَهْتَدُونَ"},{"n":151,"text":"كَمَآ أَرْسَلْنَا فِيكُمْ رَسُولًا مِّنكُمْ يَتْلُوا۟ عَلَيْكُمْ ءَايَٰتِنَا وَيُزَكِّيكُمْ وَيُعَلِّمُكُمُ ٱلْكِتَٰبَ وَٱلْحِكْمَةَ وَيُعَلِّمُكُم مَّا لَمْ تَكُونُوا۟ تَعْلَمُونَ"},{"n":152,"text":"فَٱذْكُرُونِىٓ أَذْكُرْكُمْ وَٱشْكُرُوا۟ لِى وَلَا تَكْفُرُونِ"},{"n":153,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱسْتَعِينُوا۟ بِٱلصَّبْرِ وَٱلصَّلَوٰةِۚ إِنَّ ٱللَّهَ مَعَ ٱلصَّٰبِرِينَ"},{"n":154,"text":"وَلَا تَقُولُوا۟ لِمَن يُقْتَلُ فِى سَبِيلِ ٱللَّهِ أَمْوَٰتٌۢۚ بَلْ أَحْيَآءٌ وَلَٰكِن لَّا تَشْعُرُونَ"},{"n":155,"text":"وَلَنَبْلُوَنَّكُم بِشَىْءٍ مِّنَ ٱلْخَوْفِ وَٱلْجُوعِ وَنَقْصٍ مِّنَ ٱلْأَمْوَٰلِ وَٱلْأَنفُسِ وَٱلثَّمَرَٰتِۗ وَبَشِّرِ ٱلصَّٰبِرِينَ"},{"n":156,"text":"ٱلَّذِينَ إِذَآ أَصَٰبَتْهُم مُّصِيبَةٌ قَالُوٓا۟ إِنَّا لِلَّهِ وَإِنَّآ إِلَيْهِ رَٰجِعُونَ"},{"n":157,"text":"أُو۟لَٰٓئِكَ عَلَيْهِمْ صَلَوَٰتٌ مِّن رَّبِّهِمْ وَرَحْمَةٌۖ وَأُو۟لَٰٓئِكَ هُمُ ٱلْمُهْتَدُونَ"},{"n":158,"text":"إِنَّ ٱلصَّفَا وَٱلْمَرْوَةَ مِن شَعَآئِرِ ٱللَّهِۖ فَمَنْ حَجَّ ٱلْبَيْتَ أَوِ ٱعْتَمَرَ فَلَا جُنَاحَ عَلَيْهِ أَن يَطَّوَّفَ بِهِمَاۚ وَمَن تَطَوَّعَ خَيْرًا فَإِنَّ ٱللَّهَ شَاكِرٌ عَلِيمٌ"},{"n":159,"text":"إِنَّ ٱلَّذِينَ يَكْتُمُونَ مَآ أَنزَلْنَا مِنَ ٱلْبَيِّنَٰتِ وَٱلْهُدَىٰ مِنۢ بَعْدِ مَا بَيَّنَّٰهُ لِلنَّاسِ فِى ٱلْكِتَٰبِۙ أُو۟لَٰٓئِكَ يَلْعَنُهُمُ ٱللَّهُ وَيَلْعَنُهُمُ ٱللَّٰعِنُونَ"},{"n":160,"text":"إِلَّا ٱلَّذِينَ تَابُوا۟ وَأَصْلَحُوا۟ وَبَيَّنُوا۟ فَأُو۟لَٰٓئِكَ أَتُوبُ عَلَيْهِمْۚ وَأَنَا ٱلتَّوَّابُ ٱلرَّحِيمُ"},{"n":161,"text":"إِنَّ ٱلَّذِينَ كَفَرُوا۟ وَمَاتُوا۟ وَهُمْ كُفَّارٌ أُو۟لَٰٓئِكَ عَلَيْهِمْ لَعْنَةُ ٱللَّهِ وَٱلْمَلَٰٓئِكَةِ وَٱلنَّاسِ أَجْمَعِينَ"},{"n":162,"text":"خَٰلِدِينَ فِيهَاۖ لَا يُخَفَّفُ عَنْهُمُ ٱلْعَذَابُ وَلَا هُمْ يُنظَرُونَ"},{"n":163,"text":"وَإِلَٰهُكُمْ إِلَٰهٌ وَٰحِدٌۖ لَّآ إِلَٰهَ إِلَّا هُوَ ٱلرَّحْمَٰنُ ٱلرَّحِيمُ"},{"n":164,"text":"إِنَّ فِى خَلْقِ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضِ وَٱخْتِلَٰفِ ٱلَّيْلِ وَٱلنَّهَارِ وَٱلْفُلْكِ ٱلَّتِى تَجْرِى فِى ٱلْبَحْرِ بِمَا يَنفَعُ ٱلنَّاسَ وَمَآ أَنزَلَ ٱللَّهُ مِنَ ٱلسَّمَآءِ مِن مَّآءٍ فَأَحْيَا بِهِ ٱلْأَرْضَ بَعْدَ مَوْتِهَا وَبَثَّ فِيهَا مِن كُلِّ دَآبَّةٍ وَتَصْرِيفِ ٱلرِّيَٰحِ وَٱلسَّحَابِ ٱلْمُسَخَّرِ بَيْنَ ٱلسَّمَآءِ وَٱلْأَرْضِ لَـَٔايَٰتٍ لِّقَوْمٍ يَعْقِلُونَ"},{"n":165,"text":"وَمِنَ ٱلنَّاسِ مَن يَتَّخِذُ مِن دُونِ ٱللَّهِ أَندَادًا يُحِبُّونَهُمْ كَحُبِّ ٱللَّهِۖ وَٱلَّذِينَ ءَامَنُوٓا۟ أَشَدُّ حُبًّا لِّلَّهِۗ وَلَوْ يَرَى ٱلَّذِينَ ظَلَمُوٓا۟ إِذْ يَرَوْنَ ٱلْعَذَابَ أَنَّ ٱلْقُوَّةَ لِلَّهِ جَمِيعًا وَأَنَّ ٱللَّهَ شَدِيدُ ٱلْعَذَابِ"},{"n":166,"text":"إِذْ تَبَرَّأَ ٱلَّذِينَ ٱتُّبِعُوا۟ مِنَ ٱلَّذِينَ ٱتَّبَعُوا۟ وَرَأَوُا۟ ٱلْعَذَابَ وَتَقَطَّعَتْ بِهِمُ ٱلْأَسْبَابُ"},{"n":167,"text":"وَقَالَ ٱلَّذِينَ ٱتَّبَعُوا۟ لَوْ أَنَّ لَنَا كَرَّةً فَنَتَبَرَّأَ مِنْهُمْ كَمَا تَبَرَّءُوا۟ مِنَّاۗ كَذَٰلِكَ يُرِيهِمُ ٱللَّهُ أَعْمَٰلَهُمْ حَسَرَٰتٍ عَلَيْهِمْۖ وَمَا هُم بِخَٰرِجِينَ مِنَ ٱلنَّارِ"},{"n":168,"text":"يَٰٓأَيُّهَا ٱلنَّاسُ كُلُوا۟ مِمَّا فِى ٱلْأَرْضِ حَلَٰلًا طَيِّبًا وَلَا تَتَّبِعُوا۟ خُطُوَٰتِ ٱلشَّيْطَٰنِۚ إِنَّهُۥ لَكُمْ عَدُوٌّ مُّبِينٌ"},{"n":169,"text":"إِنَّمَا يَأْمُرُكُم بِٱلسُّوٓءِ وَٱلْفَحْشَآءِ وَأَن تَقُولُوا۟ عَلَى ٱللَّهِ مَا لَا تَعْلَمُونَ"},{"n":170,"text":"وَإِذَا قِيلَ لَهُمُ ٱتَّبِعُوا۟ مَآ أَنزَلَ ٱللَّهُ قَالُوا۟ بَلْ نَتَّبِعُ مَآ أَلْفَيْنَا عَلَيْهِ ءَابَآءَنَآۗ أَوَلَوْ كَانَ ءَابَآؤُهُمْ لَا يَعْقِلُونَ شَيْـًٔا وَلَا يَهْتَدُونَ"},{"n":171,"text":"وَمَثَلُ ٱلَّذِينَ كَفَرُوا۟ كَمَثَلِ ٱلَّذِى يَنْعِقُ بِمَا لَا يَسْمَعُ إِلَّا دُعَآءً وَنِدَآءًۚ صُمٌّۢ بُكْمٌ عُمْىٌ فَهُمْ لَا يَعْقِلُونَ"},{"n":172,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ كُلُوا۟ مِن طَيِّبَٰتِ مَا رَزَقْنَٰكُمْ وَٱشْكُرُوا۟ لِلَّهِ إِن كُنتُمْ إِيَّاهُ تَعْبُدُونَ"},{"n":173,"text":"إِنَّمَا حَرَّمَ عَلَيْكُمُ ٱلْمَيْتَةَ وَٱلدَّمَ وَلَحْمَ ٱلْخِنزِيرِ وَمَآ أُهِلَّ بِهِۦ لِغَيْرِ ٱللَّهِۖ فَمَنِ ٱضْطُرَّ غَيْرَ بَاغٍ وَلَا عَادٍ فَلَآ إِثْمَ عَلَيْهِۚ إِنَّ ٱللَّهَ غَفُورٌ رَّحِيمٌ"},{"n":174,"text":"إِنَّ ٱلَّذِينَ يَكْتُمُونَ مَآ أَنزَلَ ٱللَّهُ مِنَ ٱلْكِتَٰبِ وَيَشْتَرُونَ بِهِۦ ثَمَنًا قَلِيلًاۙ أُو۟لَٰٓئِكَ مَا يَأْكُلُونَ فِى بُطُونِهِمْ إِلَّا ٱلنَّارَ وَلَا يُكَلِّمُهُمُ ٱللَّهُ يَوْمَ ٱلْقِيَٰمَةِ وَلَا يُزَكِّيهِمْ وَلَهُمْ عَذَابٌ أَلِيمٌ"},{"n":175,"text":"أُو۟لَٰٓئِكَ ٱلَّذِينَ ٱشْتَرَوُا۟ ٱلضَّلَٰلَةَ بِٱلْهُدَىٰ وَٱلْعَذَابَ بِٱلْمَغْفِرَةِۚ فَمَآ أَصْبَرَهُمْ عَلَى ٱلنَّارِ"},{"n":176,"text":"ذَٰلِكَ بِأَنَّ ٱللَّهَ نَزَّلَ ٱلْكِتَٰبَ بِٱلْحَقِّۗ وَإِنَّ ٱلَّذِينَ ٱخْتَلَفُوا۟ فِى ٱلْكِتَٰبِ لَفِى شِقَاقٍۭ بَعِيدٍ"},{"n":177,"text":"لَّيْسَ ٱلْبِرَّ أَن تُوَلُّوا۟ وُجُوهَكُمْ قِبَلَ ٱلْمَشْرِقِ وَٱلْمَغْرِبِ وَلَٰكِنَّ ٱلْبِرَّ مَنْ ءَامَنَ بِٱللَّهِ وَٱلْيَوْمِ ٱلْـَٔاخِرِ وَٱلْمَلَٰٓئِكَةِ وَٱلْكِتَٰبِ وَٱلنَّبِيِّـۧنَ وَءَاتَى ٱلْمَالَ عَلَىٰ حُبِّهِۦ ذَوِى ٱلْقُرْبَىٰ وَٱلْيَتَٰمَىٰ وَٱلْمَسَٰكِينَ وَٱبْنَ ٱلسَّبِيلِ وَٱلسَّآئِلِينَ وَفِى ٱلرِّقَابِ وَأَقَامَ ٱلصَّلَوٰةَ وَءَاتَى ٱلزَّكَوٰةَ وَٱلْمُوفُونَ بِعَهْدِهِمْ إِذَا عَٰهَدُوا۟ۖ وَٱلصَّٰبِرِينَ فِى ٱلْبَأْسَآءِ وَٱلضَّرَّآءِ وَحِينَ ٱلْبَأْسِۗ أُو۟لَٰٓئِكَ ٱلَّذِينَ صَدَقُوا۟ۖ وَأُو۟لَٰٓئِكَ هُمُ ٱلْمُتَّقُونَ"},{"n":178,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ كُتِبَ عَلَيْكُمُ ٱلْقِصَاصُ فِى ٱلْقَتْلَىۖ ٱلْحُرُّ بِٱلْحُرِّ وَٱلْعَبْدُ بِٱلْعَبْدِ وَٱلْأُنثَىٰ بِٱلْأُنثَىٰۚ فَمَنْ عُفِىَ لَهُۥ مِنْ أَخِيهِ شَىْءٌ فَٱتِّبَاعٌۢ بِٱلْمَعْرُوفِ وَأَدَآءٌ إِلَيْهِ بِإِحْسَٰنٍۗ ذَٰلِكَ تَخْفِيفٌ مِّن رَّبِّكُمْ وَرَحْمَةٌۗ فَمَنِ ٱعْتَدَىٰ بَعْدَ ذَٰلِكَ فَلَهُۥ عَذَابٌ أَلِيمٌ"},{"n":179,"text":"وَلَكُمْ فِى ٱلْقِصَاصِ حَيَوٰةٌ يَٰٓأُو۟لِى ٱلْأَلْبَٰبِ لَعَلَّكُمْ تَتَّقُونَ"},{"n":180,"text":"كُتِبَ عَلَيْكُمْ إِذَا حَضَرَ أَحَدَكُمُ ٱلْمَوْتُ إِن تَرَكَ خَيْرًا ٱلْوَصِيَّةُ لِلْوَٰلِدَيْنِ وَٱلْأَقْرَبِينَ بِٱلْمَعْرُوفِۖ حَقًّا عَلَى ٱلْمُتَّقِينَ"},{"n":181,"text":"فَمَنۢ بَدَّلَهُۥ بَعْدَمَا سَمِعَهُۥ فَإِنَّمَآ إِثْمُهُۥ عَلَى ٱلَّذِينَ يُبَدِّلُونَهُۥٓۚ إِنَّ ٱللَّهَ سَمِيعٌ عَلِيمٌ"},{"n":182,"text":"فَمَنْ خَافَ مِن مُّوصٍ جَنَفًا أَوْ إِثْمًا فَأَصْلَحَ بَيْنَهُمْ فَلَآ إِثْمَ عَلَيْهِۚ إِنَّ ٱللَّهَ غَفُورٌ رَّحِيمٌ"},{"n":183,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ كُتِبَ عَلَيْكُمُ ٱلصِّيَامُ كَمَا كُتِبَ عَلَى ٱلَّذِينَ مِن قَبْلِكُمْ لَعَلَّكُمْ تَتَّقُونَ"},{"n":184,"text":"أَيَّامًا مَّعْدُودَٰتٍۚ فَمَن كَانَ مِنكُم مَّرِيضًا أَوْ عَلَىٰ سَفَرٍ فَعِدَّةٌ مِّنْ أَيَّامٍ أُخَرَۚ وَعَلَى ٱلَّذِينَ يُطِيقُونَهُۥ فِدْيَةٌ طَعَامُ مِسْكِينٍۖ فَمَن تَطَوَّعَ خَيْرًا فَهُوَ خَيْرٌ لَّهُۥۚ وَأَن تَصُومُوا۟ خَيْرٌ لَّكُمْۖ إِن كُنتُمْ تَعْلَمُونَ"},{"n":185,"text":"شَهْرُ رَمَضَانَ ٱلَّذِىٓ أُنزِلَ فِيهِ ٱلْقُرْءَانُ هُدًى لِّلنَّاسِ وَبَيِّنَٰتٍ مِّنَ ٱلْهُدَىٰ وَٱلْفُرْقَانِۚ فَمَن شَهِدَ مِنكُمُ ٱلشَّهْرَ فَلْيَصُمْهُۖ وَمَن كَانَ مَرِيضًا أَوْ عَلَىٰ سَفَرٍ فَعِدَّةٌ مِّنْ أَيَّامٍ أُخَرَۗ يُرِيدُ ٱللَّهُ بِكُمُ ٱلْيُسْرَ وَلَا يُرِيدُ بِكُمُ ٱلْعُسْرَ وَلِتُكْمِلُوا۟ ٱلْعِدَّةَ وَلِتُكَبِّرُوا۟ ٱللَّهَ عَلَىٰ مَا هَدَىٰكُمْ وَلَعَلَّكُمْ تَشْكُرُونَ"},{"n":186,"text":"وَإِذَا سَأَلَكَ عِبَادِى عَنِّى فَإِنِّى قَرِيبٌۖ أُجِيبُ دَعْوَةَ ٱلدَّاعِ إِذَا دَعَانِۖ فَلْيَسْتَجِيبُوا۟ لِى وَلْيُؤْمِنُوا۟ بِى لَعَلَّهُمْ يَرْشُدُونَ"},{"n":187,"text":"أُحِلَّ لَكُمْ لَيْلَةَ ٱلصِّيَامِ ٱلرَّفَثُ إِلَىٰ نِسَآئِكُمْۚ هُنَّ لِبَاسٌ لَّكُمْ وَأَنتُمْ لِبَاسٌ لَّهُنَّۗ عَلِمَ ٱللَّهُ أَنَّكُمْ كُنتُمْ تَخْتَانُونَ أَنفُسَكُمْ فَتَابَ عَلَيْكُمْ وَعَفَا عَنكُمْۖ فَٱلْـَٰٔنَ بَٰشِرُوهُنَّ وَٱبْتَغُوا۟ مَا كَتَبَ ٱللَّهُ لَكُمْۚ وَكُلُوا۟ وَٱشْرَبُوا۟ حَتَّىٰ يَتَبَيَّنَ لَكُمُ ٱلْخَيْطُ ٱلْأَبْيَضُ مِنَ ٱلْخَيْطِ ٱلْأَسْوَدِ مِنَ ٱلْفَجْرِۖ ثُمَّ أَتِمُّوا۟ ٱلصِّيَامَ إِلَى ٱلَّيْلِۚ وَلَا تُبَٰشِرُوهُنَّ وَأَنتُمْ عَٰكِفُونَ فِى ٱلْمَسَٰجِدِۗ تِلْكَ حُدُودُ ٱللَّهِ فَلَا تَقْرَبُوهَاۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ ءَايَٰتِهِۦ لِلنَّاسِ لَعَلَّهُمْ يَتَّقُونَ"},{"n":188,"text":"وَلَا تَأْكُلُوٓا۟ أَمْوَٰلَكُم بَيْنَكُم بِٱلْبَٰطِلِ وَتُدْلُوا۟ بِهَآ إِلَى ٱلْحُكَّامِ لِتَأْكُلُوا۟ فَرِيقًا مِّنْ أَمْوَٰلِ ٱلنَّاسِ بِٱلْإِثْمِ وَأَنتُمْ تَعْلَمُونَ"},{"n":189,"text":"يَسْـَٔلُونَكَ عَنِ ٱلْأَهِلَّةِۖ قُلْ هِىَ مَوَٰقِيتُ لِلنَّاسِ وَٱلْحَجِّۗ وَلَيْسَ ٱلْبِرُّ بِأَن تَأْتُوا۟ ٱلْبُيُوتَ مِن ظُهُورِهَا وَلَٰكِنَّ ٱلْبِرَّ مَنِ ٱتَّقَىٰۗ وَأْتُوا۟ ٱلْبُيُوتَ مِنْ أَبْوَٰبِهَاۚ وَٱتَّقُوا۟ ٱللَّهَ لَعَلَّكُمْ تُفْلِحُونَ"},{"n":190,"text":"وَقَٰتِلُوا۟ فِى سَبِيلِ ٱللَّهِ ٱلَّذِينَ يُقَٰتِلُونَكُمْ وَلَا تَعْتَدُوٓا۟ۚ إِنَّ ٱللَّهَ لَا يُحِبُّ ٱلْمُعْتَدِينَ"},{"n":191,"text":"وَٱقْتُلُوهُمْ حَيْثُ ثَقِفْتُمُوهُمْ وَأَخْرِجُوهُم مِّنْ حَيْثُ أَخْرَجُوكُمْۚ وَٱلْفِتْنَةُ أَشَدُّ مِنَ ٱلْقَتْلِۚ وَلَا تُقَٰتِلُوهُمْ عِندَ ٱلْمَسْجِدِ ٱلْحَرَامِ حَتَّىٰ يُقَٰتِلُوكُمْ فِيهِۖ فَإِن قَٰتَلُوكُمْ فَٱقْتُلُوهُمْۗ كَذَٰلِكَ جَزَآءُ ٱلْكَٰفِرِينَ"},{"n":192,"text":"فَإِنِ ٱنتَهَوْا۟ فَإِنَّ ٱللَّهَ غَفُورٌ رَّحِيمٌ"},{"n":193,"text":"وَقَٰتِلُوهُمْ حَتَّىٰ لَا تَكُونَ فِتْنَةٌ وَيَكُونَ ٱلدِّينُ لِلَّهِۖ فَإِنِ ٱنتَهَوْا۟ فَلَا عُدْوَٰنَ إِلَّا عَلَى ٱلظَّٰلِمِينَ"},{"n":194,"text":"ٱلشَّهْرُ ٱلْحَرَامُ بِٱلشَّهْرِ ٱلْحَرَامِ وَٱلْحُرُمَٰتُ قِصَاصٌۚ فَمَنِ ٱعْتَدَىٰ عَلَيْكُمْ فَٱعْتَدُوا۟ عَلَيْهِ بِمِثْلِ مَا ٱعْتَدَىٰ عَلَيْكُمْۚ وَٱتَّقُوا۟ ٱللَّهَ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ مَعَ ٱلْمُتَّقِينَ"},{"n":195,"text":"وَأَنفِقُوا۟ فِى سَبِيلِ ٱللَّهِ وَلَا تُلْقُوا۟ بِأَيْدِيكُمْ إِلَى ٱلتَّهْلُكَةِۛ وَأَحْسِنُوٓا۟ۛ إِنَّ ٱللَّهَ يُحِبُّ ٱلْمُحْسِنِينَ"},{"n":196,"text":"وَأَتِمُّوا۟ ٱلْحَجَّ وَٱلْعُمْرَةَ لِلَّهِۚ فَإِنْ أُحْصِرْتُمْ فَمَا ٱسْتَيْسَرَ مِنَ ٱلْهَدْىِۖ وَلَا تَحْلِقُوا۟ رُءُوسَكُمْ حَتَّىٰ يَبْلُغَ ٱلْهَدْىُ مَحِلَّهُۥۚ فَمَن كَانَ مِنكُم مَّرِيضًا أَوْ بِهِۦٓ أَذًى مِّن رَّأْسِهِۦ فَفِدْيَةٌ مِّن صِيَامٍ أَوْ صَدَقَةٍ أَوْ نُسُكٍۚ فَإِذَآ أَمِنتُمْ فَمَن تَمَتَّعَ بِٱلْعُمْرَةِ إِلَى ٱلْحَجِّ فَمَا ٱسْتَيْسَرَ مِنَ ٱلْهَدْىِۚ فَمَن لَّمْ يَجِدْ فَصِيَامُ ثَلَٰثَةِ أَيَّامٍ فِى ٱلْحَجِّ وَسَبْعَةٍ إِذَا رَجَعْتُمْۗ تِلْكَ عَشَرَةٌ كَامِلَةٌۗ ذَٰلِكَ لِمَن لَّمْ يَكُنْ أَهْلُهُۥ حَاضِرِى ٱلْمَسْجِدِ ٱلْحَرَامِۚ وَٱتَّقُوا۟ ٱللَّهَ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ شَدِيدُ ٱلْعِقَابِ"},{"n":197,"text":"ٱلْحَجُّ أَشْهُرٌ مَّعْلُومَٰتٌۚ فَمَن فَرَضَ فِيهِنَّ ٱلْحَجَّ فَلَا رَفَثَ وَلَا فُسُوقَ وَلَا جِدَالَ فِى ٱلْحَجِّۗ وَمَا تَفْعَلُوا۟ مِنْ خَيْرٍ يَعْلَمْهُ ٱللَّهُۗ وَتَزَوَّدُوا۟ فَإِنَّ خَيْرَ ٱلزَّادِ ٱلتَّقْوَىٰۚ وَٱتَّقُونِ يَٰٓأُو۟لِى ٱلْأَلْبَٰبِ"},{"n":198,"text":"لَيْسَ عَلَيْكُمْ جُنَاحٌ أَن تَبْتَغُوا۟ فَضْلًا مِّن رَّبِّكُمْۚ فَإِذَآ أَفَضْتُم مِّنْ عَرَفَٰتٍ فَٱذْكُرُوا۟ ٱللَّهَ عِندَ ٱلْمَشْعَرِ ٱلْحَرَامِۖ وَٱذْكُرُوهُ كَمَا هَدَىٰكُمْ وَإِن كُنتُم مِّن قَبْلِهِۦ لَمِنَ ٱلضَّآلِّينَ"},{"n":199,"text":"ثُمَّ أَفِيضُوا۟ مِنْ حَيْثُ أَفَاضَ ٱلنَّاسُ وَٱسْتَغْفِرُوا۟ ٱللَّهَۚ إِنَّ ٱللَّهَ غَفُورٌ رَّحِيمٌ"},{"n":200,"text":"فَإِذَا قَضَيْتُم مَّنَٰسِكَكُمْ فَٱذْكُرُوا۟ ٱللَّهَ كَذِكْرِكُمْ ءَابَآءَكُمْ أَوْ أَشَدَّ ذِكْرًاۗ فَمِنَ ٱلنَّاسِ مَن يَقُولُ رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا وَمَا لَهُۥ فِى ٱلْـَٔاخِرَةِ مِنْ خَلَٰقٍ"},{"n":201,"text":"وَمِنْهُم مَّن يَقُولُ رَبَّنَآ ءَاتِنَا فِى ٱلدُّنْيَا حَسَنَةً وَفِى ٱلْـَٔاخِرَةِ حَسَنَةً وَقِنَا عَذَابَ ٱلنَّارِ"},{"n":202,"text":"أُو۟لَٰٓئِكَ لَهُمْ نَصِيبٌ مِّمَّا كَسَبُوا۟ۚ وَٱللَّهُ سَرِيعُ ٱلْحِسَابِ"},{"n":203,"text":"وَٱذْكُرُوا۟ ٱللَّهَ فِىٓ أَيَّامٍ مَّعْدُودَٰتٍۚ فَمَن تَعَجَّلَ فِى يَوْمَيْنِ فَلَآ إِثْمَ عَلَيْهِ وَمَن تَأَخَّرَ فَلَآ إِثْمَ عَلَيْهِۚ لِمَنِ ٱتَّقَىٰۗ وَٱتَّقُوا۟ ٱللَّهَ وَٱعْلَمُوٓا۟ أَنَّكُمْ إِلَيْهِ تُحْشَرُونَ"},{"n":204,"text":"وَمِنَ ٱلنَّاسِ مَن يُعْجِبُكَ قَوْلُهُۥ فِى ٱلْحَيَوٰةِ ٱلدُّنْيَا وَيُشْهِدُ ٱللَّهَ عَلَىٰ مَا فِى قَلْبِهِۦ وَهُوَ أَلَدُّ ٱلْخِصَامِ"},{"n":205,"text":"وَإِذَا تَوَلَّىٰ سَعَىٰ فِى ٱلْأَرْضِ لِيُفْسِدَ فِيهَا وَيُهْلِكَ ٱلْحَرْثَ وَٱلنَّسْلَۗ وَٱللَّهُ لَا يُحِبُّ ٱلْفَسَادَ"},{"n":206,"text":"وَإِذَا قِيلَ لَهُ ٱتَّقِ ٱللَّهَ أَخَذَتْهُ ٱلْعِزَّةُ بِٱلْإِثْمِۚ فَحَسْبُهُۥ جَهَنَّمُۚ وَلَبِئْسَ ٱلْمِهَادُ"},{"n":207,"text":"وَمِنَ ٱلنَّاسِ مَن يَشْرِى نَفْسَهُ ٱبْتِغَآءَ مَرْضَاتِ ٱللَّهِۗ وَٱللَّهُ رَءُوفٌۢ بِٱلْعِبَادِ"},{"n":208,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱدْخُلُوا۟ فِى ٱلسِّلْمِ كَآفَّةً وَلَا تَتَّبِعُوا۟ خُطُوَٰتِ ٱلشَّيْطَٰنِۚ إِنَّهُۥ لَكُمْ عَدُوٌّ مُّبِينٌ"},{"n":209,"text":"فَإِن زَلَلْتُم مِّنۢ بَعْدِ مَا جَآءَتْكُمُ ٱلْبَيِّنَٰتُ فَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ عَزِيزٌ حَكِيمٌ"},{"n":210,"text":"هَلْ يَنظُرُونَ إِلَّآ أَن يَأْتِيَهُمُ ٱللَّهُ فِى ظُلَلٍ مِّنَ ٱلْغَمَامِ وَٱلْمَلَٰٓئِكَةُ وَقُضِىَ ٱلْأَمْرُۚ وَإِلَى ٱللَّهِ تُرْجَعُ ٱلْأُمُورُ"},{"n":211,"text":"سَلْ بَنِىٓ إِسْرَٰٓءِيلَ كَمْ ءَاتَيْنَٰهُم مِّنْ ءَايَةٍۭ بَيِّنَةٍۗ وَمَن يُبَدِّلْ نِعْمَةَ ٱللَّهِ مِنۢ بَعْدِ مَا جَآءَتْهُ فَإِنَّ ٱللَّهَ شَدِيدُ ٱلْعِقَابِ"},{"n":212,"text":"زُيِّنَ لِلَّذِينَ كَفَرُوا۟ ٱلْحَيَوٰةُ ٱلدُّنْيَا وَيَسْخَرُونَ مِنَ ٱلَّذِينَ ءَامَنُوا۟ۘ وَٱلَّذِينَ ٱتَّقَوْا۟ فَوْقَهُمْ يَوْمَ ٱلْقِيَٰمَةِۗ وَٱللَّهُ يَرْزُقُ مَن يَشَآءُ بِغَيْرِ حِسَابٍ"},{"n":213,"text":"كَانَ ٱلنَّاسُ أُمَّةً وَٰحِدَةً فَبَعَثَ ٱللَّهُ ٱلنَّبِيِّـۧنَ مُبَشِّرِينَ وَمُنذِرِينَ وَأَنزَلَ مَعَهُمُ ٱلْكِتَٰبَ بِٱلْحَقِّ لِيَحْكُمَ بَيْنَ ٱلنَّاسِ فِيمَا ٱخْتَلَفُوا۟ فِيهِۚ وَمَا ٱخْتَلَفَ فِيهِ إِلَّا ٱلَّذِينَ أُوتُوهُ مِنۢ بَعْدِ مَا جَآءَتْهُمُ ٱلْبَيِّنَٰتُ بَغْيًۢا بَيْنَهُمْۖ فَهَدَى ٱللَّهُ ٱلَّذِينَ ءَامَنُوا۟ لِمَا ٱخْتَلَفُوا۟ فِيهِ مِنَ ٱلْحَقِّ بِإِذْنِهِۦۗ وَٱللَّهُ يَهْدِى مَن يَشَآءُ إِلَىٰ صِرَٰطٍ مُّسْتَقِيمٍ"},{"n":214,"text":"أَمْ حَسِبْتُمْ أَن تَدْخُلُوا۟ ٱلْجَنَّةَ وَلَمَّا يَأْتِكُم مَّثَلُ ٱلَّذِينَ خَلَوْا۟ مِن قَبْلِكُمۖ مَّسَّتْهُمُ ٱلْبَأْسَآءُ وَٱلضَّرَّآءُ وَزُلْزِلُوا۟ حَتَّىٰ يَقُولَ ٱلرَّسُولُ وَٱلَّذِينَ ءَامَنُوا۟ مَعَهُۥ مَتَىٰ نَصْرُ ٱللَّهِۗ أَلَآ إِنَّ نَصْرَ ٱللَّهِ قَرِيبٌ"},{"n":215,"text":"يَسْـَٔلُونَكَ مَاذَا يُنفِقُونَۖ قُلْ مَآ أَنفَقْتُم مِّنْ خَيْرٍ فَلِلْوَٰلِدَيْنِ وَٱلْأَقْرَبِينَ وَٱلْيَتَٰمَىٰ وَٱلْمَسَٰكِينِ وَٱبْنِ ٱلسَّبِيلِۗ وَمَا تَفْعَلُوا۟ مِنْ خَيْرٍ فَإِنَّ ٱللَّهَ بِهِۦ عَلِيمٌ"},{"n":216,"text":"كُتِبَ عَلَيْكُمُ ٱلْقِتَالُ وَهُوَ كُرْهٌ لَّكُمْۖ وَعَسَىٰٓ أَن تَكْرَهُوا۟ شَيْـًٔا وَهُوَ خَيْرٌ لَّكُمْۖ وَعَسَىٰٓ أَن تُحِبُّوا۟ شَيْـًٔا وَهُوَ شَرٌّ لَّكُمْۗ وَٱللَّهُ يَعْلَمُ وَأَنتُمْ لَا تَعْلَمُونَ"},{"n":217,"text":"يَسْـَٔلُونَكَ عَنِ ٱلشَّهْرِ ٱلْحَرَامِ قِتَالٍ فِيهِۖ قُلْ قِتَالٌ فِيهِ كَبِيرٌۖ وَصَدٌّ عَن سَبِيلِ ٱللَّهِ وَكُفْرٌۢ بِهِۦ وَٱلْمَسْجِدِ ٱلْحَرَامِ وَإِخْرَاجُ أَهْلِهِۦ مِنْهُ أَكْبَرُ عِندَ ٱللَّهِۚ وَٱلْفِتْنَةُ أَكْبَرُ مِنَ ٱلْقَتْلِۗ وَلَا يَزَالُونَ يُقَٰتِلُونَكُمْ حَتَّىٰ يَرُدُّوكُمْ عَن دِينِكُمْ إِنِ ٱسْتَطَٰعُوا۟ۚ وَمَن يَرْتَدِدْ مِنكُمْ عَن دِينِهِۦ فَيَمُتْ وَهُوَ كَافِرٌ فَأُو۟لَٰٓئِكَ حَبِطَتْ أَعْمَٰلُهُمْ فِى ٱلدُّنْيَا وَٱلْـَٔاخِرَةِۖ وَأُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِۖ هُمْ فِيهَا خَٰلِدُونَ"},{"n":218,"text":"إِنَّ ٱلَّذِينَ ءَامَنُوا۟ وَٱلَّذِينَ هَاجَرُوا۟ وَجَٰهَدُوا۟ فِى سَبِيلِ ٱللَّهِ أُو۟لَٰٓئِكَ يَرْجُونَ رَحْمَتَ ٱللَّهِۚ وَٱللَّهُ غَفُورٌ رَّحِيمٌ"},{"n":219,"text":"يَسْـَٔلُونَكَ عَنِ ٱلْخَمْرِ وَٱلْمَيْسِرِۖ قُلْ فِيهِمَآ إِثْمٌ كَبِيرٌ وَمَنَٰفِعُ لِلنَّاسِ وَإِثْمُهُمَآ أَكْبَرُ مِن نَّفْعِهِمَاۗ وَيَسْـَٔلُونَكَ مَاذَا يُنفِقُونَ قُلِ ٱلْعَفْوَۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمُ ٱلْـَٔايَٰتِ لَعَلَّكُمْ تَتَفَكَّرُونَ"},{"n":220,"text":"فِى ٱلدُّنْيَا وَٱلْـَٔاخِرَةِۗ وَيَسْـَٔلُونَكَ عَنِ ٱلْيَتَٰمَىٰۖ قُلْ إِصْلَاحٌ لَّهُمْ خَيْرٌۖ وَإِن تُخَالِطُوهُمْ فَإِخْوَٰنُكُمْۚ وَٱللَّهُ يَعْلَمُ ٱلْمُفْسِدَ مِنَ ٱلْمُصْلِحِۚ وَلَوْ شَآءَ ٱللَّهُ لَأَعْنَتَكُمْۚ إِنَّ ٱللَّهَ عَزِيزٌ حَكِيمٌ"},{"n":221,"text":"وَلَا تَنكِحُوا۟ ٱلْمُشْرِكَٰتِ حَتَّىٰ يُؤْمِنَّۚ وَلَأَمَةٌ مُّؤْمِنَةٌ خَيْرٌ مِّن مُّشْرِكَةٍ وَلَوْ أَعْجَبَتْكُمْۗ وَلَا تُنكِحُوا۟ ٱلْمُشْرِكِينَ حَتَّىٰ يُؤْمِنُوا۟ۚ وَلَعَبْدٌ مُّؤْمِنٌ خَيْرٌ مِّن مُّشْرِكٍ وَلَوْ أَعْجَبَكُمْۗ أُو۟لَٰٓئِكَ يَدْعُونَ إِلَى ٱلنَّارِۖ وَٱللَّهُ يَدْعُوٓا۟ إِلَى ٱلْجَنَّةِ وَٱلْمَغْفِرَةِ بِإِذْنِهِۦۖ وَيُبَيِّنُ ءَايَٰتِهِۦ لِلنَّاسِ لَعَلَّهُمْ يَتَذَكَّرُونَ"},{"n":222,"text":"وَيَسْـَٔلُونَكَ عَنِ ٱلْمَحِيضِۖ قُلْ هُوَ أَذًى فَٱعْتَزِلُوا۟ ٱلنِّسَآءَ فِى ٱلْمَحِيضِۖ وَلَا تَقْرَبُوهُنَّ حَتَّىٰ يَطْهُرْنَۖ فَإِذَا تَطَهَّرْنَ فَأْتُوهُنَّ مِنْ حَيْثُ أَمَرَكُمُ ٱللَّهُۚ إِنَّ ٱللَّهَ يُحِبُّ ٱلتَّوَّٰبِينَ وَيُحِبُّ ٱلْمُتَطَهِّرِينَ"},{"n":223,"text":"نِسَآؤُكُمْ حَرْثٌ لَّكُمْ فَأْتُوا۟ حَرْثَكُمْ أَنَّىٰ شِئْتُمْۖ وَقَدِّمُوا۟ لِأَنفُسِكُمْۚ وَٱتَّقُوا۟ ٱللَّهَ وَٱعْلَمُوٓا۟ أَنَّكُم مُّلَٰقُوهُۗ وَبَشِّرِ ٱلْمُؤْمِنِينَ"},{"n":224,"text":"وَلَا تَجْعَلُوا۟ ٱللَّهَ عُرْضَةً لِّأَيْمَٰنِكُمْ أَن تَبَرُّوا۟ وَتَتَّقُوا۟ وَتُصْلِحُوا۟ بَيْنَ ٱلنَّاسِۗ وَٱللَّهُ سَمِيعٌ عَلِيمٌ"},{"n":225,"text":"لَّا يُؤَاخِذُكُمُ ٱللَّهُ بِٱللَّغْوِ فِىٓ أَيْمَٰنِكُمْ وَلَٰكِن يُؤَاخِذُكُم بِمَا كَسَبَتْ قُلُوبُكُمْۗ وَٱللَّهُ غَفُورٌ حَلِيمٌ"},{"n":226,"text":"لِّلَّذِينَ يُؤْلُونَ مِن نِّسَآئِهِمْ تَرَبُّصُ أَرْبَعَةِ أَشْهُرٍۖ فَإِن فَآءُو فَإِنَّ ٱللَّهَ غَفُورٌ رَّحِيمٌ"},{"n":227,"text":"وَإِنْ عَزَمُوا۟ ٱلطَّلَٰقَ فَإِنَّ ٱللَّهَ سَمِيعٌ عَلِيمٌ"},{"n":228,"text":"وَٱلْمُطَلَّقَٰتُ يَتَرَبَّصْنَ بِأَنفُسِهِنَّ ثَلَٰثَةَ قُرُوٓءٍۚ وَلَا يَحِلُّ لَهُنَّ أَن يَكْتُمْنَ مَا خَلَقَ ٱللَّهُ فِىٓ أَرْحَامِهِنَّ إِن كُنَّ يُؤْمِنَّ بِٱللَّهِ وَٱلْيَوْمِ ٱلْـَٔاخِرِۚ وَبُعُولَتُهُنَّ أَحَقُّ بِرَدِّهِنَّ فِى ذَٰلِكَ إِنْ أَرَادُوٓا۟ إِصْلَٰحًاۚ وَلَهُنَّ مِثْلُ ٱلَّذِى عَلَيْهِنَّ بِٱلْمَعْرُوفِۚ وَلِلرِّجَالِ عَلَيْهِنَّ دَرَجَةٌۗ وَٱللَّهُ عَزِيزٌ حَكِيمٌ"},{"n":229,"text":"ٱلطَّلَٰقُ مَرَّتَانِۖ فَإِمْسَاكٌۢ بِمَعْرُوفٍ أَوْ تَسْرِيحٌۢ بِإِحْسَٰنٍۗ وَلَا يَحِلُّ لَكُمْ أَن تَأْخُذُوا۟ مِمَّآ ءَاتَيْتُمُوهُنَّ شَيْـًٔا إِلَّآ أَن يَخَافَآ أَلَّا يُقِيمَا حُدُودَ ٱللَّهِۖ فَإِنْ خِفْتُمْ أَلَّا يُقِيمَا حُدُودَ ٱللَّهِ فَلَا جُنَاحَ عَلَيْهِمَا فِيمَا ٱفْتَدَتْ بِهِۦۗ تِلْكَ حُدُودُ ٱللَّهِ فَلَا تَعْتَدُوهَاۚ وَمَن يَتَعَدَّ حُدُودَ ٱللَّهِ فَأُو۟لَٰٓئِكَ هُمُ ٱلظَّٰلِمُونَ"},{"n":230,"text":"فَإِن طَلَّقَهَا فَلَا تَحِلُّ لَهُۥ مِنۢ بَعْدُ حَتَّىٰ تَنكِحَ زَوْجًا غَيْرَهُۥۗ فَإِن طَلَّقَهَا فَلَا جُنَاحَ عَلَيْهِمَآ أَن يَتَرَاجَعَآ إِن ظَنَّآ أَن يُقِيمَا حُدُودَ ٱللَّهِۗ وَتِلْكَ حُدُودُ ٱللَّهِ يُبَيِّنُهَا لِقَوْمٍ يَعْلَمُونَ"},{"n":231,"text":"وَإِذَا طَلَّقْتُمُ ٱلنِّسَآءَ فَبَلَغْنَ أَجَلَهُنَّ فَأَمْسِكُوهُنَّ بِمَعْرُوفٍ أَوْ سَرِّحُوهُنَّ بِمَعْرُوفٍۚ وَلَا تُمْسِكُوهُنَّ ضِرَارًا لِّتَعْتَدُوا۟ۚ وَمَن يَفْعَلْ ذَٰلِكَ فَقَدْ ظَلَمَ نَفْسَهُۥۚ وَلَا تَتَّخِذُوٓا۟ ءَايَٰتِ ٱللَّهِ هُزُوًاۚ وَٱذْكُرُوا۟ نِعْمَتَ ٱللَّهِ عَلَيْكُمْ وَمَآ أَنزَلَ عَلَيْكُم مِّنَ ٱلْكِتَٰبِ وَٱلْحِكْمَةِ يَعِظُكُم بِهِۦۚ وَٱتَّقُوا۟ ٱللَّهَ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ بِكُلِّ شَىْءٍ عَلِيمٌ"},{"n":232,"text":"وَإِذَا طَلَّقْتُمُ ٱلنِّسَآءَ فَبَلَغْنَ أَجَلَهُنَّ فَلَا تَعْضُلُوهُنَّ أَن يَنكِحْنَ أَزْوَٰجَهُنَّ إِذَا تَرَٰضَوْا۟ بَيْنَهُم بِٱلْمَعْرُوفِۗ ذَٰلِكَ يُوعَظُ بِهِۦ مَن كَانَ مِنكُمْ يُؤْمِنُ بِٱللَّهِ وَٱلْيَوْمِ ٱلْـَٔاخِرِۗ ذَٰلِكُمْ أَزْكَىٰ لَكُمْ وَأَطْهَرُۗ وَٱللَّهُ يَعْلَمُ وَأَنتُمْ لَا تَعْلَمُونَ"},{"n":233,"text":"وَٱلْوَٰلِدَٰتُ يُرْضِعْنَ أَوْلَٰدَهُنَّ حَوْلَيْنِ كَامِلَيْنِۖ لِمَنْ أَرَادَ أَن يُتِمَّ ٱلرَّضَاعَةَۚ وَعَلَى ٱلْمَوْلُودِ لَهُۥ رِزْقُهُنَّ وَكِسْوَتُهُنَّ بِٱلْمَعْرُوفِۚ لَا تُكَلَّفُ نَفْسٌ إِلَّا وُسْعَهَاۚ لَا تُضَآرَّ وَٰلِدَةٌۢ بِوَلَدِهَا وَلَا مَوْلُودٌ لَّهُۥ بِوَلَدِهِۦۚ وَعَلَى ٱلْوَارِثِ مِثْلُ ذَٰلِكَۗ فَإِنْ أَرَادَا فِصَالًا عَن تَرَاضٍ مِّنْهُمَا وَتَشَاوُرٍ فَلَا جُنَاحَ عَلَيْهِمَاۗ وَإِنْ أَرَدتُّمْ أَن تَسْتَرْضِعُوٓا۟ أَوْلَٰدَكُمْ فَلَا جُنَاحَ عَلَيْكُمْ إِذَا سَلَّمْتُم مَّآ ءَاتَيْتُم بِٱلْمَعْرُوفِۗ وَٱتَّقُوا۟ ٱللَّهَ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ بِمَا تَعْمَلُونَ بَصِيرٌ"},{"n":234,"text":"وَٱلَّذِينَ يُتَوَفَّوْنَ مِنكُمْ وَيَذَرُونَ أَزْوَٰجًا يَتَرَبَّصْنَ بِأَنفُسِهِنَّ أَرْبَعَةَ أَشْهُرٍ وَعَشْرًاۖ فَإِذَا بَلَغْنَ أَجَلَهُنَّ فَلَا جُنَاحَ عَلَيْكُمْ فِيمَا فَعَلْنَ فِىٓ أَنفُسِهِنَّ بِٱلْمَعْرُوفِۗ وَٱللَّهُ بِمَا تَعْمَلُونَ خَبِيرٌ"},{"n":235,"text":"وَلَا جُنَاحَ عَلَيْكُمْ فِيمَا عَرَّضْتُم بِهِۦ مِنْ خِطْبَةِ ٱلنِّسَآءِ أَوْ أَكْنَنتُمْ فِىٓ أَنفُسِكُمْۚ عَلِمَ ٱللَّهُ أَنَّكُمْ سَتَذْكُرُونَهُنَّ وَلَٰكِن لَّا تُوَاعِدُوهُنَّ سِرًّا إِلَّآ أَن تَقُولُوا۟ قَوْلًا مَّعْرُوفًاۚ وَلَا تَعْزِمُوا۟ عُقْدَةَ ٱلنِّكَاحِ حَتَّىٰ يَبْلُغَ ٱلْكِتَٰبُ أَجَلَهُۥۚ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ يَعْلَمُ مَا فِىٓ أَنفُسِكُمْ فَٱحْذَرُوهُۚ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ غَفُورٌ حَلِيمٌ"},{"n":236,"text":"لَّا جُنَاحَ عَلَيْكُمْ إِن طَلَّقْتُمُ ٱلنِّسَآءَ مَا لَمْ تَمَسُّوهُنَّ أَوْ تَفْرِضُوا۟ لَهُنَّ فَرِيضَةًۚ وَمَتِّعُوهُنَّ عَلَى ٱلْمُوسِعِ قَدَرُهُۥ وَعَلَى ٱلْمُقْتِرِ قَدَرُهُۥ مَتَٰعًۢا بِٱلْمَعْرُوفِۖ حَقًّا عَلَى ٱلْمُحْسِنِينَ"},{"n":237,"text":"وَإِن طَلَّقْتُمُوهُنَّ مِن قَبْلِ أَن تَمَسُّوهُنَّ وَقَدْ فَرَضْتُمْ لَهُنَّ فَرِيضَةً فَنِصْفُ مَا فَرَضْتُمْ إِلَّآ أَن يَعْفُونَ أَوْ يَعْفُوَا۟ ٱلَّذِى بِيَدِهِۦ عُقْدَةُ ٱلنِّكَاحِۚ وَأَن تَعْفُوٓا۟ أَقْرَبُ لِلتَّقْوَىٰۚ وَلَا تَنسَوُا۟ ٱلْفَضْلَ بَيْنَكُمْۚ إِنَّ ٱللَّهَ بِمَا تَعْمَلُونَ بَصِيرٌ"},{"n":238,"text":"حَٰفِظُوا۟ عَلَى ٱلصَّلَوَٰتِ وَٱلصَّلَوٰةِ ٱلْوُسْطَىٰ وَقُومُوا۟ لِلَّهِ قَٰنِتِينَ"},{"n":239,"text":"فَإِنْ خِفْتُمْ فَرِجَالًا أَوْ رُكْبَانًاۖ فَإِذَآ أَمِنتُمْ فَٱذْكُرُوا۟ ٱللَّهَ كَمَا عَلَّمَكُم مَّا لَمْ تَكُونُوا۟ تَعْلَمُونَ"},{"n":240,"text":"وَٱلَّذِينَ يُتَوَفَّوْنَ مِنكُمْ وَيَذَرُونَ أَزْوَٰجًا وَصِيَّةً لِّأَزْوَٰجِهِم مَّتَٰعًا إِلَى ٱلْحَوْلِ غَيْرَ إِخْرَاجٍۚ فَإِنْ خَرَجْنَ فَلَا جُنَاحَ عَلَيْكُمْ فِى مَا فَعَلْنَ فِىٓ أَنفُسِهِنَّ مِن مَّعْرُوفٍۗ وَٱللَّهُ عَزِيزٌ حَكِيمٌ"},{"n":241,"text":"وَلِلْمُطَلَّقَٰتِ مَتَٰعٌۢ بِٱلْمَعْرُوفِۖ حَقًّا عَلَى ٱلْمُتَّقِينَ"},{"n":242,"text":"كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمْ ءَايَٰتِهِۦ لَعَلَّكُمْ تَعْقِلُونَ"},{"n":243,"text":"أَلَمْ تَرَ إِلَى ٱلَّذِينَ خَرَجُوا۟ مِن دِيَٰرِهِمْ وَهُمْ أُلُوفٌ حَذَرَ ٱلْمَوْتِ فَقَالَ لَهُمُ ٱللَّهُ مُوتُوا۟ ثُمَّ أَحْيَٰهُمْۚ إِنَّ ٱللَّهَ لَذُو فَضْلٍ عَلَى ٱلنَّاسِ وَلَٰكِنَّ أَكْثَرَ ٱلنَّاسِ لَا يَشْكُرُونَ"},{"n":244,"text":"وَقَٰتِلُوا۟ فِى سَبِيلِ ٱللَّهِ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ سَمِيعٌ عَلِيمٌ"},{"n":245,"text":"مَّن ذَا ٱلَّذِى يُقْرِضُ ٱللَّهَ قَرْضًا حَسَنًا فَيُضَٰعِفَهُۥ لَهُۥٓ أَضْعَافًا كَثِيرَةًۚ وَٱللَّهُ يَقْبِضُ وَيَبْصُۜطُ وَإِلَيْهِ تُرْجَعُونَ"},{"n":246,"text":"أَلَمْ تَرَ إِلَى ٱلْمَلَإِ مِنۢ بَنِىٓ إِسْرَٰٓءِيلَ مِنۢ بَعْدِ مُوسَىٰٓ إِذْ قَالُوا۟ لِنَبِىٍّ لَّهُمُ ٱبْعَثْ لَنَا مَلِكًا نُّقَٰتِلْ فِى سَبِيلِ ٱللَّهِۖ قَالَ هَلْ عَسَيْتُمْ إِن كُتِبَ عَلَيْكُمُ ٱلْقِتَالُ أَلَّا تُقَٰتِلُوا۟ۖ قَالُوا۟ وَمَا لَنَآ أَلَّا نُقَٰتِلَ فِى سَبِيلِ ٱللَّهِ وَقَدْ أُخْرِجْنَا مِن دِيَٰرِنَا وَأَبْنَآئِنَاۖ فَلَمَّا كُتِبَ عَلَيْهِمُ ٱلْقِتَالُ تَوَلَّوْا۟ إِلَّا قَلِيلًا مِّنْهُمْۗ وَٱللَّهُ عَلِيمٌۢ بِٱلظَّٰلِمِينَ"},{"n":247,"text":"وَقَالَ لَهُمْ نَبِيُّهُمْ إِنَّ ٱللَّهَ قَدْ بَعَثَ لَكُمْ طَالُوتَ مَلِكًاۚ قَالُوٓا۟ أَنَّىٰ يَكُونُ لَهُ ٱلْمُلْكُ عَلَيْنَا وَنَحْنُ أَحَقُّ بِٱلْمُلْكِ مِنْهُ وَلَمْ يُؤْتَ سَعَةً مِّنَ ٱلْمَالِۚ قَالَ إِنَّ ٱللَّهَ ٱصْطَفَىٰهُ عَلَيْكُمْ وَزَادَهُۥ بَسْطَةً فِى ٱلْعِلْمِ وَٱلْجِسْمِۖ وَٱللَّهُ يُؤْتِى مُلْكَهُۥ مَن يَشَآءُۚ وَٱللَّهُ وَٰسِعٌ عَلِيمٌ"},{"n":248,"text":"وَقَالَ لَهُمْ نَبِيُّهُمْ إِنَّ ءَايَةَ مُلْكِهِۦٓ أَن يَأْتِيَكُمُ ٱلتَّابُوتُ فِيهِ سَكِينَةٌ مِّن رَّبِّكُمْ وَبَقِيَّةٌ مِّمَّا تَرَكَ ءَالُ مُوسَىٰ وَءَالُ هَٰرُونَ تَحْمِلُهُ ٱلْمَلَٰٓئِكَةُۚ إِنَّ فِى ذَٰلِكَ لَـَٔايَةً لَّكُمْ إِن كُنتُم مُّؤْمِنِينَ"},{"n":249,"text":"فَلَمَّا فَصَلَ طَالُوتُ بِٱلْجُنُودِ قَالَ إِنَّ ٱللَّهَ مُبْتَلِيكُم بِنَهَرٍ فَمَن شَرِبَ مِنْهُ فَلَيْسَ مِنِّى وَمَن لَّمْ يَطْعَمْهُ فَإِنَّهُۥ مِنِّىٓ إِلَّا مَنِ ٱغْتَرَفَ غُرْفَةًۢ بِيَدِهِۦۚ فَشَرِبُوا۟ مِنْهُ إِلَّا قَلِيلًا مِّنْهُمْۚ فَلَمَّا جَاوَزَهُۥ هُوَ وَٱلَّذِينَ ءَامَنُوا۟ مَعَهُۥ قَالُوا۟ لَا طَاقَةَ لَنَا ٱلْيَوْمَ بِجَالُوتَ وَجُنُودِهِۦۚ قَالَ ٱلَّذِينَ يَظُنُّونَ أَنَّهُم مُّلَٰقُوا۟ ٱللَّهِ كَم مِّن فِئَةٍ قَلِيلَةٍ غَلَبَتْ فِئَةً كَثِيرَةًۢ بِإِذْنِ ٱللَّهِۗ وَٱللَّهُ مَعَ ٱلصَّٰبِرِينَ"},{"n":250,"text":"وَلَمَّا بَرَزُوا۟ لِجَالُوتَ وَجُنُودِهِۦ قَالُوا۟ رَبَّنَآ أَفْرِغْ عَلَيْنَا صَبْرًا وَثَبِّتْ أَقْدَامَنَا وَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ"},{"n":251,"text":"فَهَزَمُوهُم بِإِذْنِ ٱللَّهِ وَقَتَلَ دَاوُۥدُ جَالُوتَ وَءَاتَىٰهُ ٱللَّهُ ٱلْمُلْكَ وَٱلْحِكْمَةَ وَعَلَّمَهُۥ مِمَّا يَشَآءُۗ وَلَوْلَا دَفْعُ ٱللَّهِ ٱلنَّاسَ بَعْضَهُم بِبَعْضٍ لَّفَسَدَتِ ٱلْأَرْضُ وَلَٰكِنَّ ٱللَّهَ ذُو فَضْلٍ عَلَى ٱلْعَٰلَمِينَ"},{"n":252,"text":"تِلْكَ ءَايَٰتُ ٱللَّهِ نَتْلُوهَا عَلَيْكَ بِٱلْحَقِّۚ وَإِنَّكَ لَمِنَ ٱلْمُرْسَلِينَ"},{"n":253,"text":"تِلْكَ ٱلرُّسُلُ فَضَّلْنَا بَعْضَهُمْ عَلَىٰ بَعْضٍۘ مِّنْهُم مَّن كَلَّمَ ٱللَّهُۖ وَرَفَعَ بَعْضَهُمْ دَرَجَٰتٍۚ وَءَاتَيْنَا عِيسَى ٱبْنَ مَرْيَمَ ٱلْبَيِّنَٰتِ وَأَيَّدْنَٰهُ بِرُوحِ ٱلْقُدُسِۗ وَلَوْ شَآءَ ٱللَّهُ مَا ٱقْتَتَلَ ٱلَّذِينَ مِنۢ بَعْدِهِم مِّنۢ بَعْدِ مَا جَآءَتْهُمُ ٱلْبَيِّنَٰتُ وَلَٰكِنِ ٱخْتَلَفُوا۟ فَمِنْهُم مَّنْ ءَامَنَ وَمِنْهُم مَّن كَفَرَۚ وَلَوْ شَآءَ ٱللَّهُ مَا ٱقْتَتَلُوا۟ وَلَٰكِنَّ ٱللَّهَ يَفْعَلُ مَا يُرِيدُ"},{"n":254,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ أَنفِقُوا۟ مِمَّا رَزَقْنَٰكُم مِّن قَبْلِ أَن يَأْتِىَ يَوْمٌ لَّا بَيْعٌ فِيهِ وَلَا خُلَّةٌ وَلَا شَفَٰعَةٌۗ وَٱلْكَٰفِرُونَ هُمُ ٱلظَّٰلِمُونَ"},{"n":255,"text":"ٱللَّهُ لَآ إِلَٰهَ إِلَّا هُوَ ٱلْحَىُّ ٱلْقَيُّومُۚ لَا تَأْخُذُهُۥ سِنَةٌ وَلَا نَوْمٌۚ لَّهُۥ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِۗ مَن ذَا ٱلَّذِى يَشْفَعُ عِندَهُۥٓ إِلَّا بِإِذْنِهِۦۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْۖ وَلَا يُحِيطُونَ بِشَىْءٍ مِّنْ عِلْمِهِۦٓ إِلَّا بِمَا شَآءَۚ وَسِعَ كُرْسِيُّهُ ٱلسَّمَٰوَٰتِ وَٱلْأَرْضَۖ وَلَا يَـُٔودُهُۥ حِفْظُهُمَاۚ وَهُوَ ٱلْعَلِىُّ ٱلْعَظِيمُ"},{"n":256,"text":"لَآ إِكْرَاهَ فِى ٱلدِّينِۖ قَد تَّبَيَّنَ ٱلرُّشْدُ مِنَ ٱلْغَىِّۚ فَمَن يَكْفُرْ بِٱلطَّٰغُوتِ وَيُؤْمِنۢ بِٱللَّهِ فَقَدِ ٱسْتَمْسَكَ بِٱلْعُرْوَةِ ٱلْوُثْقَىٰ لَا ٱنفِصَامَ لَهَاۗ وَٱللَّهُ سَمِيعٌ عَلِيمٌ"},{"n":257,"text":"ٱللَّهُ وَلِىُّ ٱلَّذِينَ ءَامَنُوا۟ يُخْرِجُهُم مِّنَ ٱلظُّلُمَٰتِ إِلَى ٱلنُّورِۖ وَٱلَّذِينَ كَفَرُوٓا۟ أَوْلِيَآؤُهُمُ ٱلطَّٰغُوتُ يُخْرِجُونَهُم مِّنَ ٱلنُّورِ إِلَى ٱلظُّلُمَٰتِۗ أُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِۖ هُمْ فِيهَا خَٰلِدُونَ"},{"n":258,"text":"أَلَمْ تَرَ إِلَى ٱلَّذِى حَآجَّ إِبْرَٰهِـۧمَ فِى رَبِّهِۦٓ أَنْ ءَاتَىٰهُ ٱللَّهُ ٱلْمُلْكَ إِذْ قَالَ إِبْرَٰهِـۧمُ رَبِّىَ ٱلَّذِى يُحْىِۦ وَيُمِيتُ قَالَ أَنَا۠ أُحْىِۦ وَأُمِيتُۖ قَالَ إِبْرَٰهِـۧمُ فَإِنَّ ٱللَّهَ يَأْتِى بِٱلشَّمْسِ مِنَ ٱلْمَشْرِقِ فَأْتِ بِهَا مِنَ ٱلْمَغْرِبِ فَبُهِتَ ٱلَّذِى كَفَرَۗ وَٱللَّهُ لَا يَهْدِى ٱلْقَوْمَ ٱلظَّٰلِمِينَ"},{"n":259,"text":"أَوْ كَٱلَّذِى مَرَّ عَلَىٰ قَرْيَةٍ وَهِىَ خَاوِيَةٌ عَلَىٰ عُرُوشِهَا قَالَ أَنَّىٰ يُحْىِۦ هَٰذِهِ ٱللَّهُ بَعْدَ مَوْتِهَاۖ فَأَمَاتَهُ ٱللَّهُ مِا۟ئَةَ عَامٍ ثُمَّ بَعَثَهُۥۖ قَالَ كَمْ لَبِثْتَۖ قَالَ لَبِثْتُ يَوْمًا أَوْ بَعْضَ يَوْمٍۖ قَالَ بَل لَّبِثْتَ مِا۟ئَةَ عَامٍ فَٱنظُرْ إِلَىٰ طَعَامِكَ وَشَرَابِكَ لَمْ يَتَسَنَّهْۖ وَٱنظُرْ إِلَىٰ حِمَارِكَ وَلِنَجْعَلَكَ ءَايَةً لِّلنَّاسِۖ وَٱنظُرْ إِلَى ٱلْعِظَامِ كَيْفَ نُنشِزُهَا ثُمَّ نَكْسُوهَا لَحْمًاۚ فَلَمَّا تَبَيَّنَ لَهُۥ قَالَ أَعْلَمُ أَنَّ ٱللَّهَ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ"},{"n":260,"text":"وَإِذْ قَالَ إِبْرَٰهِـۧمُ رَبِّ أَرِنِى كَيْفَ تُحْىِ ٱلْمَوْتَىٰۖ قَالَ أَوَلَمْ تُؤْمِنۖ قَالَ بَلَىٰ وَلَٰكِن لِّيَطْمَئِنَّ قَلْبِىۖ قَالَ فَخُذْ أَرْبَعَةً مِّنَ ٱلطَّيْرِ فَصُرْهُنَّ إِلَيْكَ ثُمَّ ٱجْعَلْ عَلَىٰ كُلِّ جَبَلٍ مِّنْهُنَّ جُزْءًا ثُمَّ ٱدْعُهُنَّ يَأْتِينَكَ سَعْيًاۚ وَٱعْلَمْ أَنَّ ٱللَّهَ عَزِيزٌ حَكِيمٌ"},{"n":261,"text":"مَّثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمْ فِى سَبِيلِ ٱللَّهِ كَمَثَلِ حَبَّةٍ أَنۢبَتَتْ سَبْعَ سَنَابِلَ فِى كُلِّ سُنۢبُلَةٍ مِّا۟ئَةُ حَبَّةٍۗ وَٱللَّهُ يُضَٰعِفُ لِمَن يَشَآءُۗ وَٱللَّهُ وَٰسِعٌ عَلِيمٌ"},{"n":262,"text":"ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمْ فِى سَبِيلِ ٱللَّهِ ثُمَّ لَا يُتْبِعُونَ مَآ أَنفَقُوا۟ مَنًّا وَلَآ أَذًىۙ لَّهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ"},{"n":263,"text":"قَوْلٌ مَّعْرُوفٌ وَمَغْفِرَةٌ خَيْرٌ مِّن صَدَقَةٍ يَتْبَعُهَآ أَذًىۗ وَٱللَّهُ غَنِىٌّ حَلِيمٌ"},{"n":264,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ لَا تُبْطِلُوا۟ صَدَقَٰتِكُم بِٱلْمَنِّ وَٱلْأَذَىٰ كَٱلَّذِى يُنفِقُ مَالَهُۥ رِئَآءَ ٱلنَّاسِ وَلَا يُؤْمِنُ بِٱللَّهِ وَٱلْيَوْمِ ٱلْـَٔاخِرِۖ فَمَثَلُهُۥ كَمَثَلِ صَفْوَانٍ عَلَيْهِ تُرَابٌ فَأَصَابَهُۥ وَابِلٌ فَتَرَكَهُۥ صَلْدًاۖ لَّا يَقْدِرُونَ عَلَىٰ شَىْءٍ مِّمَّا كَسَبُوا۟ۗ وَٱللَّهُ لَا يَهْدِى ٱلْقَوْمَ ٱلْكَٰفِرِينَ"},{"n":265,"text":"وَمَثَلُ ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُمُ ٱبْتِغَآءَ مَرْضَاتِ ٱللَّهِ وَتَثْبِيتًا مِّنْ أَنفُسِهِمْ كَمَثَلِ جَنَّةٍۭ بِرَبْوَةٍ أَصَابَهَا وَابِلٌ فَـَٔاتَتْ أُكُلَهَا ضِعْفَيْنِ فَإِن لَّمْ يُصِبْهَا وَابِلٌ فَطَلٌّۗ وَٱللَّهُ بِمَا تَعْمَلُونَ بَصِيرٌ"},{"n":266,"text":"أَيَوَدُّ أَحَدُكُمْ أَن تَكُونَ لَهُۥ جَنَّةٌ مِّن نَّخِيلٍ وَأَعْنَابٍ تَجْرِى مِن تَحْتِهَا ٱلْأَنْهَٰرُ لَهُۥ فِيهَا مِن كُلِّ ٱلثَّمَرَٰتِ وَأَصَابَهُ ٱلْكِبَرُ وَلَهُۥ ذُرِّيَّةٌ ضُعَفَآءُ فَأَصَابَهَآ إِعْصَارٌ فِيهِ نَارٌ فَٱحْتَرَقَتْۗ كَذَٰلِكَ يُبَيِّنُ ٱللَّهُ لَكُمُ ٱلْـَٔايَٰتِ لَعَلَّكُمْ تَتَفَكَّرُونَ"},{"n":267,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ أَنفِقُوا۟ مِن طَيِّبَٰتِ مَا كَسَبْتُمْ وَمِمَّآ أَخْرَجْنَا لَكُم مِّنَ ٱلْأَرْضِۖ وَلَا تَيَمَّمُوا۟ ٱلْخَبِيثَ مِنْهُ تُنفِقُونَ وَلَسْتُم بِـَٔاخِذِيهِ إِلَّآ أَن تُغْمِضُوا۟ فِيهِۚ وَٱعْلَمُوٓا۟ أَنَّ ٱللَّهَ غَنِىٌّ حَمِيدٌ"},{"n":268,"text":"ٱلشَّيْطَٰنُ يَعِدُكُمُ ٱلْفَقْرَ وَيَأْمُرُكُم بِٱلْفَحْشَآءِۖ وَٱللَّهُ يَعِدُكُم مَّغْفِرَةً مِّنْهُ وَفَضْلًاۗ وَٱللَّهُ وَٰسِعٌ عَلِيمٌ"},{"n":269,"text":"يُؤْتِى ٱلْحِكْمَةَ مَن يَشَآءُۚ وَمَن يُؤْتَ ٱلْحِكْمَةَ فَقَدْ أُوتِىَ خَيْرًا كَثِيرًاۗ وَمَا يَذَّكَّرُ إِلَّآ أُو۟لُوا۟ ٱلْأَلْبَٰبِ"},{"n":270,"text":"وَمَآ أَنفَقْتُم مِّن نَّفَقَةٍ أَوْ نَذَرْتُم مِّن نَّذْرٍ فَإِنَّ ٱللَّهَ يَعْلَمُهُۥۗ وَمَا لِلظَّٰلِمِينَ مِنْ أَنصَارٍ"},{"n":271,"text":"إِن تُبْدُوا۟ ٱلصَّدَقَٰتِ فَنِعِمَّا هِىَۖ وَإِن تُخْفُوهَا وَتُؤْتُوهَا ٱلْفُقَرَآءَ فَهُوَ خَيْرٌ لَّكُمْۚ وَيُكَفِّرُ عَنكُم مِّن سَيِّـَٔاتِكُمْۗ وَٱللَّهُ بِمَا تَعْمَلُونَ خَبِيرٌ"},{"n":272,"text":"لَّيْسَ عَلَيْكَ هُدَىٰهُمْ وَلَٰكِنَّ ٱللَّهَ يَهْدِى مَن يَشَآءُۗ وَمَا تُنفِقُوا۟ مِنْ خَيْرٍ فَلِأَنفُسِكُمْۚ وَمَا تُنفِقُونَ إِلَّا ٱبْتِغَآءَ وَجْهِ ٱللَّهِۚ وَمَا تُنفِقُوا۟ مِنْ خَيْرٍ يُوَفَّ إِلَيْكُمْ وَأَنتُمْ لَا تُظْلَمُونَ"},{"n":273,"text":"لِلْفُقَرَآءِ ٱلَّذِينَ أُحْصِرُوا۟ فِى سَبِيلِ ٱللَّهِ لَا يَسْتَطِيعُونَ ضَرْبًا فِى ٱلْأَرْضِ يَحْسَبُهُمُ ٱلْجَاهِلُ أَغْنِيَآءَ مِنَ ٱلتَّعَفُّفِ تَعْرِفُهُم بِسِيمَٰهُمْ لَا يَسْـَٔلُونَ ٱلنَّاسَ إِلْحَافًاۗ وَمَا تُنفِقُوا۟ مِنْ خَيْرٍ فَإِنَّ ٱللَّهَ بِهِۦ عَلِيمٌ"},{"n":274,"text":"ٱلَّذِينَ يُنفِقُونَ أَمْوَٰلَهُم بِٱلَّيْلِ وَٱلنَّهَارِ سِرًّا وَعَلَانِيَةً فَلَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ"},{"n":275,"text":"ٱلَّذِينَ يَأْكُلُونَ ٱلرِّبَوٰا۟ لَا يَقُومُونَ إِلَّا كَمَا يَقُومُ ٱلَّذِى يَتَخَبَّطُهُ ٱلشَّيْطَٰنُ مِنَ ٱلْمَسِّۚ ذَٰلِكَ بِأَنَّهُمْ قَالُوٓا۟ إِنَّمَا ٱلْبَيْعُ مِثْلُ ٱلرِّبَوٰا۟ۗ وَأَحَلَّ ٱللَّهُ ٱلْبَيْعَ وَحَرَّمَ ٱلرِّبَوٰا۟ۚ فَمَن جَآءَهُۥ مَوْعِظَةٌ مِّن رَّبِّهِۦ فَٱنتَهَىٰ فَلَهُۥ مَا سَلَفَ وَأَمْرُهُۥٓ إِلَى ٱللَّهِۖ وَمَنْ عَادَ فَأُو۟لَٰٓئِكَ أَصْحَٰبُ ٱلنَّارِۖ هُمْ فِيهَا خَٰلِدُونَ"},{"n":276,"text":"يَمْحَقُ ٱللَّهُ ٱلرِّبَوٰا۟ وَيُرْبِى ٱلصَّدَقَٰتِۗ وَٱللَّهُ لَا يُحِبُّ كُلَّ كَفَّارٍ أَثِيمٍ"},{"n":277,"text":"إِنَّ ٱلَّذِينَ ءَامَنُوا۟ وَعَمِلُوا۟ ٱلصَّٰلِحَٰتِ وَأَقَامُوا۟ ٱلصَّلَوٰةَ وَءَاتَوُا۟ ٱلزَّكَوٰةَ لَهُمْ أَجْرُهُمْ عِندَ رَبِّهِمْ وَلَا خَوْفٌ عَلَيْهِمْ وَلَا هُمْ يَحْزَنُونَ"},{"n":278,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوا۟ ٱتَّقُوا۟ ٱللَّهَ وَذَرُوا۟ مَا بَقِىَ مِنَ ٱلرِّبَوٰٓا۟ إِن كُنتُم مُّؤْمِنِينَ"},{"n":279,"text":"فَإِن لَّمْ تَفْعَلُوا۟ فَأْذَنُوا۟ بِحَرْبٍ مِّنَ ٱللَّهِ وَرَسُولِهِۦۖ وَإِن تُبْتُمْ فَلَكُمْ رُءُوسُ أَمْوَٰلِكُمْ لَا تَظْلِمُونَ وَلَا تُظْلَمُونَ"},{"n":280,"text":"وَإِن كَانَ ذُو عُسْرَةٍ فَنَظِرَةٌ إِلَىٰ مَيْسَرَةٍۚ وَأَن تَصَدَّقُوا۟ خَيْرٌ لَّكُمْۖ إِن كُنتُمْ تَعْلَمُونَ"},{"n":281,"text":"وَٱتَّقُوا۟ يَوْمًا تُرْجَعُونَ فِيهِ إِلَى ٱللَّهِۖ ثُمَّ تُوَفَّىٰ كُلُّ نَفْسٍ مَّا كَسَبَتْ وَهُمْ لَا يُظْلَمُونَ"},{"n":282,"text":"يَٰٓأَيُّهَا ٱلَّذِينَ ءَامَنُوٓا۟ إِذَا تَدَايَنتُم بِدَيْنٍ إِلَىٰٓ أَجَلٍ مُّسَمًّى فَٱكْتُبُوهُۚ وَلْيَكْتُب بَّيْنَكُمْ كَاتِبٌۢ بِٱلْعَدْلِۚ وَلَا يَأْبَ كَاتِبٌ أَن يَكْتُبَ كَمَا عَلَّمَهُ ٱللَّهُۚ فَلْيَكْتُبْ وَلْيُمْلِلِ ٱلَّذِى عَلَيْهِ ٱلْحَقُّ وَلْيَتَّقِ ٱللَّهَ رَبَّهُۥ وَلَا يَبْخَسْ مِنْهُ شَيْـًٔاۚ فَإِن كَانَ ٱلَّذِى عَلَيْهِ ٱلْحَقُّ سَفِيهًا أَوْ ضَعِيفًا أَوْ لَا يَسْتَطِيعُ أَن يُمِلَّ هُوَ فَلْيُمْلِلْ وَلِيُّهُۥ بِٱلْعَدْلِۚ وَٱسْتَشْهِدُوا۟ شَهِيدَيْنِ مِن رِّجَالِكُمْۖ فَإِن لَّمْ يَكُونَا رَجُلَيْنِ فَرَجُلٌ وَٱمْرَأَتَانِ مِمَّن تَرْضَوْنَ مِنَ ٱلشُّهَدَآءِ أَن تَضِلَّ إِحْدَىٰهُمَا فَتُذَكِّرَ إِحْدَىٰهُمَا ٱلْأُخْرَىٰۚ وَلَا يَأْبَ ٱلشُّهَدَآءُ إِذَا مَا دُعُوا۟ۚ وَلَا تَسْـَٔمُوٓا۟ أَن تَكْتُبُوهُ صَغِيرًا أَوْ كَبِيرًا إِلَىٰٓ أَجَلِهِۦۚ ذَٰلِكُمْ أَقْسَطُ عِندَ ٱللَّهِ وَأَقْوَمُ لِلشَّهَٰدَةِ وَأَدْنَىٰٓ أَلَّا تَرْتَابُوٓا۟ۖ إِلَّآ أَن تَكُونَ تِجَٰرَةً حَاضِرَةً تُدِيرُونَهَا بَيْنَكُمْ فَلَيْسَ عَلَيْكُمْ جُنَاحٌ أَلَّا تَكْتُبُوهَاۗ وَأَشْهِدُوٓا۟ إِذَا تَبَايَعْتُمْۚ وَلَا يُضَآرَّ كَاتِبٌ وَلَا شَهِيدٌۚ وَإِن تَفْعَلُوا۟ فَإِنَّهُۥ فُسُوقٌۢ بِكُمْۗ وَٱتَّقُوا۟ ٱللَّهَۖ وَيُعَلِّمُكُمُ ٱللَّهُۗ وَٱللَّهُ بِكُلِّ شَىْءٍ عَلِيمٌ"},{"n":283,"text":"وَإِن كُنتُمْ عَلَىٰ سَفَرٍ وَلَمْ تَجِدُوا۟ كَاتِبًا فَرِهَٰنٌ مَّقْبُوضَةٌۖ فَإِنْ أَمِنَ بَعْضُكُم بَعْضًا فَلْيُؤَدِّ ٱلَّذِى ٱؤْتُمِنَ أَمَٰنَتَهُۥ وَلْيَتَّقِ ٱللَّهَ رَبَّهُۥۗ وَلَا تَكْتُمُوا۟ ٱلشَّهَٰدَةَۚ وَمَن يَكْتُمْهَا فَإِنَّهُۥٓ ءَاثِمٌ قَلْبُهُۥۗ وَٱللَّهُ بِمَا تَعْمَلُونَ عَلِيمٌ"},{"n":284,"text":"لِّلَّهِ مَا فِى ٱلسَّمَٰوَٰتِ وَمَا فِى ٱلْأَرْضِۗ وَإِن تُبْدُوا۟ مَا فِىٓ أَنفُسِكُمْ أَوْ تُخْفُوهُ يُحَاسِبْكُم بِهِ ٱللَّهُۖ فَيَغْفِرُ لِمَن يَشَآءُ وَيُعَذِّبُ مَن يَشَآءُۗ وَٱللَّهُ عَلَىٰ كُلِّ شَىْءٍ قَدِيرٌ"},{"n":285,"text":"ءَامَنَ ٱلرَّسُولُ بِمَآ أُنزِلَ إِلَيْهِ مِن رَّبِّهِۦ وَٱلْمُؤْمِنُونَۚ كُلٌّ ءَامَنَ بِٱللَّهِ وَمَلَٰٓئِكَتِهِۦ وَكُتُبِهِۦ وَرُسُلِهِۦ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِّن رُّسُلِهِۦۚ وَقَالُوا۟ سَمِعْنَا وَأَطَعْنَاۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ ٱلْمَصِيرُ"},{"n":286,"text":"لَا يُكَلِّفُ ٱللَّهُ نَفْسًا إِلَّا وُسْعَهَاۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا ٱكْتَسَبَتْۗ رَبَّنَا لَا تُؤَاخِذْنَآ إِن نَّسِينَآ أَوْ أَخْطَأْنَاۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَآ إِصْرًا كَمَا حَمَلْتَهُۥ عَلَى ٱلَّذِينَ مِن قَبْلِنَاۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِۦۖ وَٱعْفُ عَنَّا وَٱغْفِرْ لَنَا وَٱرْحَمْنَآۚ أَنتَ مَوْلَىٰنَا فَٱنصُرْنَا عَلَى ٱلْقَوْمِ ٱلْكَٰفِرِينَ"}]}};
+
+</script>
+<script>
+/* «اقرأ القرآن» — السورة مكتوبة متصلة زي صفحة المصحف.
+   دوس على أي آية يفتح كارت الآية (المفردات، التفسير، سبب النزول، الإعجاز).
+   والزرار اللي جنب رقم الآية بيشغّل تلاوتها.
+   مفيش حاجة مكتوبة من غير مصدر، واللي مفيش له نقل مكتوب بيتقال صريح.
+   البيانات في quran/<رقم السورة>.json — بتتحمّل مرة وتتحفظ على الجهاز. */
+(function () {
+  'use strict';
+
+  var CACHE_PREFIX = 'quran-data-v20-';
+  var POS_PREFIX = 'quran-pos-';
+  var SURAHS = [{ n: 1, name: 'الفاتحة' }, { n: 2, name: 'البقرة' }];
+  // النص متحقن في الصفحة (quran-text.js)، فالمصحف يتقري من غير نت.
+  var TEXT = window.QURAN_TEXT || {};
+  // الصفحة في التطبيق بتتفتح من file://، فالمسار النسبي مش هيلاقي حاجة.
+  var BASE = (location.protocol === 'file:') ? 'https://mohamedsherif97.github.io/salah-counter/' : '';
+
+  var el = {
+    btn: document.getElementById('quran-btn'),
+    meta: document.getElementById('quran-meta'),
+    sheet: document.getElementById('quran'),
+    close: document.getElementById('qn-close'),
+    title: document.getElementById('qn-title'),
+    head: document.getElementById('qn-meta'),
+    scroll: document.getElementById('qn-scroll'),
+    page: document.getElementById('qn-page'),
+    src: document.getElementById('qn-src'),
+    surahs: document.getElementById('qn-surahs'),
+    playAll: document.getElementById('qn-play-all'),
+    playIco: document.getElementById('qn-play-ico'),
+    playLbl: document.getElementById('qn-play-lbl'),
+    now: document.getElementById('qn-now'),
+    dl: document.getElementById('qn-dl'),
+    detail: document.getElementById('qn-detail'),
+    dClose: document.getElementById('qn-d-close'),
+    dTitle: document.getElementById('qn-d-title'),
+    dPlay: document.getElementById('qn-d-play'),
+    dIco: document.getElementById('qn-d-ico'),
+    dScroll: document.getElementById('qn-d-scroll'),
+    dAyah: document.getElementById('qn-d-ayah'),
+    dMuf: document.getElementById('qn-d-muf'),
+    dTabs: document.getElementById('qn-d-tabs'),
+    dPanel: document.getElementById('qn-d-panel'),
+    bar: document.getElementById('qn-word'),
+    barW: document.getElementById('qn-w'),
+    barM: document.getElementById('qn-w-m'),
+    barS: document.getElementById('qn-w-s'),
+    barClose: document.getElementById('qn-w-close')
+  };
+  if (!el.btn || !el.sheet) return;
+
+  var state = { surah: 1, data: {}, open: false, activeWord: null, detail: null };
+  var posTimer = null;
+
+  // ---------- الصوت: الحصري مرتل ٦٤k من everyayah، بيتكاش على الجهاز ----------
+  var AUDIO_BASE = 'https://everyayah.com/data/Husary_64kbps/';
+  var AUDIO_CACHE = 'quran-audio-husary-64-v1';
+  var audio = null, audioObj = null, audioCache = null;
+  var player = { verse: null, queue: false };
+
+  function pad3(n) { return ('00' + n).slice(-3); }
+  function audioUrl(s, a) { return AUDIO_BASE + pad3(s) + pad3(a) + '.mp3'; }
+  function openAudioCache() {
+    if (!audioCache) {
+      audioCache = (typeof caches !== 'undefined')
+        ? caches.open(AUDIO_CACHE)
+        : Promise.reject(new Error('no-cache'));
+    }
+    return audioCache;
+  }
+  function blobUrl(url) {
+    return openAudioCache().then(function (c) {
+      return c.match(url).then(function (hit) {
+        if (hit) return hit.blob();
+        return fetch(url, { mode: 'cors' }).then(function (r) {
+          if (!r.ok) throw new Error('http ' + r.status);
+          c.put(url, r.clone());
+          return r.blob();
+        });
+      });
+    }).then(function (b) { return URL.createObjectURL(b); });
+  }
+  function setNow() {
+    if (player.verse) {
+      el.now.textContent = 'بتتلا: الآية ' + player.verse;
+      el.now.hidden = false;
+      el.playIco.textContent = '⏸';
+      el.playLbl.textContent = 'وقف';
+      el.playAll.classList.add('on');
+    } else {
+      el.now.hidden = true;
+      el.playIco.textContent = '▶';
+      el.playLbl.textContent = 'اسمع السورة';
+      el.playAll.classList.remove('on');
+    }
+    if (el.dPlay) {
+      el.dIco.textContent = (player.verse && player.verse === state.detail) ? '⏸' : '▶';
+    }
+  }
+  function markPlaying(n) {
+    Array.prototype.forEach.call(el.page.querySelectorAll('.qn-ayah'), function (a) {
+      var on = n && Number(a.getAttribute('data-n')) === n;
+      a.classList.toggle('playing', !!on);
+      var b = a.querySelector('.qn-num');
+      if (b) { b.classList.toggle('on', !!on); }
+    });
+  }
+  function stopAudio(keepQueue) {
+    if (audio) { try { audio.pause(); audio.removeAttribute('src'); audio.load(); } catch (e) {} }
+    if (audioObj) { URL.revokeObjectURL(audioObj); audioObj = null; }
+    player.verse = null;
+    if (!keepQueue) player.queue = false;
+    markPlaying(null);
+    setNow();
+  }
+  function onEnded() {
+    var d = state.data[state.surah];
+    if (!player.queue || !player.verse) { stopAudio(); return; }
+    var next = player.verse + 1;
+    if (d && next <= d.verses.length) playVerse(next);
+    else stopAudio();
+  }
+  function playVerse(n) {
+    var d = state.data[state.surah];
+    if (!d || !d.verses[n - 1]) { stopAudio(); return; }
+    stopAudio(true);
+    player.verse = n;
+    setNow();
+    markPlaying(n);
+    var span = el.page.querySelector('.qn-ayah[data-n="' + n + '"]');
+    if (span && span.scrollIntoView) span.scrollIntoView({ block: 'center' });
+    blobUrl(audioUrl(state.surah, n)).then(function (obj) {
+      if (player.verse !== n) { URL.revokeObjectURL(obj); return; }
+      if (audioObj) URL.revokeObjectURL(audioObj);
+      audioObj = obj;
+      if (!audio) {
+        audio = new Audio();
+        audio.preload = 'auto';
+        audio.style.display = 'none';
+        audio.addEventListener('ended', onEnded);
+        document.body.appendChild(audio);
+      }
+      audio.src = obj;
+      var p = audio.play();
+      if (p && p.catch) p.catch(function () { /* المتصفح منع التشغيل التلقائي */ });
+    }).catch(function () {
+      stopAudio();
+      el.now.hidden = false;
+      el.now.textContent = 'الصوت محتاج نت أول مرة';
+    });
+  }
+  function toggleVerse(n) {
+    if (player.verse === n) stopAudio();
+    else { player.queue = false; playVerse(n); }
+  }
+  function visibleVerse() {
+    var spans = el.page.querySelectorAll('.qn-ayah');
+    var top = el.scroll.getBoundingClientRect().top + 8;
+    for (var i = 0; i < spans.length; i++) {
+      if (spans[i].getBoundingClientRect().bottom > top) return Number(spans[i].getAttribute('data-n'));
+    }
+    return 1;
+  }
+  function toggleAll() {
+    if (player.verse) { stopAudio(); return; }
+    var d = state.data[state.surah];
+    if (!d) return;
+    player.queue = true;
+    playVerse(visibleVerse());
+  }
+  function downloadSurah() {
+    var d = state.data[state.surah];
+    if (!d || el.dl.disabled) return;
+    if (!window.confirm('هنزّل صوت ' + d.name + ' كلها (' + d.verses.length + ' آية). نكمل؟')) return;
+    el.dl.disabled = true;
+    var n = 0, total = d.verses.length;
+    function step() {
+      if (n >= total) { el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = false; return; }
+      n++;
+      el.dl.textContent = 'بنزّل ' + n + '/' + total;
+      blobUrl(audioUrl(d.surah, n)).then(function (u) { URL.revokeObjectURL(u); step(); })
+        .catch(function () { el.dl.textContent = 'وقف التحميل — جرّب تاني'; el.dl.disabled = false; });
+    }
+    step();
+  }
+
+  // ---------- تحميل البيانات ----------
+  function readCache(n) {
+    try { var raw = localStorage.getItem(CACHE_PREFIX + n); return raw ? JSON.parse(raw) : null; }
+    catch (e) { return null; }
+  }
+  function writeCache(n, d) {
+    try { localStorage.setItem(CACHE_PREFIX + n, JSON.stringify(d)); } catch (e) { /* ممتلئ أو مقفول */ }
+  }
+  function splitWords(t) {
+    return String(t || '').split(/\s+/).filter(Boolean).map(function (w) { return { t: w }; });
+  }
+  function hasExtras(d) {
+    return !!(d && d.verses && d.verses.length && d.verses[0].words && d.verses[0].words.length);
+  }
+  /* الطبقات التقيلة — التفسير والمفردات وأسباب النزول — بتيجي من الشبكة مرة
+     وتتحفظ على الجهاز. النص نفسه متحقن في الصفحة، فالمصحف بيفتح من غير نت،
+     ولو التحميل فشل بنقول للمستخدم إن التفسير محتاج نت مرة واحدة. */
+  function loadExtras(n) {
+    var cached = readCache(n);
+    if (hasExtras(cached)) {
+      state.data[n] = cached;
+      if (state.surah === n && el.detail.hidden) render(cached);
+      return;
+    }
+    if (typeof fetch !== 'function') return;
+    fetch(BASE + 'quran/' + n + '.json').then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!hasExtras(d)) return;
+      state.data[n] = d;
+      writeCache(n, d);
+      if (state.surah === n && el.detail.hidden) render(d);
+    }).catch(function () { /* من غير نت: المصحف شغال، والكارت بيقول محتاج نت */ });
+  }
+  function loadSurah(n, done) {
+    if (state.data[n]) { done(state.data[n], true); return; }
+    var inline = TEXT[n];
+    if (inline) {
+      state.data[n] = inline;
+      done(inline, true);
+      loadExtras(n);
+      return;
+    }
+    var cached = readCache(n);
+    if (cached) { state.data[n] = cached; done(cached, true); return; }
+    if (typeof fetch !== 'function') { done(null, false); return; }
+    fetch(BASE + 'quran/' + n + '.json').then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (d) { state.data[n] = d; writeCache(n, d); done(d, true); })
+      .catch(function () { done(null, false); });
+  }
+
+  // ---------- الكلمة ----------
+  function clearWord() {
+    if (state.activeWord) { state.activeWord.classList.remove('on'); state.activeWord = null; }
+    if (el.bar) el.bar.hidden = true;
+  }
+  function showWord(btn, w, data) {
+    if (state.activeWord) state.activeWord.classList.remove('on');
+    state.activeWord = btn;
+    btn.classList.add('on');
+    el.barW.textContent = w.t;
+    el.barM.textContent = w.m;
+    el.barS.textContent = (w.src || data.wordSrc);
+    el.bar.hidden = false;
+  }
+  function esc(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  // ---------- الكارت ----------
+  function panelFor(verse, data, tab) {
+    if (tab === 'tafsir') {
+      var ready = verse.tafsirVerify === 'print' || verse.tafsirVerify === 'print-open';
+      if (!ready) {
+        return '<div class="qn-wip">' +
+          '<b>التفسير لسه مش جاهز للآية دي</b>' +
+          '<p>بيتقابل دلوقتي كلمة بكلمة على نسخة «التفسير الميسر» المطبوعة. ' +
+          'أول ما يخلص، هتلاقيه مكان الرسالة دي. ' +
+          'المفردات وسبب النزول تحت شغالين عادي.</p>' +
+          '</div>';
+      }
+      if (!verse.tafsir) return '<p class="qn-empty">مفيش تفسير محمّل للآية دي.</p>';
+      return '<div class="qn-tx"><p>' + esc(verse.tafsir) + '</p>' +
+             '<p class="qn-src-line">' + esc(verse.tafsirSrc || data.tafsirSrc) + '</p></div>';
+    }
+    if (tab === 'sabab') {
+      var h = '';
+      if (verse.asbab && verse.asbab.length) {
+        verse.asbab.forEach(function (p) { h += '<p class="qn-tx-p">' + esc(p) + '</p>'; });
+        h += '<p class="qn-src-line">' + esc(data.asbabSrcBook || data.asbabSrc) +
+             (verse.asbabPage ? ' — ص ' + esc(verse.asbabPage) : '') +
+             (data.asbabPageNote ? ' (' + esc(data.asbabPageNote) + ')' : '') + '</p>';
+        return h;
+      }
+      if (data.asbab && data.asbab.items) {
+        h += '<p class="qn-note">' + esc(data.asbab.note) + '</p>';
+        data.asbab.items.forEach(function (it) {
+          h += '<p class="qn-sabab-t">' + esc(it.title) + '</p>';
+          it.paras.forEach(function (p) { h += '<p class="qn-tx-p">' + esc(p) + '</p>'; });
+        });
+        h += '<p class="qn-src-line">' + esc(data.asbabSrc) + '</p>';
+        return h;
+      }
+      h += '<p class="qn-empty">مفيش سبب نزول مروي للآية دي في كتب الأسباب.</p>';
+      if (data.asbabNote) h += '<p class="qn-note">' + esc(data.asbabNote) + '</p>';
+      return h;
+    }
+    var out = '';
+    if (verse.ijaz && verse.ijaz.length) {
+      verse.ijaz.forEach(function (it) {
+        out += '<p class="qn-ijaz-k">' + esc(it.kind) + '</p>';
+        out += '<p class="qn-tx-p">' + esc(it.text) + '</p>';
+        out += '<p class="qn-src-line">' + esc(it.src) + '</p>';
+      });
+      return out;
+    }
+    out = '<p class="qn-empty">مفيش مادة موثقة للآية دي.</p>';
+    if (data.ijazNote) out += '<p class="qn-note">' + esc(data.ijazNote) + '</p>';
+    return out;
+  }
+
+  function openDetail(n) {
+    var d = state.data[state.surah];
+    if (!d) return;
+    var v = d.verses[n - 1];
+    if (!v) return;
+    state.detail = n;
+    clearWord();
+    el.dTitle.textContent = 'الآية ' + n;
+    if (!v.words || !v.words.length) {
+      el.dAyah.textContent = v.text;
+      el.dMuf.hidden = true;
+      el.dTabs.innerHTML = '';
+      el.dPanel.innerHTML = '<div class="qn-wip"><b>التفسير والمفردات محتاجين نت أول مرة</b>' +
+        '<p>النص بيتقري من غير نت عادي. أول ما الصفحة تفتح على النت مرة واحدة، ' +
+        'التفسير والمفردات وأسباب النزول هيتحفظوا على الجهاز ويفضلوا شغالين بعد كده.</p></div>';
+      el.detail.hidden = false;
+      el.dScroll.scrollTop = 0;
+      setNow();
+      return;
+    }
+    el.dAyah.innerHTML = '';
+    v.words.forEach(function (w) {
+      if (w.m) {
+        var b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'qn-wd';
+        b.textContent = w.t;
+        b.addEventListener('click', function () { showWord(b, w, d); });
+        el.dAyah.appendChild(b);
+      } else {
+        var s = document.createElement('span');
+        s.className = 'qn-wt';
+        s.textContent = w.t;
+        el.dAyah.appendChild(s);
+      }
+      el.dAyah.appendChild(document.createTextNode(' '));
+    });
+    if (v.mufradat && v.mufradat.length) {
+      var pages = [];
+      v.mufradat.forEach(function (x) { if (x.p && pages.indexOf(x.p) < 0) pages.push(x.p); });
+      pages.sort(function (a, b) { return a - b; });
+      el.dMuf.innerHTML = '<b>المفردات:</b> ' + v.mufradat.map(function (x) {
+        return esc(x.w) + ': ' + esc(x.m);
+      }).join(' · ') + (pages.length
+        ? ' <span class="qn-muf-src">— معاني الكلمات: السراج، ص ' + pages.join('، ') + '</span>' : '');
+      el.dMuf.hidden = false;
+    } else {
+      el.dMuf.textContent = 'مفيش كلمات في الآية دي ليها شرح في كتب الغريب اللي عندنا.';
+      el.dMuf.hidden = false;
+    }
+    el.dTabs.innerHTML = '';
+    var tabs = [['tafsir', 'التفسير'], ['sabab', 'سبب النزول']];
+    if (v.ijaz && v.ijaz.length) tabs.push(['ijaz', 'الإعجاز']);
+    tabs.forEach(function (t, idx) {
+      var tb = document.createElement('button');
+      tb.type = 'button';
+      tb.textContent = t[1];
+      if (idx === 0) tb.className = 'on';
+      tb.addEventListener('click', function () {
+        clearWord();
+        Array.prototype.forEach.call(el.dTabs.children, function (c) { c.classList.remove('on'); });
+        tb.classList.add('on');
+        el.dPanel.innerHTML = panelFor(v, d, t[0]);
+      });
+      el.dTabs.appendChild(tb);
+    });
+    el.dPanel.innerHTML = panelFor(v, d, 'tafsir');
+    el.detail.hidden = false;
+    el.dScroll.scrollTop = 0;
+    setNow();
+  }
+  function closeDetail() {
+    el.detail.hidden = true;
+    state.detail = null;
+    clearWord();
+    setNow();
+  }
+
+  // ---------- الرسم ----------
+  function render(data) {
+    el.title.textContent = 'سورة ' + data.name;
+    var unit = (data.ayahCount >= 3 && data.ayahCount <= 10) ? ' آيات' : ' آية';
+    el.head.textContent = data.ayahCount + unit + ' · ' + data.revelation;
+    el.meta.textContent = data.name;
+    el.page.innerHTML = '';
+    state.detail = null;
+    el.detail.hidden = true;
+
+    Array.prototype.forEach.call(el.surahs.children, function (c) {
+      c.classList.toggle('on', Number(c.getAttribute('data-s')) === data.surah);
+    });
+
+    var frag = document.createDocumentFragment();
+    data.verses.forEach(function (v) {
+      var sp = document.createElement('span');
+      sp.className = 'qn-ayah';
+      sp.setAttribute('data-n', v.n);
+      sp.addEventListener('click', function () { openDetail(v.n); });
+      (v.words && v.words.length ? v.words : splitWords(v.text)).forEach(function (w) {
+        var s = document.createElement('span');
+        s.className = 'qn-w';
+        s.textContent = w.t;
+        sp.appendChild(s);
+        sp.appendChild(document.createTextNode(' '));
+      });
+      var num = document.createElement('button');
+      num.type = 'button';
+      num.className = 'qn-num';
+      num.textContent = v.n;
+      num.setAttribute('aria-label', 'اسمع الآية ' + v.n);
+      num.addEventListener('click', function (e) { e.stopPropagation(); toggleVerse(v.n); });
+      sp.appendChild(num);
+      frag.appendChild(sp);
+      frag.appendChild(document.createTextNode(' '));
+    });
+    el.page.appendChild(frag);
+
+    var vf = data.verify || {};
+    var vlines = [];
+    if (vf.tanzilVsQuranpedia) vlines.push(esc(vf.tanzilVsQuranpedia));
+    if (vf.quranComWords) vlines.push(esc(vf.quranComWords));
+    if (vf.coverage) vlines.push(esc(vf.coverage));
+    if (vf.printed) vlines.push(esc(vf.printed));
+    var nPrint = 0;
+    data.verses.forEach(function (x) {
+      if (x.tafsirVerify === 'print' || x.tafsirVerify === 'print-open') nPrint++;
+    });
+    function ayatWord(n) {
+      if (n === 1) return 'آية واحدة';
+      if (n === 2) return 'آيتين';
+      if (n >= 3 && n <= 10) return n + ' آيات';
+      return n + ' آية';
+    }
+    var prog = 'اتقابل على المطبوع في ' + ayatWord(nPrint) + ' من ' + ayatWord(data.verses.length) +
+      ' في السورة دي، والباقي بيتقابل دلوقتي.';
+    el.src.innerHTML = '<b>المصادر:</b> ' + esc(data.textSrc) + ' · ' + esc(data.wordSrc) +
+      ' · ' + esc(data.tafsirSrc) + ' · ' + esc(data.asbabSrc) +
+      (vlines.length ? '<br><br><b>التحقق من النص:</b> ' + vlines.join('<br>') : '') +
+      '<br><br><b>التفسير:</b> ' + esc(prog);
+
+    // رجّع مكان الوقوف
+    var saved = 0;
+    try { saved = Number(localStorage.getItem(POS_PREFIX + data.surah)) || 0; } catch (e) { saved = 0; }
+    el.scroll.scrollTop = saved;
+    setTimeout(function () { el.scroll.scrollTop = saved; }, 60);
+  }
+
+  function pick(n) {
+    state.surah = n;
+    stopAudio();
+    clearWord();
+    if (state.data[n]) { render(state.data[n]); return; }
+    el.page.innerHTML = '<p class="qn-note">جارٍ التحميل…</p>';
+    loadSurah(n, function (d, ok) {
+      if (ok && d) render(d);
+      else el.page.innerHTML = '<p class="qn-note">مش قادر أحمّل بيانات السورة. جرّب تفتح النت مرة واحدة.</p>';
+    });
+  }
+
+  function open() {
+    if (state.open) return;
+    state.open = true;
+    el.sheet.hidden = false;
+    clearWord();
+    pick(state.surah);
+  }
+  function close() {
+    state.open = false;
+    el.sheet.hidden = true;
+    el.detail.hidden = true;
+    state.detail = null;
+    clearWord();
+    stopAudio();
+  }
+
+  // حفظ مكان الوقوف
+  el.scroll.addEventListener('scroll', function () {
+    if (!state.open) return;
+    clearTimeout(posTimer);
+    posTimer = setTimeout(function () {
+      try { localStorage.setItem(POS_PREFIX + state.surah, String(Math.round(el.scroll.scrollTop))); }
+      catch (e) { /* مقفول */ }
+    }, 250);
+  });
+
+  el.playAll.addEventListener('click', toggleAll);
+  el.dl.addEventListener('click', downloadSurah);
+  el.btn.addEventListener('click', open);
+  el.close.addEventListener('click', close);
+  el.barClose.addEventListener('click', clearWord);
+  el.dClose.addEventListener('click', closeDetail);
+  el.dPlay.addEventListener('click', function () {
+    if (state.detail) toggleVerse(state.detail);
+  });
+  Array.prototype.forEach.call(el.surahs.children, function (c) {
+    c.addEventListener('click', function () { pick(Number(c.getAttribute('data-s'))); });
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !state.open) return;
+    if (state.detail) closeDetail();
+    else close();
+  });
 })();
 
 </script>

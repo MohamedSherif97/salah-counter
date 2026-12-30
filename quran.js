@@ -9,6 +9,10 @@
   var CACHE_PREFIX = 'quran-data-v20-';
   var POS_PREFIX = 'quran-pos-';
   var SURAHS = [{ n: 1, name: 'الفاتحة' }, { n: 2, name: 'البقرة' }];
+  // النص متحقن في الصفحة (quran-text.js)، فالمصحف يتقري من غير نت.
+  var TEXT = window.QURAN_TEXT || {};
+  // الصفحة في التطبيق بتتفتح من file://، فالمسار النسبي مش هيلاقي حاجة.
+  var BASE = (location.protocol === 'file:') ? 'https://mohamedsherif97.github.io/salah-counter/' : '';
 
   var el = {
     btn: document.getElementById('quran-btn'),
@@ -187,12 +191,46 @@
   function writeCache(n, d) {
     try { localStorage.setItem(CACHE_PREFIX + n, JSON.stringify(d)); } catch (e) { /* ممتلئ أو مقفول */ }
   }
+  function splitWords(t) {
+    return String(t || '').split(/\s+/).filter(Boolean).map(function (w) { return { t: w }; });
+  }
+  function hasExtras(d) {
+    return !!(d && d.verses && d.verses.length && d.verses[0].words && d.verses[0].words.length);
+  }
+  /* الطبقات التقيلة — التفسير والمفردات وأسباب النزول — بتيجي من الشبكة مرة
+     وتتحفظ على الجهاز. النص نفسه متحقن في الصفحة، فالمصحف بيفتح من غير نت،
+     ولو التحميل فشل بنقول للمستخدم إن التفسير محتاج نت مرة واحدة. */
+  function loadExtras(n) {
+    var cached = readCache(n);
+    if (hasExtras(cached)) {
+      state.data[n] = cached;
+      if (state.surah === n && el.detail.hidden) render(cached);
+      return;
+    }
+    if (typeof fetch !== 'function') return;
+    fetch(BASE + 'quran/' + n + '.json').then(function (r) {
+      if (!r.ok) throw new Error('http ' + r.status);
+      return r.json();
+    }).then(function (d) {
+      if (!hasExtras(d)) return;
+      state.data[n] = d;
+      writeCache(n, d);
+      if (state.surah === n && el.detail.hidden) render(d);
+    }).catch(function () { /* من غير نت: المصحف شغال، والكارت بيقول محتاج نت */ });
+  }
   function loadSurah(n, done) {
     if (state.data[n]) { done(state.data[n], true); return; }
+    var inline = TEXT[n];
+    if (inline) {
+      state.data[n] = inline;
+      done(inline, true);
+      loadExtras(n);
+      return;
+    }
     var cached = readCache(n);
     if (cached) { state.data[n] = cached; done(cached, true); return; }
     if (typeof fetch !== 'function') { done(null, false); return; }
-    fetch('quran/' + n + '.json').then(function (r) {
+    fetch(BASE + 'quran/' + n + '.json').then(function (r) {
       if (!r.ok) throw new Error('http ' + r.status);
       return r.json();
     }).then(function (d) { state.data[n] = d; writeCache(n, d); done(d, true); })
@@ -277,6 +315,18 @@
     state.detail = n;
     clearWord();
     el.dTitle.textContent = 'الآية ' + n;
+    if (!v.words || !v.words.length) {
+      el.dAyah.textContent = v.text;
+      el.dMuf.hidden = true;
+      el.dTabs.innerHTML = '';
+      el.dPanel.innerHTML = '<div class="qn-wip"><b>التفسير والمفردات محتاجين نت أول مرة</b>' +
+        '<p>النص بيتقري من غير نت عادي. أول ما الصفحة تفتح على النت مرة واحدة، ' +
+        'التفسير والمفردات وأسباب النزول هيتحفظوا على الجهاز ويفضلوا شغالين بعد كده.</p></div>';
+      el.detail.hidden = false;
+      el.dScroll.scrollTop = 0;
+      setNow();
+      return;
+    }
     el.dAyah.innerHTML = '';
     v.words.forEach(function (w) {
       if (w.m) {
@@ -355,7 +405,7 @@
       sp.className = 'qn-ayah';
       sp.setAttribute('data-n', v.n);
       sp.addEventListener('click', function () { openDetail(v.n); });
-      v.words.forEach(function (w) {
+      (v.words && v.words.length ? v.words : splitWords(v.text)).forEach(function (w) {
         var s = document.createElement('span');
         s.className = 'qn-w';
         s.textContent = w.t;
