@@ -1,3 +1,30 @@
+# salah-v10
+
+The same app, easier to read and easier to press.
+
+## What changed
+
+- Every button now has a face: a fill, an edge and a shadow, and it sinks when
+  pressed. Secondary buttons stay quiet, and one primary action per screen
+  keeps the gold.
+- The three big rows on the main screen carry an icon, their value and the
+  chevron on one line, with no empty gap on the left; «مسجد قريب» now reads
+  «دليل المساجد» instead of showing nothing.
+- «السابق / التالي» are the same button, same size, same place in adhkar and
+  in tasbih, with the counter between them and the next one in gold.
+- Text sizes raised where reading matters: the word meanings under an ayah go
+  from 11.5px to 13.5px, the sources line to 12px, and every screen was
+  checked at 360px as well as 390px so nothing wraps or clips.
+- Colours, palette and identity are untouched. The whole change is one CSS
+  block appended to `styles.css`; no HTML and no JS change.
+
+## How it was checked
+
+Every screen rendered at 390×844 and 360×800 in headless Chrome, before and
+after, with location set to Alexandria: no console errors, no horizontal
+clipping, and the quick row, month table, adhkar tabs and tasbih chips all fit
+at 360px.
+
 # salah-v9
 
 The adhan, at each prayer time, with one way to stop it.

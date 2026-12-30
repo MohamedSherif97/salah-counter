@@ -2516,3 +2516,543 @@ body.sound-off #sound-btn { color: var(--dim); }
 .qn-d-ayah .qn-wd.on { background: var(--gold-soft); color: var(--gold); border-color: transparent; }
 .qn-d-ayah .qn-wd:active { background: var(--card-3); }
 .qn-d-ayah .qn-wt { color: var(--ink); }
+
+/* ==================================================== لغة الزراير (v85)
+
+   الزرار لازم يبان زرار من أول نظرة: وش باين، حرف واضح، وبيستجيب لما تدوس
+   عليه. مفيش زرار اتشال ومفيش وظيفة اتغيرت — نفس الزراير، أوضح وأكثر حيوية. */
+
+:root {
+  --btn-face: linear-gradient(180deg, #24242e 0%, #17171d 100%);
+  --btn-edge: rgba(255, 255, 255, 0.17);
+  --btn-edge-hi: rgba(255, 255, 255, 0.27);
+  --btn-lift: inset 0 1px 0 rgba(255, 255, 255, 0.10), 0 8px 18px -14px #000;
+  --btn-sink: inset 0 2px 8px rgba(0, 0, 0, 0.62);
+  --gold-face: linear-gradient(180deg, #edd69f 0%, #cfa96a 100%);
+  --gold-glow: 0 10px 22px -14px rgba(217, 184, 119, 0.75);
+  --press: 0.96;
+}
+
+/* حركة واحدة للكل: الضغط يبان في الشكل واللون مع بعض */
+button { transition: transform 0.11s ease-out, background 0.16s ease-out,
+                    border-color 0.16s ease-out, box-shadow 0.16s ease-out,
+                    color 0.16s ease-out; }
+button:active:not(:disabled) { transform: scale(var(--press)); }
+
+/* ---- زراير الأيقونات في الهيدر: دايرة ليها وش ---- */
+#sound-btn, #voice-btn, #refresh-btn {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+}
+#sound-btn:active, #voice-btn:active, #refresh-btn:active {
+  background: #0e0e13; box-shadow: var(--btn-sink); color: var(--ink);
+}
+body.sound-off #sound-btn { color: var(--muted); border-color: var(--line-2); }
+
+/* ---- الصف السريع: الأذكار / القبلة / التسبيح ---- */
+#qibla-btn, #adhkar-btn, #tasbih-btn {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+}
+#qibla-btn:active, #adhkar-btn:active, #tasbih-btn:active {
+  background: #0e0e13; box-shadow: var(--btn-sink); color: var(--ink);
+}
+#qibla-btn .tile-badge, #adhkar-btn .tile-badge, #tasbih-btn .tile-badge {
+  width: 22px; height: 22px; border-radius: 50%;
+  background: var(--gold-soft);
+  border: 1px solid rgba(217, 184, 119, 0.30);
+  color: var(--gold);
+}
+.tile-word { color: var(--ink-2); font-weight: 600; }
+.tile-value { color: var(--gold); font-weight: 650; }
+
+/* ---- صفوف بتفتح شاشة: مسجد قريب / اعرف نبيك / اقرأ القرآن ---- */
+#mosque-btn, #seerah-btn, #quran-btn {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+  min-height: 48px;
+}
+#mosque-btn:active, #seerah-btn:active, #quran-btn:active {
+  background: #0e0e13; box-shadow: var(--btn-sink); color: var(--ink);
+}
+#mosque-btn .log-more, #seerah-btn .log-more, #quran-btn .log-more {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: 22px; height: 22px; border-radius: 50%;
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--gold); font-size: 14px; line-height: 1;
+}
+
+/* ---- عناوين بتفتح وتقفل (أوقات النهي / السنن الرواتب) ---- */
+#nahy-btn, #sunnah-btn {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 13px;
+  background: linear-gradient(180deg, #1b1b22 0%, #131318 100%);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+  width: 100%;
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+#nahy-btn:active, #sunnah-btn:active { background: #0e0e13; box-shadow: var(--btn-sink); }
+#nahy-btn svg, #sunnah-btn svg { color: var(--gold); }
+
+/* ---- أزرار الشهور ---- */
+#month-head button {
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid var(--line-2);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+}
+#month-head button:active { background: #0e0e13; box-shadow: var(--btn-sink); color: var(--ink); }
+
+/* ---- زراير إغلاق الشاشات ---- */
+#adhkar-close, #sr-close, #qn-close, #tb-close, #qibla-close.sheet-close, .sheet-close {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+}
+#adhkar-close:active, #sr-close:active, #qn-close:active, #tb-close:active,
+#qibla-close.sheet-close:active, .sheet-close:active {
+  background: #0e0e13; box-shadow: var(--btn-sink); color: var(--ink);
+}
+
+/* ---- تبويبات الأذكار: مسار باين، والمختار ذهبي ---- */
+.adhkar-tabs {
+  background: #0b0b0f;
+  border: 1px solid var(--line-2);
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+.adhkar-tab { color: var(--ink-2); font-weight: 600; }
+.adhkar-tab.on {
+  background: var(--gold-soft);
+  border: 1px solid rgba(217, 184, 119, 0.45);
+  color: var(--gold);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+/* ---- شريط التنقل في الأذكار: السابق / التالي ---- */
+.adhkar-line { gap: 8px; flex-wrap: nowrap; }
+.adhkar-line button {
+  min-height: 44px;
+  padding: 0 18px;
+  border-radius: 13px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.adhkar-line button:active { background: #0e0e13; box-shadow: var(--btn-sink); color: var(--ink); }
+#adhkar-next {
+  background: var(--gold-face);
+  border-color: transparent;
+  color: #14100a;
+  font-weight: 700;
+  box-shadow: var(--gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#adhkar-next:active { background: linear-gradient(180deg, #d8bd85 0%, #bb9657 100%); color: #14100a; }
+#adhkar-count { font-size: 14px; font-weight: 600; color: var(--ink-2); }
+#adhkar-done {
+  min-height: 44px;
+  border: 1px solid rgba(217, 184, 119, 0.5);
+  background: var(--gold-soft);
+  color: var(--gold);
+  font-weight: 650;
+}
+
+/* ---- التسبيح: الخطوات والشرائح والتحكم ---- */
+.tb-step button {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+  font-size: 20px;
+}
+.tb-step button:active { background: #0e0e13; box-shadow: var(--btn-sink); }
+
+.tb-chip {
+  min-width: 48px; min-height: 40px;
+  border-radius: 12px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.tb-chip:active { background: #0e0e13; color: var(--ink); box-shadow: var(--btn-sink); }
+.tb-chip.on {
+  background: var(--gold-soft);
+  border-color: rgba(217, 184, 119, 0.5);
+  color: var(--gold);
+}
+
+#tb-auto-btn {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  font-weight: 650;
+}
+#tb-auto-btn:active { background: #0e0e13; box-shadow: var(--btn-sink); }
+#tb-auto-btn.running {
+  background: var(--gold-face);
+  border-color: transparent;
+  color: #14100a;
+  box-shadow: var(--gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#tb-reset {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+#tb-reset:active { background: #0e0e13; color: var(--ink); box-shadow: var(--btn-sink); }
+
+.tb-nav button {
+  min-height: 42px;
+  padding: 0 16px;
+  border-radius: 12px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.tb-nav button:active { background: #0e0e13; color: var(--ink); box-shadow: var(--btn-sink); }
+
+/* ---- أزرار الزرار-الجير والتبديلات في إعدادات التسبيح ---- */
+#tb-set-btn, .tb-toggle button, .tb-seg button, .tb-interval button, .tb-new-target > button {
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+}
+#tb-set-btn:active, .tb-toggle button:active, .tb-seg button:active,
+.tb-interval button:active, .tb-new-target > button:active {
+  background: #0e0e13; color: var(--ink); box-shadow: var(--btn-sink);
+}
+
+/* ---- القرآن ---- */
+.qn-tabs button {
+  min-height: 38px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink-2);
+  font-weight: 600;
+}
+.qn-tabs button.on {
+  background: var(--gold-soft);
+  border-color: rgba(217, 184, 119, 0.5);
+  color: var(--gold);
+}
+#qn-play-all, #qn-dl, .qn-surahs button, .qn-player button {
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+}
+#qn-play-all:active, #qn-dl:active, .qn-surahs button:active, .qn-player button:active {
+  background: #0e0e13; box-shadow: var(--btn-sink);
+}
+.qn-surahs button.on, .qn-player button.on {
+  background: var(--gold-soft);
+  border-color: rgba(217, 184, 119, 0.5);
+  color: var(--gold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+  button:active:not(:disabled) { transform: none; }
+}
+
+/* ================================================ التسلسل البصري (v85)
+
+   نفس الألوان ونفس الهوية. اللي بيتغير: ترتيب الأولويات على الشاشة،
+   أحجام الحرف، حدود الكروت وظلها، المسافات، واتساق الشاشات مع بعضها. */
+
+:root {
+  --face-1: linear-gradient(180deg, #13131a 0%, #0c0c11 100%);
+  --face-2: linear-gradient(180deg, #17171e 0%, #101015 100%);
+  --hair: rgba(255, 255, 255, 0.08);
+  --hair-2: rgba(255, 255, 255, 0.13);
+  --card-shadow: 0 16px 34px -28px #000, inset 0 1px 0 rgba(255, 255, 255, 0.045);
+}
+
+/* ---------------------------------------------------- كارت الصلاة الجاية */
+#next {
+  padding: 15px 18px 16px;
+  box-shadow: 0 20px 44px -30px #000, inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.next-cap { font-size: 11.5px; font-weight: 600; }
+#next-name { font-size: 18px; color: var(--muted); }
+#next-time { font-size: 48px; }
+#next-left {
+  padding: 4px 11px;
+  border-color: var(--hair-2);
+  background: rgba(255, 255, 255, 0.055);
+  color: var(--ink);
+}
+
+/* ------------------------------------------------------- الصف السريع */
+#qibla-btn, #adhkar-btn, #tasbih-btn { min-height: 54px; }
+.tile-word { font-size: 13px; }
+.tile-value { font-size: 14.5px; }
+
+/* ------------------------------------------------------------- سجل اليوم */
+#log {
+  padding: 12px 12px 10px;
+  border-color: var(--hair);
+  background: var(--face-1);
+  box-shadow: var(--card-shadow);
+}
+#log-head { font-size: 12px; color: var(--muted); margin: 0 4px 9px; }
+#log-head::after { font-size: 11px; color: var(--dim); }
+.log-mark { gap: 7px; padding: 8px 0 6px; font-size: 11.5px; }
+.log-dot { width: 24px; height: 24px; border-color: rgba(255, 255, 255, 0.20); }
+.log-mark.on .log-dot { box-shadow: 0 0 0 4px rgba(217, 184, 119, 0.14); }
+
+/* ------------------------------------------------------------- الشهر */
+#month { border-color: var(--hair); box-shadow: var(--card-shadow); }
+#month-head { padding: 8px 8px 8px 6px; }
+#month-head h2 { font-size: 16px; font-weight: 650; }
+#times th { padding: 9px 1px 8px; font-size: 11px; color: var(--muted); }
+#times td.d { font-size: 16.5px; }
+
+/* ------------------------------------------------------------- رمضان */
+#ramadan { box-shadow: var(--card-shadow); }
+#ramadan-cap { font-size: 11.5px; font-weight: 600; }
+#ramadan-main { font-size: 18px; }
+
+/* ------------------------------------- هوامش الأقسام على مسافة واحدة */
+#mosques, #seerah-row, #quran-row { margin-top: 10px; }
+#nahy, #sunnah { margin-top: 10px; }
+#ramadan, #month { margin-top: 14px; }
+
+/* ------------------------------------------------- رؤوس الشاشات: قياس واحد */
+.adhkar-head, .qn-head, #sr-head, .tb-head { min-height: 52px; }
+.adhkar-head h2, .qn-head h2 { font-size: 16px; font-weight: 650; }
+
+/* ------------------------------------------------------------- القبلة */
+.qibla-card { box-shadow: 0 22px 50px -34px #000; }
+.qibla-card .sheet-title { font-size: 11.5px; color: var(--gold); opacity: 0.9; }
+#qibla-big { font-size: 30px; font-weight: 700; }
+#qibla-note { font-size: 13px; line-height: 1.75; color: var(--ink-2); }
+
+/* زر إغلاق الشاشات: زرار حقيقي، مش إطار فاضي */
+.sheet-close {
+  background: var(--btn-face);
+  border: 1px solid var(--btn-edge);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+  font-weight: 600;
+}
+
+/* ------------------------------------------------------------- القرآن */
+#qn-play-all {
+  background: var(--gold-face);
+  border: 0;
+  color: #14100a;
+  font-weight: 700;
+  box-shadow: var(--gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#qn-play-all:active { background: linear-gradient(180deg, #d8bd85 0%, #bb9657 100%); }
+#qn-dl { color: var(--ink-2); }
+.qn-v { border-color: var(--hair); background: var(--face-2); box-shadow: var(--card-shadow); }
+.qn-num { min-width: 24px; height: 24px; font-size: 11.5px; color: var(--ink-2); border-color: var(--hair-2); }
+.qn-hint { font-size: 12px; color: var(--muted); }
+.qn-src-line { font-size: 11px; line-height: 1.85; color: var(--muted); }
+
+/* ------------------------------------------------------------- التسبيح */
+.tb-row { border-color: var(--hair); background: var(--face-1); box-shadow: var(--card-shadow); }
+.tb-stat { border-color: var(--hair); background: var(--face-2); }
+.tb-nav button:disabled { opacity: 0.4; box-shadow: none; }
+
+/* ---- الصف السريع: الكلمة والقيمة على سطر واحد، من غير قطع ---- */
+#qibla-btn, #adhkar-btn, #tasbih-btn { gap: 5px; padding: 8px 6px; }
+#qibla-btn .tile-badge, #adhkar-btn .tile-badge, #tasbih-btn .tile-badge {
+  width: 20px; height: 20px; flex: 0 0 auto;
+}
+.tile-word, .tile-value { white-space: nowrap; }
+.tile-word { font-size: 12.5px; }
+.tile-value { font-size: 13px; }
+
+/* ---- شريط الأذكار السفلي: نفس لمسة الكارت ---- */
+.adhkar-foot { padding-bottom: 8px; }
+
+/* ---- عدّاد التسبيح: الهدف مجموعة واحدة (زرار − / رقم / زرار +) ---- */
+.tb-step {
+  padding: 5px;
+  gap: 6px;
+  border-radius: 15px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+}
+.tb-step button {
+  width: 36px; height: 36px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--ink);
+  font-size: 20px;
+}
+.tb-step button:active { background: rgba(255, 255, 255, 0.10); box-shadow: none; color: var(--gold); }
+
+/* ---- الشريط السفلي للأذكار: مساحة تنفّس تحت المصدر ---- */
+.adhkar-foot { padding-bottom: 14px; }
+
+/* ---- مصادر القرآن: كتلة منظمة، مش كلام مبعزق ---- */
+.qn-src-line {
+  margin: 10px 0 0;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  text-align: start;
+}
+
+/* ---- كتلة المصادر في شاشة القرآن ---- */
+.qn-src {
+  margin-top: 18px;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+  text-align: start;
+  font-size: 11px;
+  line-height: 1.85;
+  color: var(--muted);
+}
+.qn-src b { display: block; margin-bottom: 4px; color: var(--gold); font-weight: 600; }
+
+/* ---- العناوين اللي بتفتح وتقفل: أهدى من صفوف الفتح، عشان الترتيب يبان ---- */
+#nahy-btn, #sunnah-btn {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.022);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  color: var(--muted);
+  font-size: 13px;
+}
+#nahy-btn:active, #sunnah-btn:active {
+  background: rgba(255, 255, 255, 0.055);
+  box-shadow: none;
+  color: var(--ink);
+}
+#nahy-btn svg, #sunnah-btn svg { color: var(--muted); }
+
+/* ---- صفوف الفتح: أيقونة في دايرة في الأول، والقيمة في الآخر جنب السهم ----
+   الفراغ اللي كان في نص الصف بيتقفل بالقيمة، والصفر اللي ملوش قيمة بيتلم
+   هو والسهم مع بعض. */
+#mosque-btn::before, #seerah-btn::before, #quran-btn::before {
+  content: "";
+  flex: 0 0 auto;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background-color: var(--gold-soft);
+  border: 1px solid rgba(217, 184, 119, 0.26);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 18px 18px;
+}
+#mosque-btn::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b877' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4.7 20v-6.2a7.3 7.3 0 0 1 14.6 0V20'/%3E%3Cpath d='M2.9 20h18.2'/%3E%3Cpath d='M12 6.4V4.3'/%3E%3C/svg%3E");
+}
+#seerah-btn::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b877' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='8.2' r='3.1'/%3E%3Cpath d='M5.6 19.6a6.4 6.4 0 0 1 12.8 0'/%3E%3C/svg%3E");
+}
+#quran-btn::before {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23d9b877' stroke-width='1.7' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 6.6C10.3 5.3 8 4.9 5.2 5.1v12c2.8-.2 5.1.2 6.8 1.5 1.7-1.3 4-1.7 6.8-1.5v-12c-2.8-.2-5.1.2-6.8 1.5z'/%3E%3Cpath d='M12 6.6v12'/%3E%3C/svg%3E");
+}
+#mosque-btn, #seerah-btn, #quran-btn { gap: 10px; padding: 9px 12px; }
+#seerah-btn .sr-row-v, #quran-btn .sr-row-v {
+  margin-inline-start: auto;
+  margin-inline-end: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+}
+#seerah-btn .log-more, #quran-btn .log-more { margin-inline-start: 0; }
+#mosque-btn .log-more { margin-inline-start: 0; }
+
+/* ---- «السابق / التالي»: نفس الشكل ونفس المكان في الأذكار والتسبيح ---- */
+.adhkar-line button, .tb-nav button {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 13px;
+  border: 1px solid var(--btn-edge);
+  background: var(--btn-face);
+  box-shadow: var(--btn-lift);
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+#adhkar-count, .tb-pos {
+  flex: 0 0 auto;
+  min-width: 76px;
+  text-align: center;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink-2);
+}
+#adhkar-next, #tb-next {
+  background: var(--gold-face);
+  border-color: transparent;
+  color: #14100a;
+  font-weight: 700;
+  box-shadow: var(--gold-glow), inset 0 1px 0 rgba(255, 255, 255, 0.45);
+}
+#adhkar-next:active, #tb-next:active { background: linear-gradient(180deg, #d8bd85 0%, #bb9657 100%); color: #14100a; }
+.tb-nav button:disabled { background: var(--btn-face); box-shadow: none; color: var(--muted); }
+
+/* صف المسجد ملهوش قيمة، فالسهم بيروح آخر الصف والأيقونة بتملّي أوله */
+#mosque-btn .log-more { margin-inline-start: auto; }
+
+/* السابق بيخفي نفسه عند أول ذكر، فمكانه بيفضل محجوز: الشكل ما بيقفزش */
+#adhkar-prev[hidden] { display: flex; visibility: hidden; pointer-events: none; }
+
+/* ================= (v86) القراية والتلمّس ================= */
+
+/* معاني الكلمات في بطاقة الآية كانت ١١.٥px — صغيرة على القراية */
+.qn-muf {
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink-2);
+}
+
+/* سطر المصادر والتفسير: أوضح شوية */
+.qn-src {
+  font-size: 12px;
+  line-height: 1.9;
+}
+
+/* صفوف المساجد والحلقات: الضغطة كانت خفيفة جدًا مش بتبان */
+.mq-row, .sr-row { transition: background-color .12s ease; }
+.mq-row:active, .sr-row:active { background: var(--card-3); }
+
+/* صف «مسجد قريب» ملهوش قيمة، فبدل الفراغ فيه كلمة بتقول إيه اللي جوه */
+#mosque-btn .log-more { order: 3; margin-inline-start: 0; }
+#mosque-btn::after {
+  content: "دليل المساجد";
+  order: 2;
+  margin-inline-start: auto;
+  margin-inline-end: 8px;
+  font-size: 12.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
