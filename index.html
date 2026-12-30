@@ -11,8 +11,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <title>مواقيت الصلاة</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
-<link rel="manifest" href="manifest.webmanifest?v=67">
-<link rel="stylesheet" href="styles.css?v=67">
+<link rel="manifest" href="manifest.webmanifest?v=83">
+<link rel="stylesheet" href="styles.css?v=83">
 </head>
 <body>
 
@@ -135,6 +135,13 @@
     <button id="seerah-btn" type="button" aria-haspopup="dialog">
       <span class="sr-row-t">اعرف نبيك</span>
       <span class="sr-row-v" id="seerah-meta">السيرة</span>
+      <span class="log-more">›</span>
+    </button>
+  </section>
+  <section id="quran-row">
+    <button id="quran-btn" type="button" aria-haspopup="dialog">
+      <span class="sr-row-t">اقرأ القرآن</span>
+      <span class="sr-row-v" id="quran-meta">الفاتحة</span>
       <span class="log-more">›</span>
     </button>
   </section>
@@ -363,6 +370,67 @@
           <div class="sr-take" id="sr-take"></div>
           <p class="sr-src" id="sr-src"></p>
           <button id="sr-next" type="button" class="sr-next"></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="quran" hidden>
+    <div class="qn-card" role="dialog" aria-label="اقرأ القرآن">
+      <header class="qn-head">
+        <button id="qn-close" type="button" aria-label="إغلاق">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+               stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+        <h2 id="qn-title">الفاتحة</h2>
+        <span class="qn-meta" id="qn-meta"></span>
+      </header>
+
+      <div class="qn-player" id="qn-player">
+        <button id="qn-play-all" type="button">
+          <span id="qn-play-ico">▶</span><span id="qn-play-lbl">اسمع السورة</span>
+        </button>
+        <span class="qn-now" id="qn-now" hidden></span>
+        <button id="qn-dl" type="button" title="نزّل صوت السورة للاستماع أوفلاين">نزّل السورة</button>
+      </div>
+
+      <div class="qn-scroll" id="qn-scroll">
+        <div class="qn-surahs" id="qn-surahs">
+          <button type="button" data-s="1" class="on">الفاتحة</button>
+          <button type="button" data-s="2">البقرة</button>
+        </div>
+        <p class="qn-hint">دوس على أي آية يفتح كارت تفسيرها ومفرداتها. والزرار اللي جنب رقم الآية بيشغّل تلاوتها.</p>
+        <div class="qn-page" id="qn-page"></div>
+        <p class="qn-src" id="qn-src"></p>
+      </div>
+
+      <div class="qn-detail" id="qn-detail" hidden>
+        <div class="qn-detail-card" role="dialog" aria-label="تفاصيل الآية">
+          <header class="qn-detail-head">
+            <button id="qn-d-close" type="button" aria-label="إغلاق">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <b id="qn-d-title">الآية</b>
+            <button id="qn-d-play" type="button"><span id="qn-d-ico">▶</span> اسمع</button>
+          </header>
+          <div class="qn-detail-scroll" id="qn-d-scroll">
+            <div class="qn-d-ayah" id="qn-d-ayah"></div>
+            <p class="qn-muf" id="qn-d-muf"></p>
+            <div class="qn-tabs" id="qn-d-tabs"></div>
+            <div class="qn-panel" id="qn-d-panel"></div>
+          </div>
+          <div class="qn-word" id="qn-word" hidden>
+            <div class="qn-word-top">
+              <b id="qn-w">—</b>
+              <button id="qn-w-close" type="button" aria-label="إغلاق المعنى">
+                <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor"
+                     stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+              </button>
+            </div>
+            <p class="qn-w-m" id="qn-w-m"></p>
+            <p class="qn-w-s" id="qn-w-s"></p>
+          </div>
         </div>
       </div>
     </div>
@@ -614,11 +682,12 @@
   } catch (e) { }
 })();
 </script>
-<script src="adhkar.js?v=67"></script>
-<script src="counter.js?v=67"></script>
-<script src="tasbih.js?v=67"></script>
-<script src="seerah-data.js?v=67"></script>
-<script src="seerah.js?v=67"></script>
-<script type="module" src="app.js?v=67"></script>
+<script src="adhkar.js?v=83"></script>
+<script src="counter.js?v=83"></script>
+<script src="tasbih.js?v=83"></script>
+<script src="seerah-data.js?v=83"></script>
+<script src="seerah.js?v=83"></script>
+<script src="quran.js?v=83"></script>
+<script type="module" src="app.js?v=83"></script>
 </body>
 </html>
