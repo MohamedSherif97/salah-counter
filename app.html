@@ -9,7 +9,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<title>مواقيت الصلاة</title>
+<title>طريق الجنة</title>
 <style>
 /* مواقيت الصلاة — نسخة التجربة (v18)
    Dark, quiet, readable at arm's length. No web fonts: the Arabic face is the
@@ -7722,7 +7722,7 @@ function buildCalendar(o) {
   const days = o.days ?? 31;
   const lead = o.leadMinutes ?? 10;
   const start = o.startDate ?? new Date();
-  const name = o.name ?? 'مواقيت الصلاة';
+  const name = o.name ?? 'طريق الجنة';
   const stamp = icsStamp(Date.now());
 
   const lines = [
@@ -8643,8 +8643,8 @@ function setMediaSession(ar) {
     if (typeof MediaMetadata === 'function') {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `أذان ${ar}`,
-        artist: 'مواقيت الصلاة',
-        album: 'مواقيت الصلاة',
+        artist: 'طريق الجنة',
+        album: 'طريق الجنة',
         artwork: [{ src: 'icons/sajjada-192.png', sizes: '192x192', type: 'image/png' }],
       });
     }
@@ -9040,7 +9040,7 @@ function downloadCalendar() {
     days: 31,
     leadMinutes: LEAD_MINUTES,
     startDate: new Date(),
-    name: 'مواقيت الصلاة',
+    name: 'طريق الجنة',
     tzid: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo',
   });
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });

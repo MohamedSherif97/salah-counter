@@ -433,7 +433,7 @@ export function buildCalendar(o) {
   const days = o.days ?? 31;
   const lead = o.leadMinutes ?? 10;
   const start = o.startDate ?? new Date();
-  const name = o.name ?? 'مواقيت الصلاة';
+  const name = o.name ?? 'طريق الجنة';
   const stamp = icsStamp(Date.now());
 
   const lines = [

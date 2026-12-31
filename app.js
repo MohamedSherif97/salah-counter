@@ -880,8 +880,8 @@ function setMediaSession(ar) {
     if (typeof MediaMetadata === 'function') {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: `أذان ${ar}`,
-        artist: 'مواقيت الصلاة',
-        album: 'مواقيت الصلاة',
+        artist: 'طريق الجنة',
+        album: 'طريق الجنة',
         artwork: [{ src: 'icons/sajjada-192.png', sizes: '192x192', type: 'image/png' }],
       });
     }
@@ -1277,7 +1277,7 @@ function downloadCalendar() {
     days: 31,
     leadMinutes: LEAD_MINUTES,
     startDate: new Date(),
-    name: 'مواقيت الصلاة',
+    name: 'طريق الجنة',
     tzid: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Africa/Cairo',
   });
   const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
