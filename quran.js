@@ -6,7 +6,7 @@
 (function () {
   'use strict';
 
-  var CACHE_PREFIX = 'quran-data-v23-';
+  var CACHE_PREFIX = 'quran-data-v24-';
   var POS_PREFIX = 'quran-pos-';
   var SURAHS = [{ n: 1, name: 'الفاتحة' }, { n: 2, name: 'البقرة' }, { n: 3, name: 'آل عمران' }, { n: 4, name: 'النساء' }];
   // النص متحقن في الصفحة (quran-text.js)، فالمصحف يتقري من غير نت.
