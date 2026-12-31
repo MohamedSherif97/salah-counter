@@ -392,16 +392,34 @@
         </button>
         <span class="qn-now" id="qn-now" hidden></span>
         <button id="qn-dl" type="button" title="نزّل صوت السورة للاستماع أوفلاين">نزّل السورة</button>
+        <button id="qn-ijaz-btn" type="button" title="إعجاز السورة — من التحرير والتنوير" hidden>إعجاز السورة</button>
       </div>
 
       <div class="qn-scroll" id="qn-scroll">
         <div class="qn-surahs" id="qn-surahs">
           <button type="button" data-s="1" class="on">الفاتحة</button>
           <button type="button" data-s="2">البقرة</button>
+          <button type="button" data-s="3">آل عمران</button>
+          <button type="button" data-s="4">النساء</button>
         </div>
         <p class="qn-hint">دوس على أي آية يفتح كارت تفسيرها ومفرداتها. والزرار اللي جنب رقم الآية بيشغّل تلاوتها.</p>
         <div class="qn-page" id="qn-page"></div>
         <p class="qn-src" id="qn-src"></p>
+      </div>
+
+      <div class="qn-detail" id="qn-ijaz" hidden>
+        <div class="qn-detail-card" role="dialog" aria-label="إعجاز السورة">
+          <header class="qn-detail-head">
+            <button id="qn-i-close" type="button" aria-label="إغلاق">
+              <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor"
+                   stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+            </button>
+            <b id="qn-i-title">إعجاز السورة</b>
+          </header>
+          <div class="qn-detail-scroll" id="qn-i-scroll">
+            <div class="qn-tx" id="qn-i-body"></div>
+          </div>
+        </div>
       </div>
 
       <div class="qn-detail" id="qn-detail" hidden>
@@ -687,8 +705,8 @@
 <script src="tasbih.js?v=84"></script>
 <script src="seerah-data.js?v=84"></script>
 <script src="seerah.js?v=84"></script>
-<script src="quran-text.js?v=84"></script>
-<script src="quran.js?v=84"></script>
+<script src="quran-text.js?v=87"></script>
+<script src="quran.js?v=87"></script>
 <script type="module" src="app.js?v=84"></script>
 </body>
 </html>

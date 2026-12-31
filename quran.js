@@ -6,11 +6,13 @@
 (function () {
   'use strict';
 
-  var CACHE_PREFIX = 'quran-data-v20-';
+  var CACHE_PREFIX = 'quran-data-v22-';
   var POS_PREFIX = 'quran-pos-';
-  var SURAHS = [{ n: 1, name: 'الفاتحة' }, { n: 2, name: 'البقرة' }];
+  var SURAHS = [{ n: 1, name: 'الفاتحة' }, { n: 2, name: 'البقرة' }, { n: 3, name: 'آل عمران' }, { n: 4, name: 'النساء' }];
   // النص متحقن في الصفحة (quran-text.js)، فالمصحف يتقري من غير نت.
   var TEXT = window.QURAN_TEXT || {};
+  // في نسخة الصفحة الواحدة (app.html) الداتا كلها متحقونة، فمفيش نت خالص.
+  var EMBED = window.QURAN_DATA || {};
   // الصفحة في التطبيق بتتفتح من file://، فالمسار النسبي مش هيلاقي حاجة.
   var BASE = (location.protocol === 'file:') ? 'https://mohamedsherif97.github.io/salah-counter/' : '';
 
@@ -30,6 +32,11 @@
     playLbl: document.getElementById('qn-play-lbl'),
     now: document.getElementById('qn-now'),
     dl: document.getElementById('qn-dl'),
+    ijazBtn: document.getElementById('qn-ijaz-btn'),
+    ijaz: document.getElementById('qn-ijaz'),
+    iClose: document.getElementById('qn-i-close'),
+    iTitle: document.getElementById('qn-i-title'),
+    iBody: document.getElementById('qn-i-body'),
     detail: document.getElementById('qn-detail'),
     dClose: document.getElementById('qn-d-close'),
     dTitle: document.getElementById('qn-d-title'),
@@ -201,6 +208,7 @@
      وتتحفظ على الجهاز. النص نفسه متحقن في الصفحة، فالمصحف بيفتح من غير نت،
      ولو التحميل فشل بنقول للمستخدم إن التفسير محتاج نت مرة واحدة. */
   function loadExtras(n) {
+    if (EMBED[n] && hasExtras(EMBED[n])) { state.data[n] = EMBED[n]; return; }
     var cached = readCache(n);
     if (hasExtras(cached)) {
       state.data[n] = cached;
@@ -220,6 +228,7 @@
   }
   function loadSurah(n, done) {
     if (state.data[n]) { done(state.data[n], true); return; }
+    if (EMBED[n]) { state.data[n] = EMBED[n]; done(EMBED[n], true); return; }
     var inline = TEXT[n];
     if (inline) {
       state.data[n] = inline;
@@ -378,6 +387,24 @@
     el.dScroll.scrollTop = 0;
     setNow();
   }
+  function openIjaz() {
+    var d = state.data[state.surah];
+    var ij = d && d.surahIjaz;
+    if (!ij || !ij.points || !ij.points.length) return;
+    var h = '';
+    if (ij.intro) h += '<p class="qn-tx-p">' + esc(ij.intro) + '</p>';
+    ij.points.forEach(function (p) {
+      h += '<p class="qn-ijaz-k">' + esc(p.t) + '</p>';
+      h += '<p class="qn-tx-p">' + esc(p.text) + '</p>';
+      h += '<p class="qn-src-line">ص ' + esc(p.page) + '</p>';
+    });
+    h += '<p class="qn-src-line"><b>المصدر:</b> ' + esc(ij.src) + '</p>';
+    if (ij.note) h += '<p class="qn-note">' + esc(ij.note) + '</p>';
+    el.iTitle.textContent = ij.title || 'إعجاز السورة';
+    el.iBody.innerHTML = h;
+    el.ijaz.hidden = false;
+  }
+
   function closeDetail() {
     el.detail.hidden = true;
     state.detail = null;
@@ -423,6 +450,12 @@
       frag.appendChild(document.createTextNode(' '));
     });
     el.page.appendChild(frag);
+
+    if (el.ijazBtn) {
+      var hasIjaz = !!(data.surahIjaz && data.surahIjaz.points && data.surahIjaz.points.length);
+      el.ijazBtn.hidden = !hasIjaz;
+      if (!hasIjaz && el.ijaz) el.ijaz.hidden = true;
+    }
 
     var vf = data.verify || {};
     var vlines = [];
@@ -494,6 +527,8 @@
 
   el.playAll.addEventListener('click', toggleAll);
   el.dl.addEventListener('click', downloadSurah);
+  if (el.ijazBtn) el.ijazBtn.addEventListener('click', openIjaz);
+  if (el.iClose) el.iClose.addEventListener('click', function () { el.ijaz.hidden = true; });
   el.btn.addEventListener('click', open);
   el.close.addEventListener('click', close);
   el.barClose.addEventListener('click', clearWord);
