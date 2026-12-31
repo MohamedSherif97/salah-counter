@@ -8,6 +8,10 @@
 
   var CACHE_PREFIX = 'quran-data-v24-';
   var POS_PREFIX = 'quran-pos-';
+  // علامة «الصوت اتنزّل» بتتخزن في localStorage بمفتاح ثابت، مش في اسم كاش
+  // بيتغير مع كل رفعة. الكاش نفسه (quran-audio-*) مش بيتشال مع تحديث الـsw.
+  var AUDIO_DONE_PREFIX = 'quran-audio-done-';
+  var DL_IDLE_LABEL = 'تنزيل للاستماع بدون انترنت';
   var SURAHS = [{ n: 1, name: 'الفاتحة' }, { n: 2, name: 'البقرة' }, { n: 3, name: 'آل عمران' }, { n: 4, name: 'النساء' }];
   // النص متحقن في الصفحة (quran-text.js)، فالمصحف يتقري من غير نت.
   var TEXT = window.QURAN_TEXT || {};
@@ -174,6 +178,31 @@
     player.queue = true;
     playVerse(visibleVerse());
   }
+  function audioMarked(n) {
+    try { return localStorage.getItem(AUDIO_DONE_PREFIX + n) === '1'; } catch (e) { return false; }
+  }
+  function markAudio(n) {
+    try { localStorage.setItem(AUDIO_DONE_PREFIX + n, '1'); } catch (e) { /* مقفول */ }
+  }
+  function unmarkAudio(n) {
+    try { localStorage.removeItem(AUDIO_DONE_PREFIX + n); } catch (e) { /* مقفول */ }
+  }
+  /* الزرار بيقرأ الحالة المحفوظة كل مرة الصورة بتترسم: لو الصوت متحمّل
+     بيقول «اتنزلت ✓»، ولو العلامة موجودة والكاش اتشال (مساحة اتمسحت أو
+     المتصفح نضّف) العلامة بتتشال والزرار بيرجع لصيغته العادية. */
+  function refreshDownloadButton() {
+    var d = state.data[state.surah];
+    if (!d || !el.dl) return;
+    el.dl.disabled = false;
+    if (!audioMarked(d.surah)) { el.dl.textContent = DL_IDLE_LABEL; return; }
+    el.dl.textContent = 'اتنزلت ✓';
+    openAudioCache().then(function (c) {
+      return c.match(audioUrl(d.surah, 1));
+    }).then(function (hit) {
+      if (!hit) { unmarkAudio(d.surah); el.dl.textContent = DL_IDLE_LABEL; }
+    }).catch(function () { /* مفيش Cache API: نسيب العلامة زي ما هي */ });
+  }
+
   function downloadSurah() {
     var d = state.data[state.surah];
     if (!d || el.dl.disabled) return;
@@ -181,7 +210,7 @@
     el.dl.disabled = true;
     var n = 0, total = d.verses.length;
     function step() {
-      if (n >= total) { el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = false; return; }
+      if (n >= total) { markAudio(d.surah); el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = false; return; }
       n++;
       el.dl.textContent = 'بنزّل ' + n + '/' + total;
       blobUrl(audioUrl(d.surah, n)).then(function (u) { URL.revokeObjectURL(u); step(); })
@@ -425,6 +454,8 @@
     Array.prototype.forEach.call(el.surahs.children, function (c) {
       c.classList.toggle('on', Number(c.getAttribute('data-s')) === data.surah);
     });
+
+    refreshDownloadButton();
 
     var frag = document.createDocumentFragment();
     data.verses.forEach(function (v) {

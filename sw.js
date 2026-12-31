@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v89';
+const VERSION = 'salah-v90';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -28,7 +28,7 @@ const ASSETS = [
   './seerah.js?v=84',
   './seerah-data.js?v=89',
   './quran-text.js?v=87',
-  './quran.js?v=89',
+  './quran.js?v=90',
   './quran/1.json',
   './quran/2.json',
   './quran/3.json',
@@ -55,7 +55,9 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     caches.keys()
-      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION).map((k) => caches.delete(k))))
+      // بنمسح كواشينا القديمة بس (salah-*). كاش صوت القرآن (quran-audio-*)
+      // اللي المستخدم نزّله بإيده ميتشالش مع كل رفعة.
+      .then((keys) => Promise.all(keys.filter((k) => k !== VERSION && k.indexOf('salah-') === 0).map((k) => caches.delete(k))))
       .then(() => self.clients.claim())
   );
 });
