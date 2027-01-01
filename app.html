@@ -7127,6 +7127,15 @@ window.QURAN_TEXT = {"1":{"surah":1,"name":"الفاتحة","revelation":"مكي
   if (!el.btn || !el.sheet) return;
 
   var state = { surah: 1, data: {}, open: false, activeWord: null, detail: null };
+  window.__quranBack = function () {
+    if (!el.sheet || el.sheet.hidden) return false;
+    if (el.bar && !el.bar.hidden) { clearWord(); return true; }
+    if (el.detail && !el.detail.hidden) { closeDetail(); return true; }
+    if (el.ijaz && !el.ijaz.hidden) { el.ijaz.hidden = true; return true; }
+    close();
+    return true;
+  };
+
   var posTimer = null;
 
   // ---------- الصوت: الحصري مرتل ٦٤k من everyayah، بيتكاش على الجهاز ----------
@@ -10507,6 +10516,7 @@ paintWebNote();
 window.__back = function () {
   // «اعرف نبيك» بتقفل نفسها: من القراية للقائمة، ومن القائمة للشاشة الرئيسية.
   if (window.__seerahBack && window.__seerahBack()) return true;
+  if (window.__quranBack && window.__quranBack()) return true;
   const ids = ['qibla', 'adhkar', 'tasbih', 'stats-sheet', 'mosque-sheet',
                'tb-sheet', 'tb-add-sheet', 'place-sheet', 'city-sheet'];
   for (const id of ids) {

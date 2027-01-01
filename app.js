@@ -2385,6 +2385,7 @@ paintWebNote();
 window.__back = function () {
   // «اعرف نبيك» بتقفل نفسها: من القراية للقائمة، ومن القائمة للشاشة الرئيسية.
   if (window.__seerahBack && window.__seerahBack()) return true;
+  if (window.__quranBack && window.__quranBack()) return true;
   const ids = ['qibla', 'adhkar', 'tasbih', 'stats-sheet', 'mosque-sheet',
                'tb-sheet', 'tb-add-sheet', 'place-sheet', 'city-sheet'];
   for (const id of ids) {

@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v93';
+const VERSION = 'salah-v94';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -20,7 +20,7 @@ const ASSETS = [
   './',
   './index.html',
   './styles.css?v=87',
-  './app.js?v=84',
+  './app.js?v=85',
   './prayer.js?v=84',
   './adhkar.js?v=84',
   './manifest.webmanifest?v=84',
@@ -28,7 +28,7 @@ const ASSETS = [
   './seerah.js?v=84',
   './seerah-data.js?v=92',
   './quran-text.js?v=87',
-  './quran.js?v=90',
+  './quran.js?v=91',
   './quran/1.json',
   './quran/2.json',
   './quran/3.json',

@@ -60,6 +60,15 @@
   if (!el.btn || !el.sheet) return;
 
   var state = { surah: 1, data: {}, open: false, activeWord: null, detail: null };
+  window.__quranBack = function () {
+    if (!el.sheet || el.sheet.hidden) return false;
+    if (el.bar && !el.bar.hidden) { clearWord(); return true; }
+    if (el.detail && !el.detail.hidden) { closeDetail(); return true; }
+    if (el.ijaz && !el.ijaz.hidden) { el.ijaz.hidden = true; return true; }
+    close();
+    return true;
+  };
+
   var posTimer = null;
 
   // ---------- الصوت: الحصري مرتل ٦٤k من everyayah، بيتكاش على الجهاز ----------
