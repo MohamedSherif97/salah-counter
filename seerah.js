@@ -131,14 +131,20 @@
 
     function verseNodes(txt) {
       var frag = document.createDocumentFragment();
-      var re = /«[^»]*[\u0671\u0670\u06D6-\u06ED\u0653-\u0655][^»]*»/g;
+      var re = /«[^»]+»/g;
+      var VERSES = window.QURAN_VERSE_QUOTES || [];
+      function isVerse(s) { return VERSES.indexOf(s) >= 0; }
       var last = 0, m;
       while ((m = re.exec(txt))) {
         if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
-        var sp = document.createElement('span');
-        sp.className = 'q';
-        sp.textContent = m[0];
-        frag.appendChild(sp);
+        if (isVerse(m[0])) {
+          var sp = document.createElement('span');
+          sp.className = 'q';
+          sp.textContent = m[0];
+          frag.appendChild(sp);
+        } else {
+          frag.appendChild(document.createTextNode(m[0]));
+        }
         last = m.index + m[0].length;
       }
       if (last < txt.length) frag.appendChild(document.createTextNode(txt.slice(last)));
