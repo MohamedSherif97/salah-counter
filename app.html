@@ -7881,7 +7881,7 @@ window.SEERAH = {
       var last = 0, m;
       while ((m = re.exec(txt))) {
         if (m.index > last) frag.appendChild(document.createTextNode(txt.slice(last, m.index)));
-        if (isVerse(m[0])) {
+        if (isVerse(m[0].slice(1, -1))) {
           var sp = document.createElement('span');
           sp.className = 'q';
           sp.textContent = m[0];
