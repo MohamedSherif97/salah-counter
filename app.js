@@ -1729,6 +1729,7 @@ function paintAdhkar() {
   adhEl.text.textContent = it.t;
   adhEl.ref.textContent = `حصن المسلم · ${latin(String(it.no))}`;
   adhEl.count.textContent = `${latin(String(p.c))} / ${latin(String(it.n))}`;
+  adhEl.count.classList.toggle('hit', p.c >= it.n);
   // العدّ التلقائي بيبان على كل ذكر، وبيبدأ واقف دايمًا: هو اللي يدوس
   // «تلقائي» لما يحب — زي شاشة التسبيح بالظبط. مفيش اختيار محفوظ.
   if (adhEl.auto) {
@@ -1739,8 +1740,8 @@ function paintAdhkar() {
   if (adhEl.listen) {
     const has = !!(it.a && ADH_AUDIO_READY.has(it.a));
     adhEl.listen.hidden = !has;
-    if (!has && adhPlayer.audio) adhAudioStop();
-    else if (has) paintAdhListen(!!(adhPlayer.audio && !adhPlayer.audio.paused));
+    if (!has && adhPlay.playing) adhAudioStop();
+    else if (has) paintAdhListen(adhPlay.playing);
   }
   adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
   adhEl.count.hidden = false;
@@ -1753,6 +1754,8 @@ function paintAdhkar() {
 function adhTap() {
   const s = adhCurrent();
   if (!s || adhHandover) return;
+  // وهو بيسمع، الدوس على النص بيوقّف الصوت — العداد بيمشي من الصوت مش من الدوس.
+  if (adhPlay.playing) { adhAudioPause(); return; }
   const p = adhPos(s.id);
   if (p.done) return;
   const it = s.items[p.i];
@@ -1798,10 +1801,13 @@ function adhRestart() {
 /* ---------------------------------------------------------------- استماع --- */
 
 /*
- * ملف واحد لكل ذكر فيه التكرار كامل ورا بعضه بمسافات متساوية. التطبيق بيشغّله
- * مرة واحدة من أوله لآخره — مفيش لف ولا تكرار في المتصفح، فمفيش فاصل مسموع.
- * والعداد بيتحرك بتقسيم مدة الملف على العدد: كل نصيب = تكرار.
- * الصوت بيتخزن في كاش خاص بيه، فاللي سمّع مرة يشتغل عنده أوفلاين.
+ * ملف واحد لكل ذكر، فيه الذكر مرة واحدة بس. التطبيق بيفكّه بـWeb Audio
+ * (decodeAudioData) وبيلفّه بـAudioBufferSourceNode(loop) — لفة على العيّنة
+ * نفسها، فمفيش فجوة مسموعة زي <audio loop>. الصمت اللي في أول الملف وآخره
+ * بيتقص من نقطة اللف، فاللفة تبدأ وتخلص على الصوت بالظبط.
+ * والعداد بيزيد واحد مع كل لفة، ويفضل يزيد لحد ما يقف — العدد المعروف مجرد
+ * علامة بتتلوّن لما يوصلها.
+ * الملف بيتخزن في كاش خاص بيه، فاللي سمّع مرة يشتغل عنده أوفلاين.
  */
 const ADH_AUDIO_CACHE = 'adhkar-audio-v1';
 const ADH_AUDIO_BASE = (location.protocol === 'file:')
@@ -1813,7 +1819,12 @@ const ADH_AUDIO_LIST = [
 const ADH_AUDIO_READY = new Set(ADH_AUDIO_LIST);
 
 let adhCache = null;
-let adhPlayer = { audio: null, obj: '', rec: '', raf: 0, k: -1, hand: 0 };
+let adhCtx = null;
+const adhBufs = {};
+let adhPlay = {
+  src: null, rec: '', loopLen: 0, startAt: 0, base: 0, offset: 0,
+  raf: 0, last: -1, playing: false
+};
 
 function adhAudioUrl(rec) { return ADH_AUDIO_BASE + 'audio/adhkar/' + rec + '.mp3'; }
 
@@ -1826,16 +1837,50 @@ function openAdhAudioCache() {
   return adhCache;
 }
 
-function adhAudioBlob(url) {
+/* البايتات: من الكاش، ولو مش موجودة بتتنزّل وتتحفظ. */
+function adhAudioBytes(url) {
   return openAdhAudioCache()
-    .then((c) => c.match(url).then((hit) => hit || fetch(url, { mode: 'cors' })
-      .then((r) => {
+    .then((c) => c.match(url).then((hit) => hit
+      || fetch(url, { mode: 'cors' }).then((r) => {
         if (!r.ok) throw new Error('http ' + r.status);
         const copy = r.clone();
         openAdhAudioCache().then((cc) => cc.put(url, copy)).catch(() => {});
         return r;
       })))
-    .then((r) => (r instanceof Response ? r.blob() : r.blob()));
+    .then((r) => r.arrayBuffer());
+}
+
+function adhAudioCtx() {
+  if (!adhCtx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    try { adhCtx = new AC(); } catch (e) { adhCtx = null; }
+  }
+  if (adhCtx && adhCtx.state === 'suspended') adhCtx.resume().catch(() => {});
+  return adhCtx;
+}
+
+/* أول وآخر عيّنة فيها صوت — الباقي صمت مش داخل اللفة. */
+function adhTrim(buf) {
+  const TH = 0.006;
+  let first = 0, last = buf.length - 1;
+  outer:
+  for (let i = 0; i < buf.length; i += 1) {
+    for (let c = 0; c < buf.numberOfChannels; c += 1) {
+      if (Math.abs(buf.getChannelData(c)[i]) > TH) { first = i; break outer; }
+    }
+  }
+  outer2:
+  for (let i = buf.length - 1; i >= first; i -= 1) {
+    for (let c = 0; c < buf.numberOfChannels; c += 1) {
+      if (Math.abs(buf.getChannelData(c)[i]) > TH) { last = i; break outer2; }
+    }
+  }
+  // هامش صغير جدًا عشان الحرف الأول والأخير ما يتقصّوش
+  const pad = Math.round(buf.sampleRate * 0.01);
+  const a = Math.max(0, first - pad);
+  const b = Math.min(buf.length, last + pad);
+  return { start: a / buf.sampleRate, end: b / buf.sampleRate };
 }
 
 function paintAdhListen(on) {
@@ -1846,50 +1891,76 @@ function paintAdhListen(on) {
   if (on && adhEl.autoCtl) adhEl.autoCtl.hidden = true;
 }
 
-function adhAudioStop() {
-  if (adhPlayer.hand) { clearTimeout(adhPlayer.hand); adhPlayer.hand = 0; }
-  if (adhPlayer.raf) { cancelAnimationFrame(adhPlayer.raf); adhPlayer.raf = 0; }
-  if (adhPlayer.audio) { try { adhPlayer.audio.pause(); } catch (e) { /* ignore */ } }
-  if (adhPlayer.obj) { URL.revokeObjectURL(adhPlayer.obj); adhPlayer.obj = ''; }
-  adhPlayer.audio = null; adhPlayer.rec = ''; adhPlayer.k = -1;
+function adhAudioReset(keepOffset) {
+  if (adhPlay.raf) { cancelAnimationFrame(adhPlay.raf); adhPlay.raf = 0; }
+  if (adhPlay.src) {
+    try { adhPlay.src.onended = null; adhPlay.src.stop(); } catch (e) { /* ignore */ }
+    try { adhPlay.src.disconnect(); } catch (e) { /* ignore */ }
+  }
+  adhPlay.src = null;
+  adhPlay.playing = false;
+  adhPlay.last = -1;
+  if (!keepOffset) { adhPlay.base = 0; adhPlay.offset = 0; adhPlay.rec = ''; }
   paintAdhListen(false);
 }
 
-/* العداد بيتحرك من الصوت: كل ما نخلص نصيب، الرقم يزيد واحد. */
-function adhAudioSync() {
-  const a = adhPlayer.audio;
+function adhAudioStop() {
+  adhAudioReset(false);
+}
+
+/* العداد بيمشي مع اللفات: كل ما تعدّي لفة، الرقم يزيد واحد. */
+function adhAudioTick() {
   const s = adhCurrent();
-  if (!a || !s) return;
+  if (!s || !adhPlay.playing || !adhPlay.loopLen) return;
   const p = adhPos(s.id);
-  if (p.done) { adhAudioStop(); return; }
+  if (p.done) { adhAudioReset(false); return; }
   const it = s.items[p.i];
-  const d = a.duration;
-  if (d > 0) {
-    const per = d / it.n;
-    let k = Math.floor(a.currentTime / per);
-    if (a.ended || a.currentTime >= d - 0.06) k = it.n;
-    if (k > it.n) k = it.n;
-    if (k !== adhPlayer.k) {
-      adhPlayer.k = k;
-      adhWrite(s.id, p.i, k);
-      adhEl.count.textContent = `${latin(String(k))} / ${latin(String(it.n))}`;
-      adhEl.fill.style.width = `${Math.min(100, (k / it.n) * 100)}%`;
-      paintAdhkarProgress(s);
-    }
-    if (a.ended) {
-      adhPlayer.hand = setTimeout(() => {
-        adhPlayer.hand = 0;
-        adhAudioStop();
-        const last = p.i + 1 >= s.items.length;
-        adhWrite(s.id, p.i + 1, 0);
-        paintAdhkar();
-        adhEl.stage.scrollTop = 0;
-        adhBuzz(last ? 60 : 30);
-      }, 700);
-      return;
-    }
+  const elapsed = adhCtx.currentTime - adhPlay.startAt;
+  const loops = Math.floor(elapsed / adhPlay.loopLen);
+  const c = adhPlay.base + Math.max(0, loops);
+  if (c !== adhPlay.last) {
+    adhPlay.last = c;
+    adhWrite(s.id, p.i, c);
+    adhEl.count.textContent = `${latin(String(c))} / ${latin(String(it.n))}`;
+    adhEl.count.classList.toggle('hit', c >= it.n);
+    adhEl.fill.style.width = `${Math.min(100, (c / it.n) * 100)}%`;
+    paintAdhkarProgress(s);
   }
-  adhPlayer.raf = requestAnimationFrame(adhAudioSync);
+  adhPlay.raf = requestAnimationFrame(adhAudioTick);
+}
+
+function adhAudioStart(rec, offset) {
+  const ctx = adhAudioCtx();
+  if (!ctx) return;
+  const buf = adhBufs[rec];
+  if (!buf) return;
+  const tr = adhTrim(buf);
+  const len = Math.max(0.3, tr.end - tr.start);
+  const src = ctx.createBufferSource();
+  src.buffer = buf;
+  src.loop = true;
+  src.loopStart = tr.start;
+  src.loopEnd = tr.end;
+  src.connect(ctx.destination);
+  adhPlay.src = src;
+  adhPlay.rec = rec;
+  adhPlay.loopLen = len;
+  adhPlay.offset = offset || 0;
+  adhPlay.startAt = ctx.currentTime - adhPlay.offset;
+  adhPlay.playing = true;
+  adhPlay.last = -1;
+  src.start(0, tr.start + (adhPlay.offset % len));
+  paintAdhListen(true);
+  if (adhPlay.raf) cancelAnimationFrame(adhPlay.raf);
+  adhPlay.raf = requestAnimationFrame(adhAudioTick);
+}
+
+function adhAudioPause() {
+  if (!adhPlay.playing || !adhCtx) return;
+  const elapsed = adhCtx.currentTime - adhPlay.startAt;
+  adhPlay.base += Math.floor(elapsed / adhPlay.loopLen);
+  adhPlay.offset = elapsed % adhPlay.loopLen;
+  adhAudioReset(true);
 }
 
 function adhAudioToggle() {
@@ -1900,37 +1971,35 @@ function adhAudioToggle() {
   const it = s.items[p.i];
   if (!it || !it.a) return;
 
-  // واقف أو بيشتغل؟ وقّف/كمّل من نفس المكان.
-  if (adhPlayer.audio) {
-    if (adhPlayer.audio.paused) {
-      adhPlayer.audio.play().then(() => paintAdhListen(true)).catch(() => {});
-    } else {
-      adhPlayer.audio.pause();
-      paintAdhListen(false);
-    }
+  if (adhPlay.playing) { adhAudioPause(); return; }
+  if (adhPlay.rec === it.a && adhPlay.src === null && adhPlay.offset > 0) {
+    adhAudioStart(it.a, adhPlay.offset);
     return;
   }
 
   adhAutoStop();
   const rec = it.a;
-  adhPlayer.rec = rec;
-  adhAudioBlob(adhAudioUrl(rec)).then((blob) => {
-    if (adhPlayer.rec !== rec) return;
+  adhPlay.rec = rec;
+  adhPlay.base = 0;
+  adhPlay.offset = 0;
+  const go = () => {
     const cur = adhPos(s.id);
     if (cur.i !== p.i) return;
-    adhPlayer.obj = URL.createObjectURL(blob);
-    const a = new Audio(adhPlayer.obj);
-    adhPlayer.audio = a;
-    adhPlayer.k = -1;
-    a.addEventListener('play', () => paintAdhListen(true));
-    a.addEventListener('pause', () => paintAdhListen(false));
-    a.addEventListener('ended', () => { paintAdhListen(false); });
-    const pr = a.play();
-    if (pr && pr.catch) pr.catch(() => { paintAdhListen(false); });
-    adhPlayer.raf = requestAnimationFrame(adhAudioSync);
-  }).catch(() => {
-    if (adhEl.listenIco) adhEl.listenIco.textContent = '▶';
-  });
+    adhAudioStart(rec, 0);
+  };
+  if (adhBufs[rec]) { go(); return; }
+  adhAudioBytes(adhAudioUrl(rec)).then((bytes) => {
+    const ctx = adhAudioCtx();
+    if (!ctx) return;
+    return new Promise((res, rej) => {
+      // decodeAudioData بكولباك في المتصفحات القديمة
+      const pr = ctx.decodeAudioData(bytes, res, rej);
+      if (pr && pr.then) pr.then(res).catch(rej);
+    });
+  }).then((buf) => {
+    adhBufs[rec] = buf;
+    go();
+  }).catch(() => { if (adhEl.listenIco) adhEl.listenIco.textContent = '▶'; });
 }
 
 function openAdhkar() {
