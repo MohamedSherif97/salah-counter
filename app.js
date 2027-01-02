@@ -1814,7 +1814,10 @@ const ADH_AUDIO_BASE = (location.protocol === 'file:')
   ? 'https://mohamedsherif97.github.io/salah-counter/' : '';
 // التسجيلات اللي نزلت فعلاً. اللي مش هنا مبيظهرش له زرار، فمفيش 404.
 const ADH_AUDIO_LIST = [
-  /* بتتزوّد أول ما كل تسجيل ينزل */
+  // بعد الصلاة (١٢)
+  'adhkar-prayer-01', 'adhkar-prayer-02', 'adhkar-prayer-03', 'adhkar-prayer-04',
+  'adhkar-prayer-05', 'adhkar-prayer-06', 'adhkar-prayer-07', 'adhkar-prayer-08',
+  'adhkar-prayer-09', 'adhkar-prayer-10', 'adhkar-prayer-11', 'adhkar-prayer-12',
 ];
 const ADH_AUDIO_READY = new Set(ADH_AUDIO_LIST);
 
