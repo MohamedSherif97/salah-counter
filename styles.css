@@ -2262,6 +2262,8 @@ body.sound-off #sound-btn { color: var(--dim); }
   padding: 0;
 }
 #adhkar-listen[hidden] { display: none; }
+/* «تلقائي» بتختفي وهي بتسمع — لازم قاعدة صريحة، لأن display بيتغلب على hidden */
+#adhkar-auto-btn[hidden] { display: none; }
 #adhkar-listen.on { color: var(--gold); border-color: var(--gold); background: var(--gold-soft); }
 #adhkar-listen:active { background: var(--card-2); }
 
