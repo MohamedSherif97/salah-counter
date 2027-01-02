@@ -1502,6 +1502,8 @@ const adhEl = {
   done: document.getElementById('adhkar-done'),
   auto: document.getElementById('adhkar-auto'),
   autoBtn: document.getElementById('adhkar-auto-btn'),
+  listen: document.getElementById('adhkar-listen'),
+  listenIco: document.getElementById('adhkar-listen-ico'),
   autoCtl: document.getElementById('adhkar-auto-ctl'),
   ivMinus: document.getElementById('adhkar-iv-minus'),
   ivPlus: document.getElementById('adhkar-iv-plus'),
@@ -1733,6 +1735,13 @@ function paintAdhkar() {
     adhEl.auto.hidden = false;
     paintAdhAuto(!!adhAutoTimer);
   }
+  // زرار الاستماع بيبان بس للذكر اللي له تسجيل نازل فعلاً.
+  if (adhEl.listen) {
+    const has = !!(it.a && ADH_AUDIO_READY.has(it.a));
+    adhEl.listen.hidden = !has;
+    if (!has && adhPlayer.audio) adhAudioStop();
+    else if (has) paintAdhListen(!!(adhPlayer.audio && !adhPlayer.audio.paused));
+  }
   adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
   adhEl.count.hidden = false;
   adhEl.done.hidden = true;
@@ -1754,6 +1763,7 @@ function adhTap() {
   if (c < it.n) return;
 
   // The count is reached. Let the last tap be seen, then hand over.
+  adhAudioStop();
   adhHandover = setTimeout(() => {
     adhHandover = 0;
     const last = p.i + 1 >= s.items.length;
@@ -1765,6 +1775,7 @@ function adhTap() {
 }
 
 function adhStep(delta) {
+  adhAudioStop();
   const s = adhCurrent();
   if (!s) return;
   const p = adhPos(s.id);
@@ -1776,11 +1787,150 @@ function adhStep(delta) {
 }
 
 function adhRestart() {
+  adhAudioStop();
   const s = adhCurrent();
   if (!s) return;
   adhWrite(s.id, 0, 0);
   paintAdhkar();
   adhEl.stage.scrollTop = 0;
+}
+
+/* ---------------------------------------------------------------- استماع --- */
+
+/*
+ * ملف واحد لكل ذكر فيه التكرار كامل ورا بعضه بمسافات متساوية. التطبيق بيشغّله
+ * مرة واحدة من أوله لآخره — مفيش لف ولا تكرار في المتصفح، فمفيش فاصل مسموع.
+ * والعداد بيتحرك بتقسيم مدة الملف على العدد: كل نصيب = تكرار.
+ * الصوت بيتخزن في كاش خاص بيه، فاللي سمّع مرة يشتغل عنده أوفلاين.
+ */
+const ADH_AUDIO_CACHE = 'adhkar-audio-v1';
+const ADH_AUDIO_BASE = (location.protocol === 'file:')
+  ? 'https://mohamedsherif97.github.io/salah-counter/' : '';
+// التسجيلات اللي نزلت فعلاً. اللي مش هنا مبيظهرش له زرار، فمفيش 404.
+const ADH_AUDIO_LIST = [
+  /* بتتزوّد أول ما كل تسجيل ينزل */
+];
+const ADH_AUDIO_READY = new Set(ADH_AUDIO_LIST);
+
+let adhCache = null;
+let adhPlayer = { audio: null, obj: '', rec: '', raf: 0, k: -1, hand: 0 };
+
+function adhAudioUrl(rec) { return ADH_AUDIO_BASE + 'audio/adhkar/' + rec + '.mp3'; }
+
+function openAdhAudioCache() {
+  if (!adhCache) {
+    adhCache = (typeof caches !== 'undefined')
+      ? caches.open(ADH_AUDIO_CACHE)
+      : Promise.reject(new Error('no-cache'));
+  }
+  return adhCache;
+}
+
+function adhAudioBlob(url) {
+  return openAdhAudioCache()
+    .then((c) => c.match(url).then((hit) => hit || fetch(url, { mode: 'cors' })
+      .then((r) => {
+        if (!r.ok) throw new Error('http ' + r.status);
+        const copy = r.clone();
+        openAdhAudioCache().then((cc) => cc.put(url, copy)).catch(() => {});
+        return r;
+      })))
+    .then((r) => (r instanceof Response ? r.blob() : r.blob()));
+}
+
+function paintAdhListen(on) {
+  if (!adhEl.listen) return;
+  adhEl.listen.classList.toggle('on', !!on);
+  if (adhEl.listenIco) adhEl.listenIco.textContent = on ? '⏸' : '▶';
+  if (adhEl.autoBtn) adhEl.autoBtn.hidden = !!on;
+  if (on && adhEl.autoCtl) adhEl.autoCtl.hidden = true;
+}
+
+function adhAudioStop() {
+  if (adhPlayer.hand) { clearTimeout(adhPlayer.hand); adhPlayer.hand = 0; }
+  if (adhPlayer.raf) { cancelAnimationFrame(adhPlayer.raf); adhPlayer.raf = 0; }
+  if (adhPlayer.audio) { try { adhPlayer.audio.pause(); } catch (e) { /* ignore */ } }
+  if (adhPlayer.obj) { URL.revokeObjectURL(adhPlayer.obj); adhPlayer.obj = ''; }
+  adhPlayer.audio = null; adhPlayer.rec = ''; adhPlayer.k = -1;
+  paintAdhListen(false);
+}
+
+/* العداد بيتحرك من الصوت: كل ما نخلص نصيب، الرقم يزيد واحد. */
+function adhAudioSync() {
+  const a = adhPlayer.audio;
+  const s = adhCurrent();
+  if (!a || !s) return;
+  const p = adhPos(s.id);
+  if (p.done) { adhAudioStop(); return; }
+  const it = s.items[p.i];
+  const d = a.duration;
+  if (d > 0) {
+    const per = d / it.n;
+    let k = Math.floor(a.currentTime / per);
+    if (a.ended || a.currentTime >= d - 0.06) k = it.n;
+    if (k > it.n) k = it.n;
+    if (k !== adhPlayer.k) {
+      adhPlayer.k = k;
+      adhWrite(s.id, p.i, k);
+      adhEl.count.textContent = `${latin(String(k))} / ${latin(String(it.n))}`;
+      adhEl.fill.style.width = `${Math.min(100, (k / it.n) * 100)}%`;
+      paintAdhkarProgress(s);
+    }
+    if (a.ended) {
+      adhPlayer.hand = setTimeout(() => {
+        adhPlayer.hand = 0;
+        adhAudioStop();
+        const last = p.i + 1 >= s.items.length;
+        adhWrite(s.id, p.i + 1, 0);
+        paintAdhkar();
+        adhEl.stage.scrollTop = 0;
+        adhBuzz(last ? 60 : 30);
+      }, 700);
+      return;
+    }
+  }
+  adhPlayer.raf = requestAnimationFrame(adhAudioSync);
+}
+
+function adhAudioToggle() {
+  const s = adhCurrent();
+  if (!s) return;
+  const p = adhPos(s.id);
+  if (p.done) return;
+  const it = s.items[p.i];
+  if (!it || !it.a) return;
+
+  // واقف أو بيشتغل؟ وقّف/كمّل من نفس المكان.
+  if (adhPlayer.audio) {
+    if (adhPlayer.audio.paused) {
+      adhPlayer.audio.play().then(() => paintAdhListen(true)).catch(() => {});
+    } else {
+      adhPlayer.audio.pause();
+      paintAdhListen(false);
+    }
+    return;
+  }
+
+  adhAutoStop();
+  const rec = it.a;
+  adhPlayer.rec = rec;
+  adhAudioBlob(adhAudioUrl(rec)).then((blob) => {
+    if (adhPlayer.rec !== rec) return;
+    const cur = adhPos(s.id);
+    if (cur.i !== p.i) return;
+    adhPlayer.obj = URL.createObjectURL(blob);
+    const a = new Audio(adhPlayer.obj);
+    adhPlayer.audio = a;
+    adhPlayer.k = -1;
+    a.addEventListener('play', () => paintAdhListen(true));
+    a.addEventListener('pause', () => paintAdhListen(false));
+    a.addEventListener('ended', () => { paintAdhListen(false); });
+    const pr = a.play();
+    if (pr && pr.catch) pr.catch(() => { paintAdhListen(false); });
+    adhPlayer.raf = requestAnimationFrame(adhAudioSync);
+  }).catch(() => {
+    if (adhEl.listenIco) adhEl.listenIco.textContent = '▶';
+  });
 }
 
 function openAdhkar() {
@@ -1793,6 +1943,7 @@ function openAdhkar() {
 
 function closeAdhkar() {
   if (!adhEl.sheet) return;
+  adhAudioStop();
   adhAutoStop();
   adhEl.sheet.hidden = true;
 }
@@ -1802,6 +1953,12 @@ function initAdhkar() {
   adhEl.btn.addEventListener('click', openAdhkar);
   adhEl.close.addEventListener('click', closeAdhkar);
   adhEl.stage.addEventListener('click', adhTap);
+  if (adhEl.listen) {
+    adhEl.listen.addEventListener('click', (e) => {
+      e.stopPropagation();
+      adhAudioToggle();
+    });
+  }
   if (adhEl.autoBtn) {
     adhEl.autoBtn.addEventListener('click', (e) => {
       e.stopPropagation();
