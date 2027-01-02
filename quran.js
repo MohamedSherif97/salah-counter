@@ -659,6 +659,8 @@
   }
   function openSearch() {
     if (!el.searchPage) return;
+    // كارت الآية بيتقفل: صفحة البحث طبقة كاملة، والكارت مش يفضل معلّق تحتها.
+    closeDetail();
     el.searchPage.hidden = false;
     if (el.q) { el.q.value = ''; setTimeout(function () { el.q.focus(); }, 60); }
     if (el.results) { el.results.innerHTML = ''; el.results.hidden = true; }
