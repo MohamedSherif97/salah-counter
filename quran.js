@@ -22,6 +22,11 @@
 
   var el = {
     btn: document.getElementById('quran-btn'),
+    q: document.getElementById('qn-q'),
+    results: document.getElementById('qn-results'),
+    searchPage: document.getElementById('qn-search-page'),
+    searchBtn: document.getElementById('qn-search-btn'),
+    searchBack: document.getElementById('qn-search-back'),
     meta: document.getElementById('quran-meta'),
     sheet: document.getElementById('quran'),
     close: document.getElementById('qn-close'),
@@ -59,16 +64,7 @@
   };
   if (!el.btn || !el.sheet) return;
 
-  var state = { surah: 1, data: {}, open: false, activeWord: null, detail: null };
-  window.__quranBack = function () {
-    if (!el.sheet || el.sheet.hidden) return false;
-    if (el.bar && !el.bar.hidden) { clearWord(); return true; }
-    if (el.detail && !el.detail.hidden) { closeDetail(); return true; }
-    if (el.ijaz && !el.ijaz.hidden) { el.ijaz.hidden = true; return true; }
-    close();
-    return true;
-  };
-
+  var state = { surah: 1, data: {}, open: false, activeWord: null, detail: null, results: null };
   var posTimer = null;
 
   // ---------- الصوت: الحصري مرتل ٦٤k من everyayah، بيتكاش على الجهاز ----------
@@ -303,6 +299,60 @@
   }
 
   // ---------- الكارت ----------
+  // ---------- سبب النزول / نزلت في مين ----------
+  /* القاعدة: فيه سبب مروي → اعرضه. مفيش سبب بس فيه سياق («نزلت في مين»)
+     → اعرض السياق. مفيش لا ده ولا ده → التبويب يتشال خالص. */
+  function sababKind(v) {
+    if (v.asbab && v.asbab.length) return 'asbab';
+    if (v.asbabRef && Number(v.asbabRef) !== Number(v.n)) return 'ref';
+    if (v.contextWho) return 'context';
+    return null;
+  }
+  function groupOf(d, n) {
+    var gs = (d && d.asbabGroups) || [];
+    for (var i = 0; i < gs.length; i++) {
+      var g = gs[i];
+      if (g && g.ayat && g.ayat.map(Number).indexOf(Number(n)) >= 0) return g;
+    }
+    return null;
+  }
+  function sababPanel(v, d) {
+    var kind = sababKind(v);
+    if (kind === 'asbab') {
+      var h = '';
+      v.asbab.forEach(function (p) { h += '<p class="qn-tx-p">' + esc(p) + '</p>'; });
+      var src = d.asbabSrcBook || d.asbabSrc || '';
+      var line = esc(src) + (v.asbabPage ? ' — ص ' + esc(v.asbabPage) : '') +
+                 (v.asbabAyahRef ? ' · آية ' + esc(v.asbabAyahRef) : '');
+      h += '<p class="qn-src-line">' + line +
+           (d.asbabPageNote ? ' (' + esc(d.asbabPageNote) + ')' : '') + '</p>';
+      var g = groupOf(d, v.n);
+      if (g && g.ayat.length > 1) {
+        h += '<p class="qn-note">السبب ده بيخص الآيات ' +
+             g.ayat.map(function (x) { return toArabicNum(x); }).join('، ') + '.</p>';
+      }
+      return h;
+    }
+    if (kind === 'ref') {
+      var first = Number(v.asbabRef);
+      var note = v.asbabRefNote || ('سبب النزول مذكور مع الآية ' + toArabicNum(first) + '.');
+      var h2 = '<p class="qn-empty">' + esc(note) + '</p>';
+      h2 += '<button type="button" class="qn-jump" data-jump="' + first + '">افتح الآية ' + toArabicNum(first) + '</button>';
+      return h2;
+    }
+    if (kind === 'context') {
+      var h3 = '<p class="qn-sabab-t">نزلت في مين</p><p class="qn-tx-p">' + esc(v.contextWho) + '</p>';
+      var s3 = (v.contextSrc ? esc(v.contextSrc) : '') +
+               (v.contextPage ? (v.contextSrc ? ' — ' : '') + 'ص ' + esc(v.contextPage) : '');
+      if (s3) h3 += '<p class="qn-src-line">' + s3 + '</p>';
+      return h3;
+    }
+    return '<p class="qn-empty">مفيش سبب نزول ولا سياق مذكور للآية دي.</p>';
+  }
+  function toArabicNum(n) {
+    return String(n).replace(/[0-9]/g, function (d) { return '٠١٢٣٤٥٦٧٨٩'[Number(d)]; });
+  }
+
   function panelFor(verse, data, tab) {
     if (tab === 'tafsir') {
       var ready = verse.tafsirVerify === 'print' || verse.tafsirVerify === 'print-open';
@@ -318,28 +368,7 @@
       return '<div class="qn-tx"><p>' + esc(verse.tafsir) + '</p>' +
              '<p class="qn-src-line">' + esc(verse.tafsirSrc || data.tafsirSrc) + '</p></div>';
     }
-    if (tab === 'sabab') {
-      var h = '';
-      if (verse.asbab && verse.asbab.length) {
-        verse.asbab.forEach(function (p) { h += '<p class="qn-tx-p">' + esc(p) + '</p>'; });
-        h += '<p class="qn-src-line">' + esc(data.asbabSrcBook || data.asbabSrc) +
-             (verse.asbabPage ? ' — ص ' + esc(verse.asbabPage) : '') +
-             (data.asbabPageNote ? ' (' + esc(data.asbabPageNote) + ')' : '') + '</p>';
-        return h;
-      }
-      if (data.asbab && data.asbab.items) {
-        h += '<p class="qn-note">' + esc(data.asbab.note) + '</p>';
-        data.asbab.items.forEach(function (it) {
-          h += '<p class="qn-sabab-t">' + esc(it.title) + '</p>';
-          it.paras.forEach(function (p) { h += '<p class="qn-tx-p">' + esc(p) + '</p>'; });
-        });
-        h += '<p class="qn-src-line">' + esc(data.asbabSrc) + '</p>';
-        return h;
-      }
-      h += '<p class="qn-empty">مفيش سبب نزول مروي للآية دي في كتب الأسباب.</p>';
-      if (data.asbabNote) h += '<p class="qn-note">' + esc(data.asbabNote) + '</p>';
-      return h;
-    }
+    if (tab === 'sabab') return sababPanel(verse, data);
     var out = '';
     if (verse.ijaz && verse.ijaz.length) {
       verse.ijaz.forEach(function (it) {
@@ -391,12 +420,16 @@
       }
       el.dAyah.appendChild(document.createTextNode(' '));
     });
-    if (v.mufradat && v.mufradat.length) {
+    /* المفردات من كلمات الآية نفسها (words[].m) — ده اللي بيحمل الطبعة
+       الحالية وأرقام صفحاتها. حقل mufradat القديم فيه صفحات طبعة أقدم، فمش
+       بنستخدمه في العرض. */
+    var mws = (v.words || []).filter(function (w) { return w.m; });
+    if (mws.length) {
       var pages = [];
-      v.mufradat.forEach(function (x) { if (x.p && pages.indexOf(x.p) < 0) pages.push(x.p); });
+      mws.forEach(function (w) { if (w.page && pages.indexOf(w.page) < 0) pages.push(w.page); });
       pages.sort(function (a, b) { return a - b; });
-      el.dMuf.innerHTML = '<b>المفردات:</b> ' + v.mufradat.map(function (x) {
-        return esc(x.w) + ': ' + esc(x.m);
+      el.dMuf.innerHTML = '<b>المفردات:</b> ' + mws.map(function (w) {
+        return esc(w.t) + ': ' + esc(w.m);
       }).join(' · ') + (pages.length
         ? ' <span class="qn-muf-src">— معاني الكلمات: السراج، ص ' + pages.join('، ') + '</span>' : '');
       el.dMuf.hidden = false;
@@ -405,7 +438,9 @@
       el.dMuf.hidden = false;
     }
     el.dTabs.innerHTML = '';
-    var tabs = [['tafsir', 'التفسير'], ['sabab', 'سبب النزول']];
+    var sk = sababKind(v);
+    var tabs = [['tafsir', 'التفسير']];
+    if (sk) tabs.push(['sabab', sk === 'context' ? 'نزلت في مين' : 'سبب النزول']);
     if (v.ijaz && v.ijaz.length) tabs.push(['ijaz', 'الإعجاز']);
     tabs.forEach(function (t, idx) {
       var tb = document.createElement('button');
@@ -539,11 +574,143 @@
     });
   }
 
+  // ---------- البحث والانتقال ----------
+  var HARAKAT = /[\u0610-\u061a\u064b-\u065f\u0670\u06d6-\u06ed\u0640]/g;
+  /* تطبيع البحث: نشيل التشكيل والهمزات، وكمان حروف العلّة (ا و ي) من
+     الطرفين. الرسم العثماني بيسقط الألف في كلمات زي «مِيثَٰق»، فلو المستخدم
+     كتب «ميثاق» مش هيلاقيها من غير الخطوة دي. الحروف دي بتتشال من الاستعلام
+     كمان، فالمقارنة عادلة. */
+  function normAr(t) {
+    return String(t || '')
+      .replace(HARAKAT, '')
+      .replace(/[أإآٱ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي')
+      .replace(/[^\u0600-\u06ff0-9a-z ]+/gi, ' ')
+      .replace(/[اوي]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+  function pageOf(s, n) {
+    var t = window.QURAN_PAGE && window.QURAN_PAGE[String(s)];
+    return t && t[n - 1] ? t[n - 1] : null;
+  }
+  var textIndex = null;
+  function buildTextIndex() {
+    if (textIndex) return textIndex;
+    var out = [];
+    var T = window.QURAN_TEXT || {};
+    Object.keys(T).forEach(function (k) {
+      var s2 = T[k];
+      if (!s2 || !s2.verses) return;
+      s2.verses.forEach(function (v) {
+        out.push({ s: Number(k), n: v.n, name: s2.name, raw: v.text, norm: normAr(v.text) });
+      });
+    });
+    textIndex = out;
+    return out;
+  }
+  function snippet(t, q, len) {
+    var x = String(t || '');
+    var nx = normAr(x), i = nx.indexOf(q);
+    if (i < 0) return x.slice(0, len || 120);
+    var start = Math.max(0, i - 30);
+    return (start > 0 ? '…' : '') + x.slice(start, start + (len || 120));
+  }
+  function searchAll(raw) {
+    var q = normAr(raw);
+    if (!q) return [];
+    var res = [];
+    buildTextIndex().forEach(function (it) {
+      if (it.norm.indexOf(q) >= 0) {
+        res.push({ s: it.s, n: it.n, name: it.name, raw: it.raw, text: snippet(it.raw, q), page: pageOf(it.s, it.n) });
+      }
+    });
+    res.sort(function (x, y) { return (x.s - y.s) || (x.n - y.n); });
+    return res;
+  }
+  function countLabel(n) {
+    if (n === 1) return 'نتيجة واحدة';
+    if (n === 2) return 'نتيجتان';
+    if (n <= 10) return toArabicNum(n) + ' نتائج';
+    return toArabicNum(n) + ' نتيجة';
+  }
+  function renderResults(list, q) {
+    if (!el.results) return;
+    if (!q || !normAr(q)) { el.results.hidden = true; el.results.innerHTML = ''; return; }
+    if (!list.length) {
+      el.results.innerHTML = '<p class="qn-empty">مفيش آية فيها «' + esc(q) + '».</p>';
+      el.results.hidden = false;
+      return;
+    }
+    var CAP = 300;
+    var h = '<p class="qn-res-h">' + countLabel(list.length) + '</p>';
+    list.slice(0, CAP).forEach(function (r, i) {
+      h += '<button type="button" class="qn-res" data-i="' + i + '">' +
+           '<span class="qn-res-page">' + (r.page ? 'الصفحة ' + toArabicNum(r.page) : '') + '</span>' +
+           '<span class="qn-res-surah">سُورَةُ ' + esc(r.name) + '</span>' +
+           '<span class="qn-res-ayah"><span class="qn-res-num">' + toArabicNum(r.n) + '</span>' +
+           esc(r.raw || r.text) + '</span></button>';
+    });
+    if (list.length > CAP) {
+      h += '<p class="qn-res-h">بعرض أول ' + toArabicNum(CAP) + ' — زوّد حرف كمان عشان تضيّق</p>';
+    }
+    el.results.innerHTML = h;
+    el.results.hidden = false;
+    state.results = list;
+  }
+  function openSearch() {
+    if (!el.searchPage) return;
+    el.searchPage.hidden = false;
+    if (el.q) { el.q.value = ''; setTimeout(function () { el.q.focus(); }, 60); }
+    if (el.results) { el.results.innerHTML = ''; el.results.hidden = true; }
+    state.results = null;
+  }
+  function closeSearch() {
+    if (!el.searchPage) return;
+    el.searchPage.hidden = true;
+    if (el.q) el.q.value = '';
+    if (el.results) { el.results.innerHTML = ''; el.results.hidden = true; }
+    state.results = null;
+  }
+  function jumpTo(s, n) {
+    if (!el.results) return;
+    closeSearch();
+    if (state.surah !== Number(s)) {
+      pick(Number(s));
+      setTimeout(function () { openDetail(Number(n)); scrollToAyah(Number(n)); }, 700);
+    } else {
+      openDetail(Number(n));
+      scrollToAyah(Number(n));
+    }
+  }
+  function scrollToAyah(n) {
+    var sp = el.page.querySelector('.qn-ayah[data-n="' + n + '"]');
+    if (sp && sp.scrollIntoView) sp.scrollIntoView({ block: 'center' });
+  }
+  var searchTimer = null;
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    var q = el.q.value;
+    searchTimer = setTimeout(function () { renderResults(searchAll(q), q); }, 220);
+  }
+  function paintSurahChips() {
+    var T = window.QURAN_TEXT || {};
+    var keys = Object.keys(T).map(Number).sort(function (a, b) { return a - b; });
+    if (!keys.length || !el.surahs) return;
+    el.surahs.innerHTML = keys.map(function (k) {
+      return '<button type="button" data-s="' + k + '">' + esc(T[k].name) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(el.surahs.children, function (c) {
+      c.classList.toggle('on', Number(c.getAttribute('data-s')) === state.surah);
+      c.addEventListener('click', function () { pick(Number(c.getAttribute('data-s'))); });
+    });
+  }
   function open() {
     if (state.open) return;
     state.open = true;
     el.sheet.hidden = false;
     clearWord();
+    if (el.searchPage) el.searchPage.hidden = true;
+    paintSurahChips();
     pick(state.surah);
   }
   function close() {
@@ -566,6 +733,19 @@
   });
 
   el.playAll.addEventListener('click', toggleAll);
+  if (el.searchBtn) el.searchBtn.addEventListener('click', openSearch);
+  if (el.searchBack) el.searchBack.addEventListener('click', closeSearch);
+  if (el.q) el.q.addEventListener('input', onSearchInput);
+  if (el.results) el.results.addEventListener('click', function (e) {
+    var b = e.target.closest ? e.target.closest('.qn-res') : null;
+    if (!b || !state.results) return;
+    var r = state.results[Number(b.getAttribute('data-i'))];
+    if (r) jumpTo(r.s, r.n);
+  });
+  if (el.dPanel) el.dPanel.addEventListener('click', function (e) {
+    var j = e.target.closest ? e.target.closest('.qn-jump') : null;
+    if (j) openDetail(Number(j.getAttribute('data-jump')));
+  });
   el.dl.addEventListener('click', downloadSurah);
   if (el.ijazBtn) el.ijazBtn.addEventListener('click', openIjaz);
   if (el.iClose) el.iClose.addEventListener('click', function () { el.ijaz.hidden = true; });
@@ -579,6 +759,20 @@
   Array.prototype.forEach.call(el.surahs.children, function (c) {
     c.addEventListener('click', function () { pick(Number(c.getAttribute('data-s'))); });
   });
+  /* زرار الرجوع على الأندرويد: التطبيق بيسأل الصفحة الأول. الطبقة اللي
+     فوق بتتقفل الأول (الكارت، الإعجاز، نتايج البحث، الانتقال)، وبعدها شاشة
+     القرآن نفسها. لو القرآن مش مفتوح بنرجّع false عشان التطبيق يكمل طريقه. */
+  window.__quranBack = function () {
+    if (!el.sheet || el.sheet.hidden) return false;
+    if (el.searchPage && !el.searchPage.hidden) { closeSearch(); return true; }
+    if (el.bar && !el.bar.hidden) { clearWord(); return true; }
+    if (el.detail && !el.detail.hidden) { closeDetail(); return true; }
+    if (el.ijaz && !el.ijaz.hidden) { el.ijaz.hidden = true; return true; }
+    if (el.results && !el.results.hidden) { el.results.hidden = true; if (el.q) el.q.value = ''; return true; }
+    close();
+    return true;
+  };
+
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || !state.open) return;
     if (state.detail) closeDetail();

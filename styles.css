@@ -3206,3 +3206,29 @@ body.sound-off #sound-btn { color: var(--muted); border-color: var(--line-2); }
 #qn-search-back { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
   color:inherit; border-radius:12px; padding:10px 12px; }
 .qn-search-page .qn-results { flex:1; overflow:auto; max-height:none; margin:0; padding-bottom:16px; }
+
+/* ---------- بحث القرآن: صفحة مستقلة، نتيجة بشكل المصحف ---------- */
+#qn-search-btn { background:none; border:0; color:inherit; padding:8px; border-radius:10px; opacity:.85; }
+.qn-search-page { position:absolute; inset:0; z-index:6; display:flex; flex-direction:column;
+  background:var(--bg,#0f1115); padding:10px 12px 0; }
+.qn-search-page[hidden] { display:none !important; }
+.qn-search-top { display:flex; gap:8px; align-items:center; margin-bottom:8px; }
+.qn-search-top input { flex:1; min-width:0; padding:12px 14px; border-radius:12px; font-size:16px;
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); color:inherit; font-family:inherit; }
+#qn-search-back { background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14);
+  color:inherit; border-radius:12px; padding:10px 12px; }
+.qn-results { margin:6px 0 10px; overflow:auto; }
+.qn-search-page .qn-results { flex:1; max-height:none; margin:0; padding-bottom:16px; }
+.qn-res-h { font-size:13px; opacity:.65; margin:6px 2px; }
+.qn-res { display:block; width:100%; text-align:center; padding:14px 14px 16px; margin-bottom:10px;
+  border-radius:14px; font-family:inherit; color:inherit; cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.055),rgba(255,255,255,.025));
+  border:1px solid rgba(255,255,255,.10); }
+.qn-res-page { display:block; text-align:left; font-size:12px; opacity:.55; margin-bottom:6px; }
+.qn-res-surah { display:block; font-size:17px; font-weight:700; color:var(--gold,#d9c68a);
+  letter-spacing:.5px; margin-bottom:10px; }
+.qn-res-ayah { font-size:20px; line-height:2; direction:rtl;
+  display:-webkit-box; -webkit-line-clamp:3; -webkit-box-orient:vertical; overflow:hidden; }
+.qn-res-num { display:inline-flex; align-items:center; justify-content:center;
+  width:26px; height:26px; margin-inline-end:8px; border-radius:50%;
+  border:1px solid rgba(217,198,138,.55); color:var(--gold,#d9c68a); font-size:13px; vertical-align:middle; }
