@@ -213,8 +213,15 @@
     paintPlay();
   }
   function togglePlay() {
-    if (audioEl && !audioEl.paused && !audioEl.ended) { audioEl.pause(); paintPlay(); return; }
-    if (audioEl && audioEl.ended) { audioEl.currentTime = 0; var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); paintPlay(); return; }
+    // شغال؟ وقّف. واقف؟ كمّل من نفس المكان — مش من الأول.
+    if (audioEl && !audioEl.paused) { audioEl.pause(); paintPlay(); return; }
+    if (audioEl) {
+      if (audioEl.ended) audioEl.currentTime = 0;
+      var pr = audioEl.play();
+      if (pr && pr.catch) pr.catch(function () {});
+      paintPlay();
+      return;
+    }
     var id = openId, url = audioUrl(id);
     el.playLbl.textContent = 'بنحمّل…';
     ensureAudio(url).then(function (b) {
