@@ -1604,17 +1604,22 @@ let adhAutoTimer = null;
 function readAdhAuto() {
   try {
     const o = JSON.parse(localStorage.getItem(ADH_AUTO_KEY) || 'null');
-    if (o && typeof o === 'object') {
-      const iv = (o.iv > 0) ? o.iv : 5;
-      // الشريف بيظبطه مرة وبيكمّل: الاختيار (شغال/واقف) بيتحفظ مع الفترة.
-      return { iv, on: !!o.on };
-    }
+    if (o && typeof o === 'object' && o.iv > 0) return { iv: o.iv };
   } catch (e) { /* ignore */ }
-  return { iv: 5, on: false };
+  return { iv: 5 };
 }
 
 function saveAdhAuto() {
   try { localStorage.setItem(ADH_AUTO_KEY, JSON.stringify(adhAuto)); } catch (e) { /* ignore */ }
+}
+
+/* «كل ثانية» / «كل ثانيتين» / «كل 5 ثواني» — نفس كلام شاشة التسبيح. */
+function adhSecWord(v) {
+  if (!Number.isInteger(v)) return 'ثانية';
+  if (v === 1) return 'ثانية واحدة';
+  if (v === 2) return 'ثانيتين';
+  if (v >= 3 && v <= 10) return 'ثواني';
+  return 'ثانية';
 }
 
 /* نص الفترة: نص ثانية تحت العشرة، والدرجة كلها فوق كده — زي التسبيح. */
@@ -1626,7 +1631,9 @@ function paintAdhAuto(running) {
   if (!adhEl.autoBtn) return;
   const on = !!running;
   adhEl.autoBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
-  adhEl.autoBtn.lastChild.textContent = on ? 'شغال' : 'تلقائي';
+  adhEl.autoBtn.lastChild.textContent = on
+    ? 'إيقاف التلقائي'
+    : `تلقائي · كل ${latin(adhIvText(adhAuto.iv).replace(' ث', ''))} ${adhSecWord(adhAuto.iv)}`;
   adhEl.autoCtl.hidden = on ? true : adhEl.autoCtl.hidden;
   if (adhEl.ivV) adhEl.ivV.textContent = adhIvText(adhAuto.iv);
   if (adhEl.autoGo) {
@@ -1643,12 +1650,6 @@ function adhAutoNote(text) {
 
 function adhAutoStop(note) {
   if (adhAutoTimer) { clearInterval(adhAutoTimer); adhAutoTimer = null; }
-  // الإيقاف بإيد الشريف بيتحفظ. الإيقاف اللي بيحصل لوحده (الشاشة قفلت أو
-  // المجموعة خلصت) مش بيغيّر اختياره، فبيرجع شغال لما يرجع.
-  if (note !== null && note !== undefined && note.indexOf('وقفت') === 0) {
-    adhAuto.on = false;
-    saveAdhAuto();
-  }
   paintAdhAuto(false);
   if (note) adhAutoNote(note);
 }
@@ -1671,15 +1672,14 @@ function adhAutoStart() {
   adhAutoNote('');
   if (adhAutoTimer) { adhAutoStop(); return; }
   adhAutoTimer = setInterval(adhAutoTick, Math.round(adhAuto.iv * 1000));
-  adhAuto.on = true;
-  saveAdhAuto();
   paintAdhAuto(true);
   paintAdhkar();
 }
 
 function adhAutoStep(d) {
-  const v = adhAuto.iv + d;
-  adhAuto.iv = v < 10 ? Math.max(0.5, Math.round(v * 2) / 2) : Math.min(120, Math.round(v));
+  const v = adhAuto.iv;
+  const step = v < 10 ? 0.5 : 5;
+  adhAuto.iv = Math.max(1, Math.min(60, v < 10 ? Math.round((v + d * step) * 2) / 2 : Math.round(v + d * step)));
   saveAdhAuto();
   paintAdhAuto(!!adhAutoTimer);
   if (adhAutoTimer) {
@@ -1727,15 +1727,11 @@ function paintAdhkar() {
   adhEl.text.textContent = it.t;
   adhEl.ref.textContent = `حصن المسلم · ${latin(String(it.no))}`;
   adhEl.count.textContent = `${latin(String(p.c))} / ${latin(String(it.n))}`;
-  // العدّ التلقائي بيبان على كل ذكر — الذكر الطويل بيتعدّ لوحده كمان،
-  // ولو الشريف سابه شغال بيكمّل على الذكر اللي بعده من غير ما يدوس تاني.
+  // العدّ التلقائي بيبان على كل ذكر، وبيبدأ واقف دايمًا: هو اللي يدوس
+  // «تلقائي» لما يحب — زي شاشة التسبيح بالظبط. مفيش اختيار محفوظ.
   if (adhEl.auto) {
     adhEl.auto.hidden = false;
     paintAdhAuto(!!adhAutoTimer);
-    if (adhAuto.on && !adhAutoTimer) {
-      adhAutoTimer = setInterval(adhAutoTick, Math.round(adhAuto.iv * 1000));
-      paintAdhAuto(true);
-    }
   }
   adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
   adhEl.count.hidden = false;
@@ -1843,7 +1839,7 @@ function initAdhkar() {
 
   // الشاشة قفلت أو التطبيق راح للخلفية: العدّ بيقف، ومابيكمّلش وهو مش قدامه.
   document.addEventListener('visibilitychange', () => {
-    if (document.hidden && adhAutoTimer) adhAutoStop('العدّ وقف لما الشاشة قفلت.');
+    if (document.hidden && adhAutoTimer) adhAutoStop('العدّ التلقائي وقف لما الشاشة قفلت. اضغط «ابدأ» تاني لما ترجع.');
   });
 }
 
