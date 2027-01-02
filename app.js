@@ -1604,9 +1604,13 @@ let adhAutoTimer = null;
 function readAdhAuto() {
   try {
     const o = JSON.parse(localStorage.getItem(ADH_AUTO_KEY) || 'null');
-    if (o && typeof o === 'object' && o.iv > 0) return { iv: o.iv };
+    if (o && typeof o === 'object') {
+      const iv = (o.iv > 0) ? o.iv : 5;
+      // الشريف بيظبطه مرة وبيكمّل: الاختيار (شغال/واقف) بيتحفظ مع الفترة.
+      return { iv, on: !!o.on };
+    }
   } catch (e) { /* ignore */ }
-  return { iv: 5 };
+  return { iv: 5, on: false };
 }
 
 function saveAdhAuto() {
@@ -1639,6 +1643,12 @@ function adhAutoNote(text) {
 
 function adhAutoStop(note) {
   if (adhAutoTimer) { clearInterval(adhAutoTimer); adhAutoTimer = null; }
+  // الإيقاف بإيد الشريف بيتحفظ. الإيقاف اللي بيحصل لوحده (الشاشة قفلت أو
+  // المجموعة خلصت) مش بيغيّر اختياره، فبيرجع شغال لما يرجع.
+  if (note !== null && note !== undefined && note.indexOf('وقفت') === 0) {
+    adhAuto.on = false;
+    saveAdhAuto();
+  }
   paintAdhAuto(false);
   if (note) adhAutoNote(note);
 }
@@ -1648,13 +1658,8 @@ function adhAutoTick() {
   if (!s) { adhAutoStop(); return; }
   const p = adhPos(s.id);
   if (p.done) { adhAutoStop(); return; }
-  const it = s.items[p.i];
-  // عند الهدف: زوّد آخر واحدة واقف.
-  if (p.c + 1 >= it.n) {
-    adhAutoStop('وصل للعدد. وقف لوحده.');
-    adhTap();
-    return;
-  }
+  // adhTap بيتعامل مع الهدف بنفسه: بيكمّل العدّاد، وبعد وقفة صغيرة بينقل
+  // للذكر اللي بعده. فالعدّ التلقائي بيمشي في المجموعة كلها ويقف في آخرها.
   adhTap();
 }
 
@@ -1666,6 +1671,8 @@ function adhAutoStart() {
   adhAutoNote('');
   if (adhAutoTimer) { adhAutoStop(); return; }
   adhAutoTimer = setInterval(adhAutoTick, Math.round(adhAuto.iv * 1000));
+  adhAuto.on = true;
+  saveAdhAuto();
   paintAdhAuto(true);
   paintAdhkar();
 }
@@ -1720,11 +1727,15 @@ function paintAdhkar() {
   adhEl.text.textContent = it.t;
   adhEl.ref.textContent = `حصن المسلم · ${latin(String(it.no))}`;
   adhEl.count.textContent = `${latin(String(p.c))} / ${latin(String(it.n))}`;
-  // العدّ التلقائي بيبان بس للذكر اللي بيتكرر — الذكر مرة واحدة مش محتاج مؤقّت.
+  // العدّ التلقائي بيبان على كل ذكر — الذكر الطويل بيتعدّ لوحده كمان،
+  // ولو الشريف سابه شغال بيكمّل على الذكر اللي بعده من غير ما يدوس تاني.
   if (adhEl.auto) {
-    adhEl.auto.hidden = !(it.n > 1);
-    if (adhEl.auto.hidden) adhAutoStop();
-    else paintAdhAuto(!!adhAutoTimer);
+    adhEl.auto.hidden = false;
+    paintAdhAuto(!!adhAutoTimer);
+    if (adhAuto.on && !adhAutoTimer) {
+      adhAutoTimer = setInterval(adhAutoTick, Math.round(adhAuto.iv * 1000));
+      paintAdhAuto(true);
+    }
   }
   adhEl.fill.style.width = `${Math.min(100, (p.c / it.n) * 100)}%`;
   adhEl.count.hidden = false;
@@ -1801,6 +1812,7 @@ function initAdhkar() {
       if (adhAutoTimer) { adhAutoStop('وقفت العدّ.'); return; }
       adhEl.autoCtl.hidden = !adhEl.autoCtl.hidden;
       paintAdhAuto(false);
+      if (!adhEl.autoCtl.hidden) adhAutoNote('اختار الفترة، وبعدها «ابدأ».');
     });
     adhEl.autoCtl.addEventListener('click', (e) => e.stopPropagation());
     adhEl.ivMinus.addEventListener('click', (e) => { e.stopPropagation(); adhAutoStep(-0.5); });
