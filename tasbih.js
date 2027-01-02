@@ -39,7 +39,7 @@
           if (it.n > prev.n) { prev.n = it.n; prev.no = it.no; }
           continue;
         }
-        var row = { key: String(it.no), n: it.n, text: it.t, label: label(it.t), set: set.id };
+        var row = { key: String(it.no), n: it.n, text: it.t, label: label(it.t), set: set.id, a: it.a };
         byText[k] = row;
         out.push(row);
       }
