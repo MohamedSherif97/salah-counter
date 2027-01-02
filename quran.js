@@ -633,6 +633,16 @@
     if (n <= 10) return toArabicNum(n) + ' نتائج';
     return toArabicNum(n) + ' نتيجة';
   }
+  var renderSeq = 0;
+  function resCard(r, i) {
+    return '<button type="button" class="qn-res" data-i="' + i + '">' +
+      '<span class="qn-res-page">' + (r.page ? 'الصفحة ' + toArabicNum(r.page) : '') + '</span>' +
+      '<span class="qn-res-surah">سُورَةُ ' + esc(r.name) + '</span>' +
+      '<span class="qn-res-ayah"><span class="qn-res-num">' + toArabicNum(r.n) + '</span>' +
+      esc(r.raw || r.text) + '</span></button>';
+  }
+  /* كل النتايج بتترسم — مش أول ٣٠٠. بتترسم على دفعات صغيرة (٤٠ كارت في كل
+     دفعة) عشان الشاشة ما تتلخّمش وهي بتفتح ألف نتيجة. */
   function renderResults(list, q) {
     if (!el.results) return;
     if (!q || !normAr(q)) { el.results.hidden = true; el.results.innerHTML = ''; return; }
@@ -641,22 +651,24 @@
       el.results.hidden = false;
       return;
     }
-    var CAP = 300;
-    var h = '<p class="qn-res-h">' + countLabel(list.length) + '</p>';
-    list.slice(0, CAP).forEach(function (r, i) {
-      h += '<button type="button" class="qn-res" data-i="' + i + '">' +
-           '<span class="qn-res-page">' + (r.page ? 'الصفحة ' + toArabicNum(r.page) : '') + '</span>' +
-           '<span class="qn-res-surah">سُورَةُ ' + esc(r.name) + '</span>' +
-           '<span class="qn-res-ayah"><span class="qn-res-num">' + toArabicNum(r.n) + '</span>' +
-           esc(r.raw || r.text) + '</span></button>';
-    });
-    if (list.length > CAP) {
-      h += '<p class="qn-res-h">بعرض أول ' + toArabicNum(CAP) + ' — زوّد حرف كمان عشان تضيّق</p>';
-    }
-    el.results.innerHTML = h;
+    var seq = ++renderSeq;
+    el.results.innerHTML = '<p class="qn-res-h">' + countLabel(list.length) + '</p>';
     el.results.hidden = false;
+    el.results.scrollTop = 0;
     state.results = list;
+    var i = 0;
+    var CHUNK = 40;
+    function more() {
+      if (seq !== renderSeq) return;      // بحث جديد بدأ: الدفعة القديمة تتوقف
+      var end = Math.min(list.length, i + CHUNK);
+      var h = '';
+      for (; i < end; i++) h += resCard(list[i], i);
+      el.results.insertAdjacentHTML('beforeend', h);
+      if (i < list.length) setTimeout(more, 0);
+    }
+    more();
   }
+
   function openSearch() {
     if (!el.searchPage) return;
     // كارت الآية بيتقفل: صفحة البحث طبقة كاملة، والكارت مش يفضل معلّق تحتها.
