@@ -185,6 +185,16 @@ export function nahyWindows(o) {
   return list.filter((w) => Number.isFinite(w.from) && Number.isFinite(w.to) && w.to > w.from);
 }
 
+/**
+ * اسم الصلاة في يوم معيّن: يوم الجمعة صلاة الظهر اسمها «الجمعة».
+ * باقي الأيام زي ما هي.
+ */
+export function prayerName(key, date) {
+  if (key === 'dhuhr' && date && date.getDay() === 5) return 'الجمعة';
+  for (const p of PRAYERS) if (p.key === key) return p.ar;
+  return '';
+}
+
 /** The five prayers, in order, with Arabic names. */
 export const PRAYERS = [
   { key: 'fajr', ar: 'الفجر' },
@@ -208,7 +218,7 @@ export function prayerInstants(o) {
 
   return PRAYERS.map((p) => ({
     key: p.key,
-    ar: p.ar,
+    ar: prayerName(p.key, o.date),
     at: localMidnightUtc + hours[p.key] * 3600000,
   })).filter((p) => Number.isFinite(p.at));
 }

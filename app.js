@@ -15,7 +15,8 @@ import {
   METHODS, DEFAULT_METHOD, prayerHours, prayerInstants, nextPrayer,
   timeText, meridiem, clockText, remainingText, Reminder, buildCalendar,
   monthRows, MONTHS_AR, WEEKDAYS_AR, qiblaBearing, qiblaDistance, nahyWindows,
-} from './prayer.js?v=61';
+  prayerName,
+} from './prayer.js?v=85';
 
 const params = new URLSearchParams(location.search);
 
@@ -67,6 +68,7 @@ const el = {
   nahyBody: document.getElementById('nahy-body'),
   nahyCap: document.getElementById('nahy-cap'),
   nahyRows: [document.getElementById('nahy-0'), document.getElementById('nahy-1'), document.getElementById('nahy-2')],
+  sunnah: document.getElementById('sunnah'),
   sunnahBtn: document.getElementById('sunnah-btn'),
   sunnahBody: document.getElementById('sunnah-body'),
   monthTitle: document.getElementById('month-title'),
@@ -512,6 +514,15 @@ function toggleNahy() {
 
 /* السنن الرواتب: سطر واحد مطوي، وبيتفتح بالطلب. مفيش عدّاد ومفيش وعد:
    هو بيعرفها، والسطر بس بيفكّره. */
+/* يوم الجمعة مفيش رواتب للظهر، والكارت ده بيقول حكم الظهر. بيغيب اليوم
+   كله بدل ما يقول حكم مش بتاع اليوم — الكلام الديني الغلط أسوأ من الغياب. */
+function renderSunnah() {
+  if (!el.sunnah) return;
+  const friday = new Date().getDay() === 5;
+  el.sunnah.hidden = friday;
+  if (friday && sunnahOpen) { sunnahOpen = false; el.sunnahBody.hidden = true; }
+}
+
 let sunnahOpen = false;
 function toggleSunnah() {
   sunnahOpen = !sunnahOpen;
@@ -2088,7 +2099,12 @@ initAdhkar();
 
 const LOG_KEY = 'salah.log.v1';    // today only, up to 1.11
 const LOG_KEY2 = 'salah.log.v2';   // every day
-const LOG_NAMES = ['الفجر', 'الظهر', 'العصر', 'المغرب', 'العشاء'];
+/* أسماء الصلوات في سجل النهارده. يوم الجمعة الظهر اسمه «الجمعة». */
+const LOG_KEYS = ['fajr', 'dhuhr', 'asr', 'maghrib', 'isha'];
+function logNames(date) {
+  const d = date || new Date();
+  return LOG_KEYS.map((k) => prayerName(k, d));
+}
 
 let logMarks = null;      // [0|1] x5 for today, or null before it is read
 let logDays = {};         // 'y-m-d' -> [0|1] x5
@@ -2207,7 +2223,7 @@ function buildLog() {
   marks.id = 'log-marks';
   logEls = [];
 
-  LOG_NAMES.forEach((name, i) => {
+  logNames().forEach((name, i) => {
     const b = document.createElement('button');
     b.type = 'button';
     b.className = 'log-mark';
@@ -2236,7 +2252,15 @@ function buildLog() {
 
 function paintLog() {
   if (!logEls) return;
+  // الاسم بيتحدّث مع كل رسم: لو التطبيق فاضل مفتوح من الخميس للجمعة،
+  // «الظهر» بتبقى «الجمعة» من غير ما يقفله ويفتحه.
+  const names = logNames();
   for (let i = 0; i < logEls.length; i++) {
+    const label = logEls[i].querySelector('.log-name');
+    if (label && names[i] && label.textContent !== names[i]) {
+      label.textContent = names[i];
+      logEls[i].setAttribute('aria-label', names[i]);
+    }
     const on = !!logMarks[i];
     const closed = closedNow(i);
     logEls[i].classList.toggle('on', on);
@@ -2386,7 +2410,8 @@ function initLog() {
   paintLog();
   buildStats();
   // الصلاة بتفتح في دقيقتها من غير ما يقفل التطبيق ويفتحه.
-  setInterval(paintLog, 15000);
+  setInterval(() => { paintLog(); renderSunnah(); }, 15000);
+  renderSunnah();
 }
 
 initLog();
