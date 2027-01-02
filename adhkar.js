@@ -204,6 +204,13 @@ window.ADHKAR = {
      "ref": "Al-Ikhlas 112:1-4, Al-Falaq 113:1-5, An-Nas 114:1-6. Whoever recites these three times in the morning and in the evening, they will suffice him (as a protection) against everything. The Hadith was reported by Abu Dawud 4/322, and At-Tirmidhi 5/567. See Al-Albani's Sahih At-Tirmidhi 3/182.",
      "url": 77
     },
+   {
+     "no": "77",
+     "t": "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ وَالْحَمْدُ لِلَّهِ، لاَ إِلَهَ إلاَّ اللَّهُ وَحْدَهُ لاَ شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي القَـبْر.",
+     "n": 1,
+     "ref": "رواه مسلم ٢٧٢٣ (٤/٢٠٨٨) عن عبد الله بن مسعود — رواية المساء.",
+     "url": 78
+    },
     {
      "no": "78",
      "t": "اللهم بك أمسينا وبك أصبحنا وبك نحيا وبك نموت وإليك المصير",
@@ -225,6 +232,13 @@ window.ADHKAR = {
      "n": 4,
      "ref": "1 When you say this in the evening you should say, Allāhumma innī amsaytu. . . .: \"O Allah, I have ended another day...\" 2 \"Allah will spare whoever says this four times in the morning or evening from the fire of Hell.\" Abu Dawud 4/317. It was also reported by Al-Bukhari in Al-'Adab Al-Mufrad, An-Nasa'i in 'Amalul-Yawm wal-Laylah and Ibn As-Sunni. Nasa'i's and Abu Dawud's chains of transmission are good (Hasan), Ibn Baz, p. 23.",
      "url": 81
+    },
+   {
+     "no": "81",
+     "t": "اللّهُـمَّ ما أَمْسَـى بي مِـنْ نِعْـمَةٍ أَو بِأَحَـدٍ مِـنْ خَلْـقِك ، فَمِـنْكَ وَحْـدَكَ لا شريكَ لَـك ، فَلَـكَ الْحَمْـدُ وَلَـكَ الشُّكْـر",
+     "n": 1,
+     "ref": "رواه أبو داود ٥٠٧٣، والنسائي في عمل اليوم والليلة ٧ — وحسّن إسناده ابن باز.",
+     "url": 82
     },
     {
      "no": "82",
