@@ -30,7 +30,15 @@
     notes: document.getElementById('sr-notes'),
     take: document.getElementById('sr-take'),
     src: document.getElementById('sr-src'),
-    next: document.getElementById('sr-next')
+    next: document.getElementById('sr-next'),
+    audio: document.getElementById('sr-audio'),
+    play: document.getElementById('sr-play'),
+    playIco: document.getElementById('sr-play-ico'),
+    playLbl: document.getElementById('sr-play-lbl'),
+    bar: document.getElementById('sr-bar'),
+    fill: document.getElementById('sr-fill'),
+    time: document.getElementById('sr-time'),
+    dl: document.getElementById('sr-dl')
   };
   if (!el.btn || !el.sheet) return;
 
@@ -118,6 +126,139 @@
     paintMeta();
   }
 
+  // ---------- صوت الحلقة ----------
+  // الحلقات اللي معاها تسجيل. اللي مش هنا بيفضل نص من غير زرار — عشان
+  // مفيش زرار بيضرب 404. زوّد الرقم هنا أول ما التسجيل ينزل.
+  var AUDIO_EPS = { 1: 1, 2: 1, 4: 1, 6: 1, 7: 1 };
+  // كاش الصوت اسمه مش من عيلة salah-*، فمش بيتمسح مع تحديث النسخة:
+  // اللي نزّله بيفضل معاه أوفلاين.
+  var AUDIO_CACHE = 'seerah-audio-v1';
+  var AUDIO_DONE = 'seerah-audio-done-v1';
+  var AUDIO_BASE = (location.protocol === 'file:')
+    ? 'https://mohamedsherif97.github.io/salah-counter/' : '';
+  var audioCache = null, audioEl = null, audioObj = '', audioId = 0;
+
+  function pad3(n) { return ('000' + n).slice(-3); }
+  function audioUrl(id) { return AUDIO_BASE + 'audio/seerah/ep' + pad3(id) + '.mp3'; }
+  function openCache() {
+    if (!audioCache) {
+      audioCache = (typeof caches !== 'undefined')
+        ? caches.open(AUDIO_CACHE)
+        : Promise.reject(new Error('no-cache'));
+    }
+    return audioCache;
+  }
+  function cachedAudio(url) {
+    return openCache().then(function (c) { return c.match(url); })
+      .then(function (hit) { return hit ? hit.blob() : null; });
+  }
+  // بيجيب الملف من الكاش، ولو مش موجود بينزّله وبيحفظه — فالحلقة اللي
+  // اتسمعت مرة بتشتغل بعد كده من غير نت.
+  function ensureAudio(url) {
+    return cachedAudio(url).then(function (b) {
+      if (b) return b;
+      return fetch(url, { mode: 'cors' }).then(function (r) {
+        if (!r.ok) throw new Error('http ' + r.status);
+        var copy = r.clone();
+        openCache().then(function (c) { c.put(url, copy); }).catch(function () {});
+        return r.blob();
+      });
+    });
+  }
+  function marked(id) {
+    try {
+      var m = JSON.parse(localStorage.getItem(AUDIO_DONE) || '{}');
+      return !!m[id];
+    } catch (e) { return false; }
+  }
+  function mark(id) {
+    try {
+      var m = JSON.parse(localStorage.getItem(AUDIO_DONE) || '{}');
+      m[id] = 1;
+      localStorage.setItem(AUDIO_DONE, JSON.stringify(m));
+    } catch (e) { /* ignore */ }
+  }
+  function fmt(sec) {
+    sec = Math.max(0, Math.floor(sec || 0));
+    var m = Math.floor(sec / 60), r = sec % 60;
+    return m + ':' + (r < 10 ? '0' : '') + r;
+  }
+  function paintPlay() {
+    var on = audioEl && !audioEl.paused && !audioEl.ended;
+    el.playIco.textContent = on ? '⏸' : '▶';
+    el.playLbl.textContent = on ? 'وقف' : 'اسمع الحلقة';
+    if (on) el.play.classList.add('on'); else el.play.classList.remove('on');
+  }
+  function paintProgress() {
+    var d = (audioEl && audioEl.duration) || 0;
+    var t = (audioEl && audioEl.currentTime) || 0;
+    el.fill.style.width = d ? Math.min(100, (t / d) * 100) + '%' : '0%';
+    el.time.textContent = fmt(t) + ' / ' + fmt(d);
+  }
+  function paintDl(id) {
+    if (!el.dl) return;
+    if (marked(id)) { el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = true; return; }
+    el.dl.disabled = false;
+    el.dl.textContent = 'تنزيل للاستماع بدون انترنت';
+    cachedAudio(audioUrl(id)).then(function (b) {
+      if (b && openId === id) { mark(id); el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = true; }
+    }).catch(function () { /* مفيش Cache API */ });
+  }
+  function stopAudio() {
+    if (audioEl) { try { audioEl.pause(); } catch (e) { /* ignore */ } }
+    if (audioObj) { URL.revokeObjectURL(audioObj); audioObj = ''; }
+    audioEl = null; audioId = 0;
+    el.fill.style.width = '0%';
+    el.time.textContent = '0:00';
+    paintPlay();
+  }
+  function togglePlay() {
+    if (audioEl && !audioEl.paused && !audioEl.ended) { audioEl.pause(); paintPlay(); return; }
+    if (audioEl && audioEl.ended) { audioEl.currentTime = 0; var pr = audioEl.play(); if (pr && pr.catch) pr.catch(function () {}); paintPlay(); return; }
+    var id = openId, url = audioUrl(id);
+    el.playLbl.textContent = 'بنحمّل…';
+    ensureAudio(url).then(function (b) {
+      if (openId !== id) return;
+      if (audioObj) URL.revokeObjectURL(audioObj);
+      audioObj = URL.createObjectURL(b);
+      audioEl = new Audio(audioObj);
+      audioId = id;
+      audioEl.addEventListener('timeupdate', paintProgress);
+      audioEl.addEventListener('loadedmetadata', paintProgress);
+      audioEl.addEventListener('play', paintPlay);
+      audioEl.addEventListener('pause', paintPlay);
+      audioEl.addEventListener('ended', paintPlay);
+      var p = audioEl.play();
+      if (p && p.catch) p.catch(function () { el.playLbl.textContent = 'اسمع الحلقة'; });
+      paintPlay();
+      if (el.dl && !marked(id)) { mark(id); el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = true; }
+    }).catch(function () {
+      el.playLbl.textContent = 'محتاج نت';
+    });
+  }
+  function seekAt(ev) {
+    if (!audioEl || !audioEl.duration) return;
+    var r = el.bar.getBoundingClientRect();
+    var x = (ev.clientX - r.left) / r.width;
+    // الشريط في صفحة عربية (RTL): البداية على اليمين.
+    if (getComputedStyle(el.bar).direction === 'rtl') x = 1 - x;
+    audioEl.currentTime = Math.max(0, Math.min(1, x)) * audioEl.duration;
+    paintProgress();
+  }
+  if (el.play) el.play.addEventListener('click', togglePlay);
+  if (el.bar) el.bar.addEventListener('click', seekAt);
+  if (el.dl) el.dl.addEventListener('click', function () {
+    var id = openId;
+    el.dl.disabled = true;
+    el.dl.textContent = 'بنزّل…';
+    ensureAudio(audioUrl(id)).then(function () {
+      mark(id);
+      if (openId === id) { el.dl.textContent = 'اتنزلت ✓'; el.dl.disabled = true; }
+    }).catch(function () {
+      if (openId === id) { el.dl.textContent = 'وقف التحميل — جرّب تاني'; el.dl.disabled = false; }
+    });
+  });
+
   function openEp(id) {
     var ep = byId(id);
     if (!ep) return;
@@ -128,6 +269,12 @@
 
     el.epN.textContent = 'حلقة ' + ep.id + ' من ' + data.episodes.length + ' · ' + mins(ep) + ' دقايق';
     el.epT.textContent = ep.title;
+
+    stopAudio();
+    if (el.audio) {
+      if (AUDIO_EPS[ep.id]) { el.audio.hidden = false; paintDl(ep.id); }
+      else el.audio.hidden = true;
+    }
 
     function verseNodes(txt) {
       var frag = document.createDocumentFragment();
@@ -197,6 +344,7 @@
   }
 
   function toList() {
+    stopAudio();
     el.read.hidden = true;
     el.listView.hidden = false;
     el.scroll.scrollTop = 0;
@@ -208,6 +356,7 @@
     toList();
   }
   function close() {
+    stopAudio();
     el.sheet.hidden = true;
   }
 

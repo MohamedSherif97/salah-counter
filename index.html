@@ -12,7 +12,7 @@
 <title>طريق الجنة — مواقيت الصلاة والأذكار</title>
 <link rel="apple-touch-icon" href="icons/sajjada-180.png">
 <link rel="manifest" href="manifest.webmanifest?v=84">
-<link rel="stylesheet" href="styles.css?v=89">
+<link rel="stylesheet" href="styles.css?v=90">
 </head>
 <body>
 
@@ -365,6 +365,16 @@
           <button id="sr-back" type="button" class="sr-back">‹ الحلقات</button>
           <p class="sr-ep-n" id="sr-ep-n"></p>
           <h3 class="sr-ep-t" id="sr-ep-t"></h3>
+          <div class="sr-audio" id="sr-audio" hidden>
+            <button id="sr-play" type="button">
+              <span id="sr-play-ico">▶</span><span id="sr-play-lbl">اسمع الحلقة</span>
+            </button>
+            <div class="sr-bar" id="sr-bar" role="slider" aria-label="شريط التقدم" tabindex="0">
+              <span id="sr-fill"></span>
+            </div>
+            <span class="sr-time" id="sr-time">0:00</span>
+            <button id="sr-dl" type="button">تنزيل للاستماع بدون انترنت</button>
+          </div>
           <div class="sr-body" id="sr-body"></div>
           <div class="sr-notes" id="sr-notes"></div>
           <div class="sr-take" id="sr-take"></div>
@@ -705,7 +715,7 @@
 <script src="tasbih.js?v=84"></script>
 <script src="seerah-data.js?v=188"></script>
 <script src="quran-verses.js?v=12"></script>
-<script src="seerah.js?v=87"></script>
+<script src="seerah.js?v=88"></script>
 <script src="quran-text.js?v=87"></script>
 <script src="quran.js?v=91"></script>
 <script type="module" src="app.js?v=87"></script>

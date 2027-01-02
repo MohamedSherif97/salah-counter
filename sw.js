@@ -9,7 +9,7 @@
  * copy can never hide a new version.
  */
 
-const VERSION = 'salah-v200';
+const VERSION = 'salah-v201';
 
 // The three assets the page loads with a ?v= query are listed with the same
 // query, so the cache matches what the page actually asks for. The query is
@@ -19,14 +19,14 @@ const VERSION = 'salah-v200';
 const ASSETS = [
   './',
   './index.html',
-  './styles.css?v=89',
+  './styles.css?v=90',
   './app.js?v=87',
   './prayer.js?v=84',
   './adhkar.js?v=89',
   './manifest.webmanifest?v=84',
   './tasbih.js?v=84',
   './quran-verses.js?v=12',
-  './seerah.js?v=87',
+  './seerah.js?v=88',
   './seerah-data.js?v=188',
   './quran-text.js?v=87',
   './quran.js?v=91',
@@ -70,6 +70,11 @@ self.addEventListener('fetch', (event) => {
   let url;
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return;
+
+  // صوت السيرة بيتخزن في كاش خاص بيه (seerah-audio-*) لما المستخدم يشغّله أو
+  // ينزّله، والكاش ده مش بيتمسح مع تحديث النسخة. فالـsw بيسيبه يعدّي للنت
+  // من غير ما يخزنه تاني في كاش النسخة.
+  if (url.pathname.indexOf('/audio/') !== -1) return;
 
   // Pages: network first, so a new version shows up the moment there is one.
   // The cache is the fallback when there is no network at all.
